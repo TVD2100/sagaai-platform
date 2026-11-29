@@ -182,6 +182,85 @@ def _render_models_table(svc: dict, lang: str) -> None:
     st.markdown("\n".join(lines))
 
 
+def _provider_model_ids(svc: dict) -> list:
+    """Return the declared model ids of one provider, in catalog order."""
+    ids: list = []
+    for entry in svc.get("models", []) or []:
+        model = entry.get("id") if isinstance(entry, dict) else entry
+        value = str(model or "").strip()
+        if value and value not in ids:
+            ids.append(value)
+    return ids
+
+
+def _render_ready_models(svc_name: str, svc: dict, lang) -> list:
+    """Render the orchestrator-ready model selector of one provider.
+
+    These are the models the orchestrator page offers for this provider: the
+    owner keeps only the ids that were measured to run an agent loop. The
+    returned list is what the enclosing form persists on save.
+    """
+    from core.services import get_orchestrator_ready_models, ready_model_ids
+
+    options = _provider_model_ids(svc)
+    if not options:
+        return []
+    mapping = get_orchestrator_ready_models()
+    current = [model for model in ready_model_ids(svc_name, mapping) if model in options]
+    st.markdown("---")
+    selected = st.multiselect(
+        t("settings_ready_models_label", lang=lang),
+        options=options,
+        default=current,
+        key=f"ready_models_{svc_name}",
+        help=t("settings_ready_models_help", lang=lang),
+    )
+    st.caption(t("settings_ready_models_caption", lang=lang))
+    return list(selected)
+
+
+def _save_ready_models(svc_name: str, selected: list) -> None:
+    """Persist the ready-models choice of one provider.
+
+    A provider that never had an entry and got nothing selected keeps its
+    whole catalog: without a record the filter does not apply to it. A
+    provider that already had one is written as chosen, so removing every
+    model really does take the provider out of the orchestrator picker.
+    """
+    from core.services import (
+        get_orchestrator_ready_models,
+        has_ready_models_for,
+        save_orchestrator_ready_models,
+    )
+
+    mapping = get_orchestrator_ready_models()
+    if not selected and not has_ready_models_for(svc_name, mapping):
+        return
+    mapping[svc_name] = list(selected)
+    save_orchestrator_ready_models(mapping)
+
+
+def _reset_ready_models(svc_name: str) -> None:
+    """Restore the bundled list of one provider (or drop its entry)."""
+    from core.services import (
+        default_orchestrator_ready_models,
+        get_orchestrator_ready_models,
+        reset_orchestrator_ready_models,
+        save_orchestrator_ready_models,
+    )
+
+    mapping = get_orchestrator_ready_models()
+    defaults = default_orchestrator_ready_models()
+    if svc_name in defaults:
+        mapping[svc_name] = list(defaults[svc_name])
+    else:
+        mapping.pop(svc_name, None)
+        if not mapping:
+            reset_orchestrator_ready_models()
+            return
+    save_orchestrator_ready_models(mapping)
+
+
 def _render_api_keys(lang):
     """Render the API keys configuration."""
     # Use a session-state draft so edits survive intermediate rerenders
@@ -248,6 +327,9 @@ def _render_api_keys(lang):
                 # Render extra_fields (e.g., deepseek thinking/reasoning)
                 extra_vals = _render_extra_fields(svc, svc_name, draft, lang)
 
+                # Which models of this provider the orchestrator page offers.
+                ready_models = _render_ready_models(svc_name, svc, lang)
+
                 # Two buttons side by side: Test Connection | Save
                 col_test, col_save = st.columns([2, 2])
 
@@ -276,6 +358,7 @@ def _render_api_keys(lang):
                         draft[f"{svc_name}_{fkey}"] = fval
                     if save_config(dict(draft)):
                         st.session_state.draft_cfg = dict(draft)
+                        _save_ready_models(svc_name, ready_models)
                         # Show confirmation directly under this provider's buttons.
                         st.success(t("settings_saved", lang=lang))
 
@@ -294,6 +377,16 @@ def _render_api_keys(lang):
                         st.success(t("settings_tested_ok", lang=lang, msg=msg))
                     else:
                         st.error(t("settings_tested_fail", lang=lang, msg=msg))
+
+            # Reset lives OUTSIDE the form: it writes the bundled list at once,
+            # so it must not be sent together with the unsaved key fields.
+            if _provider_model_ids(svc) and st.button(
+                    t("settings_ready_models_reset", lang=lang),
+                    key=f"ready_models_reset_{svc_name}"):
+                _reset_ready_models(svc_name)
+                st.session_state.pop(f"ready_models_{svc_name}", None)
+                st.success(t("settings_ready_models_reset_ok", lang=lang))
+                st.rerun()
 
     # --- Environment variables (fallback) - bottom of the page ---------------
     _render_env_variables_section(lang)

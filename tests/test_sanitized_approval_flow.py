@@ -85,7 +85,7 @@ def test_approve_sanitized_lets_loop_continue(monkeypatch):
                   usage_callback=None, incomplete_callback=None,
                   enable_injection_protection=True,
                   sanitized_callback=None, sanitized_approved_paths=None,
-                  retry_callback=None):
+                  retry_callback=None, session_id=""):
         # Mirror what the REAL core.api_layer.send_request does with history:
         # run protection (which fires sanitized_callback on hidden payloads)
         # before returning the scripted model text.

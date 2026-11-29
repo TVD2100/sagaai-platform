@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from .tool_catalog_data import WORKSPACE_TOOL_ARGS
-from .tools.args import _UNKNOWN_ARGS_ERROR
+from .tools.args import _UNKNOWN_ARGS_ERROR, unwrap_arg_envelope
 
 
 def _workspace_usage(tool_name: str, spec: Dict[str, set]) -> str:
@@ -131,6 +131,11 @@ def validate_tool_call(tool_name: str, args: Dict[str, Any],
 
     spec = WORKSPACE_TOOL_ARGS.get(name)
     if spec is not None:
+        # A call whose parameters sit one level down under an envelope key is
+        # flattened first: the names below it are the real ones, and refusing
+        # the envelope by name would discard a recoverable call.
+        safe_args = unwrap_arg_envelope(
+            safe_args, spec["required"] | spec["optional"])
         refusal = _unknown_args_refusal(name, spec, safe_args)
         if refusal is not None:
             return refusal

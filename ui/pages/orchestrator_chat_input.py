@@ -61,6 +61,7 @@ check_context = late("check_context")
 get_economy_config = late("get_economy_config")
 get_orchestrator = late("get_orchestrator")
 get_services = late("get_services")
+visible_services = late("visible_services")
 pin_settings_section = late("pin_settings_section")
 sum_thread_tokens = late("sum_thread_tokens")
 t = late("t")
@@ -416,7 +417,7 @@ def _collect_attachment_context(slug: str, prompt_files: list, lang: str) -> tup
 
 
 def _services_with_web_search() -> dict:
-    all_svc = get_services()
+    all_svc = visible_services(get_services())
     result = {}
     for name, svc in all_svc.items():
         tools = svc.get("tools_options", [])

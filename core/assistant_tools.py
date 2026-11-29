@@ -153,7 +153,8 @@ def _post_yandex_responses(base_url: str, api_key: str, payload: dict,
     HTTP errors are never retried. ``retry_callback``, when given, receives
     {attempt, attempts, delay, error} before each scheduled retry.
     """
-    from core.api_errors import NetworkError, ProviderHTTPError, RequestTimeoutError
+    from core.api_errors import NetworkError, RequestTimeoutError
+    from core.api_http import raise_http_error
     from core.api_layer import (
         _VERIFY_TLS,
         MODEL_REQUEST_TIMEOUT,
@@ -179,7 +180,7 @@ def _post_yandex_responses(base_url: str, api_key: str, payload: dict,
             raise NetworkError(str(e), service=svc_name)
         if r.status_code != 200:
             body = _extract_error_body(r)
-            raise ProviderHTTPError(r.status_code, body, service=svc_name)
+            raise_http_error(r.status_code, body, service=svc_name)
         data = r.json()
         _raise_responses_failure(data, svc_name)
         return data
@@ -423,8 +424,8 @@ def _post_chat_completions(url: str, api_key: str, payload: dict,
     Transport failures are retried through ``retry_call`` with the shared
     budget; provider HTTP errors are never retried.
     """
-    from core.api_errors import NetworkError, ProviderHTTPError, RequestTimeoutError
-    from core.api_http import _VERIFY_TLS, MODEL_RESPONSE_TIMEOUT, retry_call
+    from core.api_errors import NetworkError, RequestTimeoutError
+    from core.api_http import _VERIFY_TLS, MODEL_RESPONSE_TIMEOUT, raise_http_error, retry_call
 
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -452,7 +453,7 @@ def _post_chat_completions(url: str, api_key: str, payload: dict,
                         or err.get("message") or str(err))
             except Exception:
                 body = r.text[:300]
-            raise ProviderHTTPError(r.status_code, body, service=svc_name)
+            raise_http_error(r.status_code, body, service=svc_name)
         return r.json()
 
     return retry_call(_attempt, retry_callback=retry_callback)
@@ -555,7 +556,7 @@ def run_bearer_tool_loop(
             text = _prepare_response_content(message)
         if text.strip():
             last_text = _unwrap_json_text(text) if json_format else text
-        report_chat_usage(usage_callback, data, messages, text)
+        report_chat_usage(usage_callback, data, messages, text, service=svc_name)
 
         if not calls:
             break

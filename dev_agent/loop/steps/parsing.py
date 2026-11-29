@@ -26,6 +26,7 @@ the batch or dumping every diagnostic back into the context.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Dict, List, Optional
 
 from dev_agent.loop.parse import (
@@ -55,12 +56,65 @@ from dev_agent.loop.steps.runtime import LoopRuntime
 #: that keeps asking into a normal ``awaiting_user`` result the parent reads.
 MAX_CHILD_AUTO_CONTINUES = 8
 
+#: How many consecutive turns may report no work before the run stops. A
+#: model that repeats a bare continue marker makes no progress, and every
+#: further turn only grows the history it keeps copying. The ceiling turns
+#: that loop into a stop the user can read instead of a burnt step budget.
+MAX_IDLE_STEPS = 3
+
 _MAX_CONSECUTIVE_ERRORS = 3
 _MAX_DUPLICATE_BLOCKS = 8
 _MAX_DIAGNOSTIC_ENTRIES = 5
 
 #: User reply that keeps an autonomous run going after a tool result.
 _AUTO_CONTINUE_MESSAGE = AUTO_CONTINUE_PREFIX + " Continue to the next step."
+
+#: Longest residue a turn may carry beside its loop marker and still count as
+#: an empty turn. A model that repeats ``{"loop_status": "continue"}`` from its
+#: own history leaves nothing else behind; a turn that explains real progress
+#: stays well above this and keeps the run going as before.
+_IDLE_PROSE_LIMIT = 160
+
+_LOOP_STATUS_OBJECT_RE = re.compile(
+    r'\{[^{}]*"loop_status"[^{}]*\}', re.IGNORECASE
+)
+_IDLE_NUDGE = (
+    AUTO_CONTINUE_PREFIX
+    + " Your last turn carried a loop marker and no work. Call a tool for"
+    " the next step, or write the final report of the work already done."
+)
+
+
+def _prose_residual(text: str) -> str:
+    """Return what a prose turn says beside its loop marker and fenced blocks."""
+    residual = _LOOP_STATUS_OBJECT_RE.sub(" ", text or "")
+    residual = re.sub(r"```[a-zA-Z0-9_-]*\s*(.*?)```", " ", residual, flags=re.DOTALL)
+    return re.sub(r"\s+", " ", residual).strip(" \t\r\n.,;:!?--")
+
+
+def _is_idle_prose(text: str) -> bool:
+    """Return True when a prose turn carries a loop marker and nothing else.
+
+    Progress phrasing always means the turn advanced the task, so it is never
+    idle. Otherwise the marker object and any fenced block are removed and the
+    residue is measured: an empty or near-empty remainder is a turn that spent
+    a model call without moving the run forward.
+    """
+    if not text or not text.strip():
+        return True
+    if _prose_contains_progress(text):
+        return False
+    return len(_prose_residual(text)) <= _IDLE_PROSE_LIMIT
+
+
+def _stop_idle_run(state: AgentLoopState, runtime: LoopRuntime,
+                   code: str, message: str) -> AgentLoopState:
+    """End a run that stopped making progress, with a cause the user can act on."""
+    runtime.emit(state, {"type": "error", "error": message})
+    state.error_code = code
+    state.error_message = message
+    state.phase = "error"
+    return state
 
 
 def _identical_block_count(text: str) -> int:
@@ -189,6 +243,12 @@ def parse_step(state: AgentLoopState, runtime: LoopRuntime) -> AgentLoopState:
     state.parsed_calls = parse_tool_calls(state.assistant_text)
     state.partial_parse_warning = None
 
+    if state.parsed_calls:
+        # A turn that carries calls does work; it also breaks a streak of
+        # empty turns, so the idle ceiling counts only consecutive ones.
+        state.work_steps += 1
+        state.idle_steps = 0
+
     duplicate = _dominant_duplicate_call(state.parsed_calls)
     if duplicate is not None:
         compact = {
@@ -202,6 +262,27 @@ def parse_step(state: AgentLoopState, runtime: LoopRuntime) -> AgentLoopState:
             "identical_calls": duplicate["count"],
         }
         return _fail_json(state, runtime, compact)
+
+    if state.parsed_calls:
+        # The repair layer drops a block it has already recovered, so a flood
+        # of identical broken blocks arrives as one call and the duplicate
+        # check above counts nothing. The raw text still carries the flood,
+        # and a flood that large must end the step with a compact error
+        # instead of silently executing one call out of hundreds.
+        raw_identical = _identical_block_count(state.assistant_text)
+        if raw_identical > _MAX_DUPLICATE_BLOCKS:
+            compact = {
+                "ok": False,
+                "error": (
+                    f"Detected {raw_identical} IDENTICAL tool calls in one "
+                    "message (the repeated blocks collapsed into a single "
+                    "call). Send ONE copy of the call, then process the "
+                    "response before the next step - do not repeat the same "
+                    "call in bulk."
+                ),
+                "identical_calls": raw_identical,
+            }
+            return _fail_json(state, runtime, compact)
 
     if not state.parsed_calls:
         fallback = _fallback_parse_propose_file(state.assistant_text)
@@ -310,11 +391,34 @@ def _conclude_prose_step(state: AgentLoopState, runtime: LoopRuntime) -> AgentLo
     """Decide how a prose-only step ends and leave the state in that phase."""
     text = state.assistant_text
     loop_status = _parse_loop_status(text)
+    idle = _is_idle_prose(text)
 
     if loop_status == "continue":
+        if idle:
+            state.idle_steps += 1
+            if state.idle_steps >= MAX_IDLE_STEPS:
+                return _stop_idle_run(
+                    state, runtime, "idle_no_progress",
+                    "The model kept answering with a loop marker and no work "
+                    "for " + str(state.idle_steps) + " turns in a row, so the "
+                    "run was stopped before it spent the whole step budget "
+                    "on empty turns. Send the request again to continue from "
+                    "the work already on disk.")
+            return _continue_loop(state, runtime, "loop_status: continue (idle)",
+                                  _IDLE_NUDGE)
+        state.idle_steps = 0
         return _continue_loop(state, runtime, "loop_status: continue")
 
     if loop_status == "done":
+        # Only a bare marker is refused here: a short answer that reports what
+        # was done is a report, and the run has to deliver it.
+        if not _prose_residual(text) and state.work_steps == 0:
+            return _stop_idle_run(
+                state, runtime, "empty_done",
+                "The model reported the task as done without executing a "
+                "single step: nothing was changed and nothing was verified, "
+                "so the run is not reported as a success. Send the request "
+                "again to have the work actually done.")
         final_status = "done"
     elif loop_status == "awaiting_user":
         if _looks_like_plan(text) and not state.child_mode:

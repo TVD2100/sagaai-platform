@@ -14,7 +14,10 @@ to the tool-call parser, or be persisted as part of an answer.
 import re
 
 #: Names a thinking model uses for the tags around its chain-of-thought.
-_REASONING_ALT = "think|thinking|thought|reasoning"
+#: ``analysis`` and ``reflection`` are the dialects of the GigaChat family:
+#: the model opens such a block, writes its reasoning there and only then
+#: produces the answer, sometimes repeating the pair several times per reply.
+_REASONING_ALT = "think|thinking|thought|reasoning|analysis|reflection"
 
 #: An opening tag of any reasoning dialect: ``<think>``, ``<thinking ...>``.
 _REASONING_OPEN_RE = re.compile(

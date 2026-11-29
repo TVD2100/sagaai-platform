@@ -4,7 +4,9 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from .deps import ToolMixin
+from .dir_hints import missing_dir_error
 from .file_tree import walk_tree
+from .files_verify import verify_file_result
 
 # Directory names never listed or descended into by list_files.
 _SKIP_DIRS = frozenset({
@@ -119,7 +121,7 @@ class FilesTools(ToolMixin):
         except ValueError as e:
             return {"ok": False, "error": str(e)}
         if not base.exists() or not base.is_dir():
-            return {"ok": False, "error": f"Directory not found: {subdir}"}
+            return missing_dir_error(subdir, self.deps().config)
 
         try:
             depth_n = max(1, int(max_depth))
@@ -153,46 +155,13 @@ class FilesTools(ToolMixin):
         Intended for use immediately after `apply_edit`: the agent can pass
         a few short, unique fragments it expects to find (or NOT find) in the
         new content. Returns a structured report so the agent can decide
-        whether to retry, roll back, or proceed.
+        whether to retry, roll back, or proceed. A negative outcome is still
+        a successful call - ``verdict``/``match`` carry it, ``ok`` only
+        reports that the file was read and compared.
         """
-        try:
-            src = self.deps().config.resolve_in_project(path)
-        except ValueError as e:
-            return {"ok": False, "error": str(e)}
-        if not src.exists():
-            return {"ok": False, "error": f"File not found: {path}"}
-        if not src.is_file():
-            return {"ok": False,
-                    "error": f"Not a regular file: {path}"}
-        try:
-            text = src.read_text(encoding=self.deps().config.DEFAULT_ENCODING)
-        except UnicodeDecodeError as e:
-            return {
-                "ok": False,
-                "path": self.deps().config.to_project_relative(path),
-                "error": (
-                    f"File is not valid UTF-8 text (decode error at byte "
-                    f"{e.start})."
-                ),
-            }
-        except OSError as e:
-            return {"ok": False,
-                    "path": self.deps().config.to_project_relative(path),
-                    "error": f"Read failed: {e}"}
-
-        expected_substrings = list(expected_substrings or [])
-        unexpected_substrings = list(unexpected_substrings or [])
-        missing = [s for s in expected_substrings if s not in text]
-        present_unexpected = [s for s in unexpected_substrings if s in text]
-        ok = not missing and not present_unexpected
-        return {
-            "ok": ok,
-            "path": self.deps().config.to_project_relative(path),
-            "total_lines": len(text.split("\n")),
-            "bytes": len(text.encode(self.deps().config.DEFAULT_ENCODING)),
-            "missing_expected": missing,
-            "present_unexpected": present_unexpected,
-        }
+        return verify_file_result(
+            self.deps().config, path, expected_substrings, unexpected_substrings
+        )
 
     def create_backup(self, path: str, note: str = "") -> Dict[str, Any]:
         try:

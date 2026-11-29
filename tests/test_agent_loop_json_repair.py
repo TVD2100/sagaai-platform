@@ -245,6 +245,62 @@ def test_fallback_preserves_content_with_inner_quotes():
     assert call["args"]["path"] == "x.md"
 
 
+# A call whose argument QUOTES a fenced snippet is the shape that used to be
+# lost: every fence scan cut the block at the inner fence, and the call read as
+# truncated or as prose.
+
+
+def _fenced_call_with_quoted_fence() -> str:
+    """Return a message holding one propose_file call with a fenced body."""
+    fence = chr(96) * 3
+    body = "# T" + chr(10) + fence + "py" + chr(10) + "x=1" + chr(10) + fence
+    call = ('{"tool": "propose_file", "args": {"path": "a.md", '
+            '"content": "# T\\n' + fence + 'py\\nx=1\\n' + fence + '\\n"}}')
+    return fence + "json" + chr(10) + call + chr(10) + fence + chr(10), body + chr(10)
+
+
+def test_call_quoting_a_fence_is_parsed_not_cut():
+    msg, expected = _fenced_call_with_quoted_fence()
+    calls = parse_tool_calls(msg)
+    assert len(calls) == 1, calls
+    assert calls[0]["tool"] == "propose_file"
+    assert calls[0]["args"]["content"] == expected, repr(calls[0]["args"]["content"])
+
+
+def test_quoted_fence_does_not_look_truncated():
+    from dev_agent.loop.json_repair import _unparsed_tool_json_blocks
+    msg, _ = _fenced_call_with_quoted_fence()
+    assert _unparsed_tool_json_blocks(msg) == 0
+
+
+# A cut-off tail carries a balanced JSON object inside it, so a scan that
+# returns the tail as a block hands a call the model never finished sending
+# to the executor. Execution reads paired blocks only; the diagnostics still
+# see the tail through the default mode of the same scan.
+
+
+def test_unpaired_tail_block_is_not_a_block_to_execute():
+    from dev_agent.loop.json_repair import split_fenced_blocks
+
+    fence = chr(96) * 3
+    msg = (fence + 'json' + chr(10) + '{"tool": "list_files", "args": {}}' + chr(10)
+           + fence + chr(10) + 'Truncated:' + chr(10) + fence + 'json' + chr(10)
+           + '{"tool": "read_file", "args": {"path": "AGENT.md"}}')
+
+    assert len(split_fenced_blocks(msg)) == 2
+    assert len(split_fenced_blocks(msg, paired_only=True)) == 1
+
+
+def test_parse_tool_calls_runs_only_the_paired_block():
+    fence = chr(96) * 3
+    msg = (fence + 'json' + chr(10) + '{"tool": "list_files", "args": {}}' + chr(10)
+           + fence + chr(10) + 'Truncated:' + chr(10) + fence + 'json' + chr(10)
+           + '{"tool": "read_file", "args": {"path": "AGENT.md"}}')
+
+    calls = parse_tool_calls(msg)
+    assert [c["tool"] for c in calls] == ["list_files"]
+
+
 def test_fallback_preserves_content_with_fences_and_box_drawing():
     """Content with markdown fences and box-drawing chars survives intact."""
     fb = chr(96) * 3

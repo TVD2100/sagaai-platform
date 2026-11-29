@@ -118,12 +118,15 @@ def test_verify_file_finds_expected_and_unexpected(sandbox):
     assert ok["missing_expected"] == []
     assert ok["present_unexpected"] == []
 
-    # Failure path: claim something should be there that isn't.
+    # Negative outcome: the check RAN, so the call succeeded and the verdict
+    # says the fragment is absent.
     fail = te.verify_file(
         path="src/module.py",
         expected_substrings=["def NOT_THERE"],
     )
-    assert fail["ok"] is False
+    assert fail["ok"] is True
+    assert fail["verdict"] == "mismatch"
+    assert fail["match"] is False
     assert fail["missing_expected"] == ["def NOT_THERE"]
 
 

@@ -404,6 +404,79 @@ def is_memory_path(path) -> bool:
         return False
 
 
+#: Reinterpretations of relative paths that repeated the project root. The
+#: tool layer drains them into its answer, so a caller learns that a prefix it
+#: kept from before a workspace switch is no longer part of the path.
+_PATH_NOTES: list = []
+
+
+def _record_path_note(note: str) -> None:
+    """Remember one path reinterpretation for the next tool answer."""
+    _PATH_NOTES.append(str(note))
+    del _PATH_NOTES[:-5]
+
+
+def pop_path_notes() -> list:
+    """Return and clear the reinterpretations recorded since the last call."""
+    notes = list(_PATH_NOTES)
+    _PATH_NOTES.clear()
+    return notes
+
+
+def _strip_root_echo(rel: Path) -> tuple:
+    """Drop a leading repetition of the project root from a relative path.
+
+    After a switch to ``.../apps/chess`` a caller that still addresses the
+    project the way it looked from an outer folder writes
+    ``apps/chess/core.js``. Joined with the new root that becomes
+    ``.../apps/chess/apps/chess/core.js`` - a nested copy of the same project,
+    not the file the caller meant: the write lands where nobody reads it and
+    the following read of the intended path fails.
+
+    A leading sequence equal to the trailing part of the root is therefore an
+    echo of the root, not a directory below it. The LONGEST matching suffix
+    wins, so a genuine ``apps/notes.md`` - where only the first segment looks
+    like part of the root - is left untouched.
+
+    :param rel: the relative path as the caller wrote it.
+    :return: ``(path_without_echo, echoed_prefix)``; the prefix is empty when
+        nothing was stripped.
+    """
+    parts = list(rel.parts)
+    try:
+        root_parts = list(Path(PROJECT_ROOT).parts)
+    except (OSError, RuntimeError):
+        return rel, ""
+    best = 0
+    for size in range(min(len(root_parts), len(parts)), 0, -1):
+        if root_parts[-size:] == parts[:size]:
+            best = size
+            break
+    if best == 0 or best >= len(parts):
+        return rel, ""
+    return Path(*parts[best:]), "/".join(parts[:best])
+
+
+def workspace_path_hint(root=None) -> str:
+    """Return the sentence that tells a caller what relative paths mean now.
+
+    The base of every relative path changes with the workspace, so a prefix
+    that was correct before the switch silently points into a sub-folder of
+    the new root after it. Stating the base in the answer of the switch is
+    what makes the caller drop that prefix.
+
+    :param root: the resolved root to name; the current project root by
+        default.
+    :return: one sentence naming the base and the shape of a bare path.
+    """
+    base = root if root is not None else PROJECT_ROOT
+    return (
+        f"Relative paths are now resolved against {base}. Write them "
+        "without the folder name or any part of this root in front: a "
+        "file directly in the workspace is just its own name."
+    )
+
+
 def to_project_relative(path) -> str:
     """Return a normalized, POSIX-style path relative to its allowed root.
 
@@ -425,7 +498,17 @@ def to_project_relative(path) -> str:
         return THREAD_FILES_PREFIX + _thread_files_relative(raw[len(THREAD_FILES_PREFIX):])
     p = Path(raw)
     if not p.is_absolute():
-        p = (PROJECT_ROOT / p)
+        stripped, echo = _strip_root_echo(p)
+        if echo:
+            _record_path_note(
+                f"The path {raw!r} repeated the project root {echo!r}; it was "
+                f"read as {stripped.as_posix()!r} relative to the current "
+                "workspace. Write paths relative to the workspace root, "
+                "without its own name in front."
+            )
+            p = PROJECT_ROOT / stripped
+        else:
+            p = (PROJECT_ROOT / p)
     resolved = p.resolve()
     try:
         rel = resolved.relative_to(PROJECT_ROOT.resolve())

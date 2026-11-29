@@ -6,6 +6,9 @@
   "vision_base_url": "https://api.deepseek.com/chat/completions",
   "fetch_base_url": "https://api.deepseek.com/v1/tools/fetch",
   "auth_type": "deepseek_responses",
+  "native_tools_models": [
+    "deepseek-"
+  ],
   "temp_min": 0.1,
   "temp_max": 2.0,
   "temp_default": 0.8,

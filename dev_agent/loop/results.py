@@ -213,6 +213,35 @@ def build_tool_result_preview(result: Any, doc: str, size: int,
         tail_budget = max(100, int(tail_budget * _TOOL_RESULT_PREVIEW_SHRINK))
 
 
+def _with_path_notes(result: Any) -> Any:
+    """Attach the path reinterpretations recorded during this call.
+
+    A relative path that repeated the project root is corrected by the
+    resolver instead of being nested one level deeper. The correction must
+    reach the caller: a model that never learns its prefix is wrong keeps
+    producing it, and a write that landed elsewhere still looks successful.
+    The note is added NEXT TO the result, not inside it, so the documented
+    result shape stays what the tool promises.
+
+    This sits in the size-cap entry point because every tool result passes
+    through it exactly once per call, which is also the moment the resolver
+    notes of that call are complete.
+    """
+    if not isinstance(result, dict):
+        return result
+    try:
+        from dev_agent.config import pop_path_notes
+        notes = pop_path_notes()
+    except Exception:  # pragma: no cover - notes are best effort
+        return result
+    if not notes:
+        return result
+    out = dict(result)
+    existing = str(out.get("path_note") or "").strip()
+    out["path_note"] = " ".join(([existing] if existing else []) + notes)
+    return out
+
+
 def apply_tool_result_cap(result: Dict[str, Any], tool_name: str = "") -> Dict[str, Any]:
     """Apply the tool-result size policy; return a context-safe result.
 
@@ -235,6 +264,7 @@ def apply_tool_result_cap(result: Dict[str, Any], tool_name: str = "") -> Dict[s
     tool_name : str
         Tool the result came from (used only in the spill file name).
     """
+    result = _with_path_notes(result)
     try:
         doc = json.dumps({"tool_result": result}, ensure_ascii=False)
     except Exception:

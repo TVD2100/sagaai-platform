@@ -43,6 +43,7 @@ SERVICE_PATHS = (
 SERVICE_NAME = "gigachat_ai_studio"
 ENDPOINT = "https://api.aistudio.giga.chat/v1/chat/completions"
 MODEL = "GigaChat-4-708B-A41B"
+SERVICE_NAME_MAX_TOKENS = 24000
 
 
 def _json(path: str) -> dict:
@@ -91,9 +92,11 @@ def test_service_copies_offer_the_ai_studio_catalog():
 
 def test_every_model_declares_its_limits():
     """Given the catalog, when a model is picked, then every entry declares
-    a window and an output limit of a tenth of it. Four windows come from the
-    provider's published catalog; the three checkpoints that catalog does not
-    list keep the windows established by probing the gateway."""
+    a window and an output limit of a tenth of it, except the flagship
+    GigaChat 4: its limit is capped at 24000, the top of the prefix-cache
+    zone measured on the gateway. Four windows come from the provider's
+    published catalog; the three checkpoints that catalog does not list keep
+    the windows established by probing the gateway."""
     for path in SERVICE_PATHS:
         svc = _json(path)
         assert svc.get("context_window_default"), path
@@ -103,7 +106,10 @@ def test_every_model_declares_its_limits():
             ctx = model.get("context_window")
             assert ctx, (path, model)
             assert model.get("max_tokens"), (path, model)
-            assert model["max_tokens"] == ctx // 10, (path, model)
+            expected = ctx // 10
+            if model["id"] == MODEL:
+                expected = SERVICE_NAME_MAX_TOKENS
+            assert model["max_tokens"] == expected, (path, model)
             windows.add(ctx)
         assert len(windows) > 1, (path, windows)
         assert svc["max_tokens_default"] == svc["context_window_default"] // 10, path

@@ -14,6 +14,7 @@ from core.orchestration.contracts import (
     ERR_NOT_IMPLEMENTED,
     ERR_UNKNOWN_AGENT,
     ERR_UNKNOWN_ASSISTANT,
+    OBSERVE_NOTE,
     AgentBrief,
     InvokeRequest,
     SpawnRequest,
@@ -118,9 +119,7 @@ def spawn_agent(
         out = service.start(spawn, parent_config=parent_config,
                             base_dir=base_dir, lang=lang)
         if isinstance(out, dict) and out.get("ok"):
-            out = _attach_note(out, "The child runs in the background: observe it "
-                                     "with subagent_status(run_id=...) or wait for "
-                                     "the finish notice. Do not spawn it again.")
+            out = _attach_note(out, OBSERVE_NOTE)
         return out
     return _note_for_payload(service.run(spawn, parent_config=parent_config,
                                          base_dir=base_dir, lang=lang))

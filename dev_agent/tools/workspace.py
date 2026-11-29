@@ -61,7 +61,10 @@ _WORKSPACE_GUARD_SUGGESTION = (
     "Ask the user which project to work in first (show "
     "list_recent_workspaces as a numbered menu), then call "
     "set_workspace('<path>') - or set_target_file('<path>') for a single "
-    "file - and retry the tool."
+    "file - and retry the tool. Pass the real project folder: the "
+    "placeholder root reported by current_workspace is refused with "
+    "neutral_not_a_workspace, and set_workspace creates a missing folder "
+    "itself (a new project goes under the installation's apps/)."
 )
 
 

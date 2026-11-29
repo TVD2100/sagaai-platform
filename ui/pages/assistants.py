@@ -37,6 +37,7 @@ from core.services import (
     get_model_reasoning_effort_options,
     get_services,
     service_supports_reasoning_effort,
+    visible_services,
 )
 from core.tools_utils import (
     build_rag_chunks_tool,
@@ -86,6 +87,16 @@ def _set_edit_id(value) -> None:
     st.session_state["edit_skill_id"] = value
 
 
+def _picker_services() -> dict:
+    """Return the service registry for NEW selections, hidden entries dropped.
+
+    The hidden flag quarantines a provider for maintenance. The filter wraps
+    the module-level ``get_services`` name, so the tests that replace that
+    name and the production registry pass through the same feed.
+    """
+    return visible_services(get_services())
+
+
 def page_assistants() -> None:
     """Assistants management page: the list, or the inline form when open.
 
@@ -99,7 +110,7 @@ def page_assistants() -> None:
     st.title(t("skills_title", lang=lang))
     _render_back_to_chat(lang)
 
-    available_services = get_services()
+    available_services = _picker_services()
     service_names = list(available_services.keys())
     tool_defs = list_tool_definitions()
 
@@ -297,16 +308,16 @@ def _render_model_fields(lang: str, defaults: dict, available_services: dict,
         svc_info)
 
     reasoning_effort = ""
-    if service_supports_reasoning_effort(svc_info):
-        reasoning_options = get_model_reasoning_effort_options(svc_info, model)
-        default_reasoning = defaults["reasoning"]
-        if not default_reasoning:
-            default_reasoning = default_reasoning_effort(svc_info, strong=False, model=model) or "high"
-        if default_reasoning not in reasoning_options and reasoning_options:
+    reasoning_options = get_model_reasoning_effort_options(svc_info, model)
+    # An empty list means no control: that value could never be sent.
+    if service_supports_reasoning_effort(svc_info) and reasoning_options:
+        default_reasoning = defaults["reasoning"] or default_reasoning_effort(
+            svc_info, strong=False, model=model)
+        if default_reasoning not in reasoning_options:
             default_reasoning = reasoning_options[0]
         reasoning_effort = st.selectbox(
             t("reasoning_effort", lang=lang), options=reasoning_options,
-            index=reasoning_options.index(default_reasoning) if default_reasoning in reasoning_options else 0,
+            index=reasoning_options.index(default_reasoning),
             key="assistant_reasoning_effort", help=t("reasoning_effort_help", lang=lang))
 
     allowed_tools = service_supported_tools(svc_info, tool_defs)

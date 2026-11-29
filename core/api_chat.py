@@ -37,6 +37,45 @@ def _merge_extra_payload(payload: dict, extra: Optional[dict]) -> None:
         payload[key] = value
 
 
+def bearer_reasoning_effort(cfg: Optional[dict], svc_name: str,
+                            effort: Optional[str] = None, model: str = "",
+                            svc: Optional[dict] = None) -> str:
+    """Resolve the reasoning effort to send as a chat/completions field.
+
+    The OpenAI-compatible transport carries the level in a plain
+    ``reasoning_effort`` field of the request body. Only a service that
+    declares the control receives it: the options come from the model entry's
+    ``reasoning_effort_options`` (an empty list is authoritative - such a
+    model has no effort control at all) or from the service-wide selector.
+
+    An empty result means "send nothing", and that is the state of a service
+    whose catalog declares the option but no level: the provider keeps its
+    own built-in default until the owner picks a value. A value the model
+    does not accept is dropped rather than sent, because the gateway rejects
+    the whole request over an unknown level.
+
+    :param cfg: persisted platform config; the owner's choice lives under
+        ``<svc_name>_reasoning_effort``.
+    :param svc_name: service name used for the config key.
+    :param effort: per-request value from the assistant/orchestrator card.
+    :param model: model id of the request, for the per-model option list.
+    :param svc: the service catalog entry.
+    :return: the level to send, or "" when nothing must be sent.
+    """
+    if not isinstance(svc, dict):
+        return ""
+    from core.services import get_model_reasoning_effort_options
+    options = get_model_reasoning_effort_options(svc, model)
+    if not options:
+        return ""
+    source = cfg if isinstance(cfg, dict) else {}
+    raw = effort if effort is not None else source.get(f"{svc_name}_reasoning_effort", "")
+    val = str(raw or "").strip().lower()
+    if not val:
+        return ""
+    return val if val in options else ""
+
+
 def _to_chat_tools(tools: Optional[list]) -> list:
     """Convert a tools list to the chat/completions tool shape.
 
@@ -194,14 +233,52 @@ def extra_headers_for(service: Optional[dict], session_id: str = "") -> dict:
     return headers
 
 
-def report_chat_usage(usage_callback, data: dict, messages: list, result_text: str) -> None:
+def _service_catalog(service):
+    """Resolve a service name or catalog dict to its catalog entry."""
+    if isinstance(service, dict):
+        return service
+    name = str(service or "").strip()
+    if not name:
+        return None
+    try:
+        from core.services import get_services
+        return get_services().get(name)
+    except Exception:
+        return None
+
+
+def _cache_exclusive(service) -> bool:
+    """Return True when the catalog counts prompt_tokens without the cache.
+
+    Providers disagree on the meaning of ``prompt_tokens``: most fold the
+    cached share into it, a few report only the part that was paid for.
+    Dividing the cache by an exclusive counter yields a share above one
+    hundred percent, which then clamps to a full hit. The catalog declares
+    the convention, so one formula stays valid for every provider.
+
+    :param service: a service name or its catalog entry.
+    :return: True when the cached share must be added to the prompt counter.
+    """
+    catalog = _service_catalog(service)
+    return bool(catalog and catalog.get("cache_exclusive_input"))
+
+
+def report_chat_usage(usage_callback, data: dict, messages: list, result_text: str,
+                      service=None) -> None:
     """Report token usage for one chat/completions round.
 
     Reads the provider's own counters when present and falls back to a local
     estimate otherwise, so a gateway that omits ``usage`` still yields a
-    non-zero accounting. ``cache`` is the cached prompt share, read from
-    ``prompt_tokens_details.cached_tokens`` or, on DeepSeek's chat route,
-    from ``prompt_cache_hit_tokens``.
+    non-zero accounting. ``cache`` is the cached prompt share, read from the
+    OpenAI-shaped ``prompt_tokens_details.cached_tokens`` first, then from
+    ``prompt_cache_hit_tokens`` (DeepSeek's chat route) and
+    ``precached_prompt_tokens`` (GigaChat's own counter). The precedence
+    matters: a body that carries several of them must report the same share
+    the provider bills against, and only a body with none of them reports 0.
+
+    :param service: a service name or its catalog entry; a catalog that
+        declares ``cache_exclusive_input`` reports only the paid part of the
+        prompt, and the cached share is added back before reporting.
     """
     if not usage_callback:
         return
@@ -218,6 +295,12 @@ def report_chat_usage(usage_callback, data: dict, messages: list, result_text: s
             cache = details.get("cached_tokens") or 0
         if not cache:
             cache = usage.get("prompt_cache_hit_tokens") or 0
+        if not cache:
+            cache = usage.get("precached_prompt_tokens") or 0
+        if cache and _cache_exclusive(service):
+            # The provider counts only the paid part of the prompt; restore
+            # the full size so the cached share stays a true percentage.
+            tokens_in = int(tokens_in or 0) + int(cache)
     else:
         tokens_in = _estimate_tokens_in([m for m in messages if isinstance(m, dict)])
         tokens_out = estimate_tokens(result_text)

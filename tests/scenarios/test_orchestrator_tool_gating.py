@@ -292,23 +292,26 @@ def test_canonical_prompts_do_not_duplicate_the_tool_catalog():
     when  they are inspected,
     then  each prompt delegates the full tool list to the auto-added
           '## Available tools' block, keeps its tool-usage rules in-line
-          and contains no duplicated tool-catalog table; dev_agent is v3.33
-          and ya_agent is v2.12. The batch-calls rule, the verbatim
+          and contains no duplicated tool-catalog table; dev_agent is v3.37
+          and ya_agent is v2.13. The batch-calls rule, the verbatim
           user-supplied-plan branch, the generated-PROJECT_MAP rule, the
-          Stage 0 recent-workspaces menu (v3.21), the DSML-fallback
-          contract (v3.22), the subagent stop/transcript rules (v3.26),
+          Stage 0 recent-workspaces menu (v3.21), the fenced-JSON-only
+          contract (v3.22, revised in v3.35), the subagent stop/transcript
+          rules (v3.26),
           the result-collection rule (v3.27), the working-memory rules
           (v3.28), the workflow-cycle rules (v3.29) and the command
           policy that follows the scanner (v3.31) and the memory / journal
           applicability rule (v3.32) and the journal-location / archiving
-          rules (v3.33) are pinned here as invariants.
+          rules (v3.33) and the empty-state folder rule (v3.34) and the
+          prefix-stability rule with the fenced-JSON-only contract (v3.35)
+          are pinned here as invariants.
     """
     dev = CANONICAL_PROMPT_FILES["dev_agent"].read_text(encoding="utf-8")
     ya = CANONICAL_PROMPT_FILES["ya_agent"].read_text(encoding="utf-8")
 
     # Version headers carry the bumped versions.
-    assert dev.splitlines()[0].endswith("(v3.33)"), dev.splitlines()[0]
-    assert ya.splitlines()[0].endswith("(v2.12)"), ya.splitlines()[0]
+    assert dev.splitlines()[0].endswith("(v3.37)"), dev.splitlines()[0]
+    assert ya.splitlines()[0].endswith("(v2.13)"), ya.splitlines()[0]
 
     # Memory-mechanism invariant (v3.32): the applicability rule of the task
     # journal lives in the platform block, so the role prompt never demands a
@@ -367,10 +370,13 @@ def test_canonical_prompts_do_not_duplicate_the_tool_catalog():
     assert "A concrete existing project is implied" in dev
     assert "IMMEDIATELY offer the numbered list of recent workspaces" in dev
 
-    # DSML-fallback contract invariant (v3.22): the reserved-token dialect is
-    # documented as a working tolerance fallback instead of being denied.
-    assert "JSON-first, DSML fallback" in dev
+    # Fenced-JSON-only contract invariant (v3.35): a tool call is a fenced
+    # JSON block and nothing else; no provider markup is taught as a style.
+    assert "One format: a fenced JSON block." in dev
+    assert "Tool calls MUST be emitted as fenced JSON blocks" in dev
     assert "DSML/XML/HTML tags are never parsed" not in dev
+    assert "Don't use DSML anymore" not in dev
+    assert "JSON-first, DSML fallback" not in dev
 
     # Origin-attribution rule invariant (v3.23): code, docs and tests must
     # stay technically self-sufficient and never name the source of an idea.

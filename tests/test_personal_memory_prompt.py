@@ -77,7 +77,7 @@ def test_memory_block_is_present_without_any_note(isolated_data_dir):
     """A fresh install must still learn that keeping notes is part of the job."""
     result = orch._extend_prompt_with_memory("BASE", "marketer")
     assert result.startswith("BASE\n\n## Memory")
-    assert "is empty" in result
+    assert "get_personal_memory" in result
     assert "orchestrator:marketer" in result
 
 
@@ -113,9 +113,9 @@ def test_memory_block_survives_broken_memory_layer(monkeypatch):
         raise RuntimeError("memory layer is down")
     monkeypatch.setattr(pm, "memory_meta", boom)
     result = orch._extend_prompt_with_memory("BASE", "marketer")
-    # A broken size reporter must not silence the rules themselves.
+    # A broken store must not silence the rules themselves.
     assert "## Memory" in result
-    assert "is empty" in result
+    assert "get_personal_memory" in result
 
 
 # ─── Both blocks in the assembled prompt ─────────────────────────────────────

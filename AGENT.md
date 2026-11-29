@@ -139,6 +139,16 @@
    аргументом инструмента: модель не может его передать, поэтому одобрение
    нельзя подделать из диалога.
 
+10. **Регрессия запускается параллельными потоками.** Полный последовательный
+   прогон `tests/` занимает минуты и упирается в потолок одного вызова, поэтому
+   набор делят на независимые пакеты (`tests/test_*.py`, `tests/scenarios/`,
+   `tests/smoke/`) и гоняют одновременно в нескольких процессах, а затем
+   сводят результаты по каждому пакету отдельно. Параллельный запуск не должен
+   менять смысл проверки: пакеты берут непересекающиеся файлы, каждый пишет
+   свой лог, и ни один не делит с другим временный каталог, базу или
+   `SAGAAI_DATA_DIR`. Если пакет упал, его перезапускают отдельно, чтобы
+   отличить настоящую регрессию от последствий общего прогона.
+
 ### Генерируемые артефакты в манифесте версий
 
 Файл, чей sha256 записан в `file_versions.json`, обязан быть байтово
@@ -273,6 +283,24 @@ SagaAI - универсальный AI-ассистент с веб-интерф
   Эконом-режим / Инструкции.
 - Страница «Настройки» в общем меню содержит только API-ключи и переменные
   окружения.
+- Страница **Провайдеры** хранит не только ключи, но и список **моделей,
+  доступных оркестраторам**: у каждого провайдера мультивыбор отмечает
+  модели, которые надёжно проходят цикл с инструментами. Список живёт в
+  конфигурации ключом `orchestrator_ready_models`
+  (`{сервис: [id моделей]}`), его читают, пишут и сбрасывают функции
+  `core.services` (`get_orchestrator_ready_models`,
+  `save_orchestrator_ready_models`, `reset_orchestrator_ready_models`,
+  `orchestrator_model_ids`). Читатель различает три состояния записи:
+  записи нет - действует поставляемый список
+  (`DEFAULT_ORCHESTRATOR_READY_MODELS`: модели DeepSeek всех трёх
+  провайдеров и флагман Cloud.ru `GigaChat/GigaChat-4-708B-A41`); запись
+  есть - она используется как есть; пустой список у сервиса - владелец снял
+  все его модели, и выбор для этого провайдера пуст. Выбор основной модели и
+  модели веб-поиска оркестратора показывает только модели из списка, а
+  сохранённая модель вне списка остаётся в конфигурации с предупреждением -
+  она не подменяется молча. Опциональные модели (распознавание и генерация
+  изображений, загрузка страниц) не фильтруются: они выполняют свой запрос,
+  а не цикл инструментов.
 
 ### FR5a - Боковое меню (навигация)
 
@@ -519,7 +547,10 @@ SagaAI - универсальный AI-ассистент с веб-интерф
   пауза между попытками `SAGAAI_NETWORK_RETRY_DELAY` (по умолчанию 30 с),
   максимум `SAGAAI_NETWORK_RETRY_ATTEMPTS` попыток подряд (по умолчанию 3);
   в ленту чата добавляется событие `retrying_llm` (i18n-ключ
-  `orch_retry_llm`). Сообщение пользователя сохраняется в историю ДО
+  `orch_retry_llm`). Ответ шлюза 502/503/504, пришедший до того, как запрос
+  дошёл до модели, переводятся в ретрайбл-сбой общим `raise_http_error`
+  (`core/api_http.py`): HTML-страница шлюза не попадает в чат, попытка
+  считается по тому же бюджету. Сообщение пользователя сохраняется в историю ДО
   вызова модели, поэтому диалог не теряется даже после исчерпания всех
   попыток (`core/api_layer.py`, `core/assistant_tools.py`,
   `dev_agent/agent_loop.py`, `ui/pages/orchestrator.py`).
@@ -545,6 +576,41 @@ SagaAI - универсальный AI-ассистент с веб-интерф
   Ответ с видимым текстом не повторяется; повтор ограничен одним разом на
   шаг (`core/api_layer.py`, `dev_agent/agent_loop.py`,
   `ui/pages/orchestrator.py`).
+- **Пустой ответ провайдера - не остановка по замыслу.** Тело без текста
+  не несёт ни `loop_status`, ни вызова, ни прозы, поэтому шаг читал его как
+  намеренное завершение и задача не начиналась. После восстановления
+  усечённого ответа (и только когда незавершённости не было, чтобы не
+  повторять один и тот же запрос дважды) цикл делает один повтор с
+  `reasoning_effort='none'` и событием `empty_answer_retry`; второй пустой
+  ответ завершает шаг с событием `empty_answer_exhausted` - в ленте видно,
+  что модель не ответила и повторы исчерпаны, а не молчание.
+- **Рассуждения модели не попадают ни в чат, ни в историю.** Блоки
+  рассуждений снимаются на транспорте (`core/api_reasoning.strip_reasoning`)
+  во всех диалектах: `think`, `thinking`, `thought`, `reasoning`, а также
+  `analysis` и `reflection`, которыми модель семейства GigaChat открывает
+  ход мысли перед ответом (пара может повторяться в одном ответе). Шаг
+  цикла дополнительно очищает `assistant_text` через `strip_reasoning`
+  перед записью в историю и перед событием `assistant_text`, поэтому
+  сохранённый диалог и лента показывают ответ, а не черновик.
+- **Служебная разметка вырезается вместе с обрамлением.** Очистка вывода
+  модели снимает JSON-объекты вызовов, но массив вызовов оставляет после
+  себя пустые `[ ]`, которые доходили до пользователя как текст ответа.
+  Скобки, оставшиеся от вырезанного массива, удаляются; код в фенс-блоке и
+  скобки внутри фразы сохраняются, а опустевший после вырезания
+  фенс-блок убирается целиком (`ui/pages/orchestrator_text.py`).
+- **Сообщение шага без текста остаётся в ленте.** Assistant-сообщение с
+  пустым текстом скрывается только когда оно не несёт событий: шаг из
+  одних вызовов инструментов сохраняет своё место в ленте под компактной
+  подписью, иначе работа выглядит как отсутствие ответа
+  (`ui/pages/orchestrator_chat.py`).
+- **Вопрос и просьба об одобрении читаются только вне вызовов.** Текст
+  внутри вызова - полезная нагрузка модели, а не обращение к человеку:
+  `?` и слова-ответы в аргументе (`... under apps/chess? Return a report`)
+  останавливали шаг на воротах утверждения, и вызов не исполнялся.
+  `_prose_looks_like_question` и `_looks_like_confirmation_request`
+  разбирают сообщение на прозу и вызовы (фенс-блоки, парные теги,
+  сбалансированные JSON-объекты с учётом строковых литералов) и судят
+  только по прозе (`dev_agent/loop/signals.py`).
 - **Фасад `dev_agent/agent_loop.py` сохраняет имена, реализация - в `loop/`.**
   Модуль остаётся точкой входа цикла и держит ВСЕ публичные и приватные имена
   (`run_agent_loop`, `step_agent_loop`, `parse_tool_calls`, константы): тесты и
@@ -634,27 +700,73 @@ SagaAI - универсальный AI-ассистент с веб-интерф
   а к результатам добавляется предупреждение `partial_batch` с
   диагностикой по каждому сломанному блоку (включая `TRUNCATED` и
   несбалансированные скобки/строки).
-- Формат вызова инструментов: основной и единственный рекомендуемый -
-  фенс-блок JSON (`{"tool": ..., "args": {...}}`). Резервный формат -
-  DSML-диалект DeepSeek с зарезервированным токеном
-  (`<｜｜DSML｜｜ invoke name="...">` + `<｜｜DSML｜｜ parameter>`); парсер
+- Формат вызова инструментов: единственный исполняемый и объявленный -
+  фенс-блок JSON (`{"tool": ..., "args": {...}}`). Разметку, написанную
+  вместо него, парсер тоже восстанавливает (диалект DeepSeek с
+  зарезервированным токеном, `<｜｜DSML｜｜ invoke name="...">` +
+  `<｜｜DSML｜｜ parameter>`, и теги `toolinvoke`/`toolparameter`), но
+  промпт её не обещает: вызов в другой записи - дефект ответа, а не второй
+  стиль, поэтому модель видит напоминание о фенс-JSON без имени диалекта.
+  Парсер
   толерантен к маркеру перед каждым тегом, разворачивает обёртку
   `name="args"` с JSON-объектом и ремонтирует лишнюю закрывающую скобку.
+  Обе половины тега параметра принимают префикс `tool` в любой
+  комбинации (`<parameter>` с `</toolparameter>`, `<toolparameter>` с
+  `</parameter>`): модель берёт написание из того диалекта, который
+  оказался под рукой, и половины не совпадают. Аргумент, объявленный
+  `string="false"` и несущий JSON-объект или массив, приходит словарём
+  или списком, а не текстом - без этого структурный аргумент вроде
+  `request` у `spawn_agent` доезжал строкой и отклонялся контрактом.
+  Границы читаются по структуре, а не по тексту: параметры отыскиваются
+  первыми, и каждый найденный участок значения вымарывается пробелами в
+  копии сообщения, после чего теги invoke читаются из этой копии. Поэтому
+  разметка внутри значения - пример вызова в `content`, HTML, код - не
+  рвёт вызов и не плодит фантомный сосед. Параметр заканчивается на
+  закрывающем теге, за которым идёт следующий параметр, конец его invoke
+  или конец сообщения; invoke заканчивается на последнем закрывающем теге
+  перед следующим открывающим. Открывающий тег параметра принимает и
+  префикс `json` (`.jsonparameter` - такое имя подставляет шаблон чата
+  GigaChat на длинном промпте), поэтому такой вызов приходит с
+  аргументами, а не с пустым `args`. Закрывающий тег без косой черты
+  (`<｜｜DSML｜｜ invoke>`) и открывающий тег, в котором двоеточие заняло
+  место `>` (`name="limit": 60`), тоже распознаются: модель теряет
+  символ чаще, чем переписывает вызов. Объект, лежащий в теле invoke под
+  `args={}`, становится аргументами вызова, а диалект
+  `<tool_call><json>{...}</json></tool_call>` распознаётся и тогда, когда
+  единственный ключ объекта - имя инструмента. Обёртка `<json>` без одной
+  закрывающей скобки не теряет вызов: несошедшееся тело закрывается
+  структурным ремонтом и разбирается заново, поэтому выпавшая скобка
+  стоит правки, а не шага. Та же обёртка видна и диагностике: битый вызов
+  в ней получает разбор с причиной, а не читается как обычный текст.
   Вызов, у которого аргументы не восстановлены, не исполняется с пустыми
   аргументами: он уходит в каскад JSON-ремонта, а модели возвращается
   подсказка формата. Резервная разметка никогда не попадает в чат -
   `_strip_tool_calls` вырезает её вместе с обычными XML-обёртками.
-  После успешного исполнения шага, использовавшего DSML (разметка
-  напрямую или DSML-хвост рядом с валидным JSON-вызовом), к результатам
-  инструментов добавляется однострочное напоминание «Don't use DSML
-  anymore, use only JSON for tool calling», пока модель не перейдёт на
-  чистый JSON.
+  После успешного исполнения шага, использовавшего разметку вместо фенс-
+  JSON (теги напрямую или тег-хвост рядом с валидным JSON-вызовом), к
+  результатам инструментов добавляется однострочное напоминание «Emit tool
+  calls as fenced JSON blocks only - that is the only format the runner
+  reads», пока модель не перейдёт на чистый JSON. Текст напоминания не
+  называет разметку поддерживаемой: он напоминает формат, а не запрещает
+  диалект - поэтому написание исправляется молча, а середина диалога не
+  получает нового словаря.
 - Цикл агента защищён от зацикливания: счётчик отказов по инструменту
   (без учёта аргументов) после трёх подряд неудачных вызовов одной
   функции добавляет подсказку сменить инструмент по fallback-цепочке
   (вплоть до `run_code`), успех сбрасывает счётчик; поток одинаковых
   вызовов в одном сообщении схлопывается в одну компактную ошибку
   `identical_blocks`/`identical_calls` без диспатча.
+- Цикл останавливается, когда шаги перестают что-либо делать. Холостой
+  ход - ответ без вызова инструмента и без содержательного текста: только
+  маркер `{"loop_status": "continue"}` (модель повторяет его из
+  собственной истории). После трёх подряд таких шагов прогон завершается
+  причиной `idle_no_progress` с понятным пользователю сообщением, а не
+  сжигает весь бюджет шагов; первый холостой ход возвращает модели
+  подсказку вызвать инструмент или написать отчёт. Финальный ответ
+  `{"loop_status": "done"}` без единого исполненного шага успехом не
+  считается (`empty_done`): работа не выполнена и не проверена, поэтому
+  прогон не отчитывается как завершённый. Шаг с вызовами сбрасывает
+  счётчик холостых ходов и считается работой.
 
 ### FR8 - Универсальный разработчик
 - Возможность переключения рабочей папки на любой внешний проект.
@@ -672,12 +784,32 @@ SagaAI - универсальный AI-ассистент с веб-интерф
   принадлежат установке, а не проекту. Запрет проверяет каждый путь вызова
   (`dev_agent/tools/path_scope.py`): одного проектного пути в пакете
   достаточно для отказа.
+- **Выбор папки из пустого состояния:** `current_workspace` в этом режиме
+  возвращает дополнительно `neutral_root`, `apps_dir` и `hint`, а
+  `set_workspace`/`set_target_file` отклоняют саму заглушку и любой путь
+  внутри неё (`error_code=neutral_not_a_workspace`, в `suggestion` - адрес
+  `<install>/apps`): выбор заглушки не может ответить успехом, иначе пара
+  «выбрал → инструменты заблокированы» повторяется без сигнала об ошибке.
+  Папку нового проекта создаёт сам `set_workspace` (в пустом состоянии
+  песочница пишет только в заглушку), поэтому `run_code`/`run_test` для
+  создания папки не используются.
 - **«Последняя папка» треда:** путь хранится в мете треда
   (`workspace`/`target_file`; `NULL` - пустое состояние) и восстанавливается
   при открытии диалога; диалог без папки или с исчезнувшей папкой
   открывается пустым и не наследует папку соседнего диалога. Одноразовая
   миграция очищает легаси-мету тредов остальных оркестраторов, указывающую
   на платформенные корни.
+- **Относительный путь - всегда от корня рабочей папки.** Корень в путь
+  не входит: `apps/chess/main.py` после выбора `.../apps/chess` - это
+  `main.py`, а не `apps/chess/main.py`. Резолвер
+  (`config.to_project_relative`) распознаёт повтор корня в начале
+  относительного пути (самый длинный суффикс корня, совпавший с началом
+  пути) и читает путь БЕЗ него, а не создаёт вложенную копию проекта
+  (`apps/chess/apps/chess`); исправление возвращается вызывающему заметкой
+  `path_note` рядом с результатом инструмента, иначе модель продолжает
+  писать неверный префикс, а запись выглядит успешной. `set_workspace`
+  отвечает `path_hint`: база относительных путей сменилась, старый префикс
+  больше не часть пути.
 - **Недавние папки** скоупятся по оркестратору: у каждого сотрудника своё
   меню (до 10 позиций); пути платформенной установки не показываются
   другим оркестраторам.
@@ -1148,6 +1280,19 @@ SagaAI - универсальный AI-ассистент с веб-интерф
   провайдера, седьмой - из проб шлюза) и `vision_models` (четыре модели,
   принимающие изображение), а генерация изображений и векторизация не
   объявлены.
+- Глубину рассуждений bearer-провайдер принимает полем `reasoning_effort`
+  в корне тела chat/completions. Каталог объявляет селектор полем
+  `extra_fields` с ключом `reasoning_effort` (варианты `""`, `none`, `low`,
+  `medium`, `high`, дефолт `high`) и, когда модели одной линейки ведут себя
+  по-разному, список допустимых уровней на модель
+  (`reasoning_effort_options`); пустой список - управление снято, а пустая
+  строка - выбор «поле не отправлять». Объявленный уровень модели
+  авторитетен: пустой список не наследует сервисный. Уровень вне
+  объявленных вариантов отбрасывается до запроса, потому что шлюз отвечает
+  422 `Unknown reasoning_effort` на `minimal`, `xhigh`, `max`, `auto` и
+  `default`; значение с карточки ассистента или оркестратора важнее
+  сохранённой настройки провайдера. `none` у Cloud.ru снижает глубину, но
+  не выключает рассуждения полностью, у GigaChat AI Studio выключает.
 - Выведенные из обслуживания сервисы мигрируются на холодном старте
   (`core/service_migration.py`, `migrate_retired_services`): настройки
   моделей оркестраторов, помощники и оркестраторы, привязанные к снятому
@@ -1165,6 +1310,17 @@ SagaAI - универсальный AI-ассистент с веб-интерф
   `max_tokens_default` сервиса - как десятая часть
   `context_window_default`: потолок остаётся пропорционален окну, и запрос
   не отнимает у входного контекста больше, чем провайдер способен отдать.
+  Исключение - флагман GigaChat 4: его лимит закреплён на 24000 токенов,
+  верхней границе зоны prefix-кеша шлюза AI Studio, потому что больший
+  заявленный лимит вывода отключает кеширование префикса целиком.
+- Нативный канал объявлен у всех моделей DeepSeek трёх провайдеров:
+  каталог DeepSeek (`services/deepseek.json`) даёт префикс `deepseek-`,
+  Cloud.ru - `deepseek-ai/DeepSeek`, Yandex AI Studio - `deepseek-v4`.
+  Проверка шла живыми двухшаговыми прогонами: модель получает объявление
+  инструмента, отвечает `finish_reason: tool_calls` с готовыми аргументами,
+  результат возвращается сообщением `role: tool`, и второй шаг завершает
+  ответ. Модели, которых живая проба не подтвердила, в списке не значатся,
+  даже если вендор заявляет поддержку функций.
 - Формат нативных инструментов зависит от протокола, а не от объявления в
   карточке: Responses API (`auth_type=yandex_iam`, `deepseek_responses`)
   принимает плоский `{type, name, description, parameters}`, а
@@ -1213,8 +1369,50 @@ SagaAI - универсальный AI-ассистент с веб-интерф
   добавляются к нему. Долю кеша считает одна функция -
   `core.statistics.cache_pct`, - и страница статистики, и строка токенов в
   чате (`core.render`) вызывают её; отдельного подсчёта в рендере нет.
-  Провайдер, не отдающий поля кеша вовсе (оба канала GigaChat), оставляет
-  долю нулевой, не искажая остальные счётчики.
+  Провайдер, который сообщает `prompt_tokens` как платную часть промпта,
+  объявляет это полем каталога `cache_exclusive_input: true`: тогда
+  `report_chat_usage` сначала восстанавливает полный размер промпта
+  (`in += cache`), и доля считается по настоящему знаменателю. Признак по
+  имени сервиса или записи каталога читает `_cache_exclusive`; без флага
+  счётчики не меняются. Провайдер, не отдающий поля кеша вовсе, оставляет
+  долю нулевой, не искажая остальные счётчики. Собственный счётчик
+  `precached_prompt_tokens` (AI Studio) читается третьим по порядку после
+  двух полей выше - тело, несущее несколько счётчиков, сообщает ту же долю,
+  которую провайдер выставляет в счёт.
+- Кеш промпта, привязанный к диалогу, работает только если идентификатор
+  доходит до адаптера отправки на КАЖДОМ вызове: шаг цикла передаёт
+  `session_id=state.thread_id` в `send_request` (вместе с восстановительными
+  повторами), иначе заголовок каталога не заполняется и каждый шаг платит за
+  промпт заново, а строка токенов показывает `cache: 0`.
+- Оркестратор может получить **нативный канал инструментов** вместо
+  текстового протокола. Признак объявляет каталог сервиса ключом
+  `native_tools_models` (список префиксов id моделей): AI Studio -
+  `GigaChat`, Cloud.ru - `GigaChat/` и `ai-sage/GigaChat`. Решение
+  принимает `core/api_native_tools.native_tools_enabled` по префиксу, а
+  `core/orchestrator_prompt._native_tools_for` собирает схемы аргументов
+  из каталога инструментов (`WORKSPACE_TOOL_ARGS`) и кладёт их в карточку
+  помощника вместе с флагом `native_tools_passthrough`. Тогда модель
+  отвечает `finish_reason: tool_calls` с готовыми аргументами, а
+  `core.api_layer._resolve_tool_options` выключает платформенный
+  tool-loop: вызовы исполняет агентный цикл, как и при фенс-JSON.
+  Полученные нативно вызовы переводятся в тот же фенс-JSON
+  (`tool_calls_to_markup`) и проходят обычный разбор, поэтому учёт,
+  подтверждения и валидация аргументов остаются едиными для обоих
+  каналов. Модели вне списка префиксов видят только текстовый протокол, и
+  каталог без ключа ничего не меняет.
+- Каталог сервиса может объявить `hidden: true` - провайдер временно
+  скрыт из списков выбора, но не удалён. Полный реестр по-прежнему
+  возвращает `get_services()`: назначенные сущности (помощники,
+  оркестраторы, пара веб-поиска) продолжают вызывать провайдера, а форма
+  ключа в настройках остаётся доступной - карантин не ломает работающие
+  конфигурации. Отбор для НОВЫХ назначений делает
+  `core.services.visible_services` (предикат `is_hidden_service`), и его
+  используют четыре сборщика: форма помощника (`ui/pages/assistants.py`),
+  вкладка моделей оркестратора (`orchestrator_settings_models`), пара
+  веб-поиска (`_services_with_web_search` в `orchestrator_chat_input`) и
+  автоподбор модели (`dev_agent/assistant_model_resolver`). Возврат
+  провайдера в списки - снятие флага в обоих каталогах (`services/` и
+  `defaults/services/`) без правки кода.
 - Вспомогательный помощник без оркестратора исполняет вызовы инструментов
   сам (`run_bearer_tool_loop` в `core/assistant_tools.py` для
   chat/completions, `run_yandex_responses_tool_loop` для Responses): каждый
@@ -1304,6 +1502,14 @@ SagaAI - универсальный AI-ассистент с веб-интерф
 - Fan-out: независимые вызовы `spawn_agent` проверяются на права и
   аргументы всем набором до захвата пула, затем выполняются параллельно;
   события несут `run_id` ребёнка, и лента группирует их по запускам.
+  Маршрут вызова инструмента дерева решает полнота аргументов, а не
+  диалект записи: вызов, написанный разметкой, попадает в ту же фазу веера,
+  если его аргументы прошли проверку сигнатуры. Диспетчер такие имена
+  отклоняет по устройству (запуск ребёнка внутри него ждал бы блокировку
+  связывания рабочей папки), поэтому маршрутизация по диалекту оставляла бы
+  модель с отказом, на который нечем ответить. Разметка с неполными
+  аргументами остаётся обычному пути и получает подсказку формата -
+  запускать ребёнка с пустым брифом нельзя.
 - Задание субагенту (`_build_child_task_text()`) содержит блок «Контекст
   запуска» с АБСОЛЮТНЫМИ путями: рабочая папка родителя и папка файлов
   диалога родителя (`history/<thread_id>/files`). Свой диалог субагента
@@ -1333,10 +1539,14 @@ SagaAI - универсальный AI-ассистент с веб-интерф
   сотрудника: чек-боксы сотрудников и помощников (устаревшие id показываются
   с предупреждением, а не исчезают молча) и шесть числовых полей с
   подсказками.
-- Фоновый запуск: `spawn_agent(background=true)` возвращает `run_id`
-  сразу, ребёнок работает в отдельном потоке, а диалог продолжает работу и
-  узнаёт о завершении из ящика извещений. Блокирующий режим (по умолчанию)
-  остаётся для случаев, когда результат нужен немедленно.
+- Фоновый запуск: `spawn_agent(background=true)` возвращает `run_id`,
+  `root_run_id` и `child_thread_id` сразу, ребёнок работает в отдельном
+  потоке, а диалог продолжает работу и узнаёт о завершении из ящика
+  извещений. Блокирующий режим (по умолчанию) остаётся для случаев, когда
+  результат нужен немедленно. `root_run_id` в ответе обязателен: веер
+  наблюдают идентификатором дерева, а запрос с идентификатором ребёнка
+  сразу после запуска отвечал, что ничего не начато, - ответ запуска и
+  `OBSERVE_NOTE` называют дерево, а не только ребёнка.
 - Состояние ребёнка наблюдается пятью инструментами: `subagent_status`
   (один запуск, всё дерево `root_run_id` или ожидание терминального статуса
   до 30 с через `wait_seconds`; истёкшее ожидание - не ошибка, запись
@@ -2206,6 +2416,13 @@ JSON и до скачивания пакета.
   переписка, как и переписка ассистентских диалогов, лежит в файловом
   транскрипте (см. выше).
 - Файлы помощников и загруженные пользователем файлы сохраняются на диске.
+- Проекты установки живут в `<корень пакета>/apps/`, по папке на проект. Каталог
+  не публикуется (исключён из git и манифеста), а создаётся при старте
+  (`core.paths.ensure_apps_dir` из `ensure_data_dirs`); туда же однократно
+  копируется пояснительная записка `AGENT.md` из `defaults/apps/` - правка
+  установленной копии не перезаписывается. Путь намеренно считается от
+  `BASE_DIR`, а не от `DATA_DIR`: проект остаётся на месте при переносе папки
+  данных, и `current_install()['apps_dir']` называет ту же папку.
 - Базы знаний (RAG) хранятся в `DATA_DIR/rag_bases/` с локальным индексом
   и режимом поиска (`search_mode`: bm25/vector/hybrid); каноническая база
   `yaagentai_2020` поставляется в `defaults/rag_bases/`.
@@ -2228,17 +2445,17 @@ JSON и до скачивания пакета.
     # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.
     # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
-- Список базовых файлов (354):
+- Список базовых файлов (362):
   - Корень (2): __init__.py, app.py
-  - UI (44): ui/__init__.py, ui/app.py, ui/app_restore.py, ui/components/__init__.py, ui/components/flash.py, ui/components/name_fields.py, ui/components/workspace_picker.py, ui/pages/__init__.py, ui/pages/access.py, ui/pages/assistants.py, ui/pages/assistants_helpers.py, ui/pages/assistants_nav.py, ui/pages/chat.py, ui/pages/connectors.py, ui/pages/history.py, ui/pages/marketplace.py, ui/pages/orchestrator.py, ui/pages/orchestrator_chat.py, ui/pages/orchestrator_chat_input.py, ui/pages/orchestrator_feed.py, ui/pages/orchestrator_flags.py, ui/pages/orchestrator_folder.py, ui/pages/orchestrator_loop.py, ui/pages/orchestrator_sandbox.py, ui/pages/orchestrator_settings.py, ui/pages/orchestrator_settings_delegation.py, ui/pages/orchestrator_settings_economy.py, ui/pages/orchestrator_settings_models.py, ui/pages/orchestrator_settings_orch.py, ui/pages/orchestrator_settings_other.py, ui/pages/orchestrator_settings_save.py, ui/pages/orchestrator_shared.py, ui/pages/orchestrator_state.py, ui/pages/orchestrator_text.py, ui/pages/orchestrators.py, ui/pages/schedules.py, ui/pages/settings.py, ui/pages/skills.py, ui/pages/skills_library.py, ui/pages/stats.py, ui/pages/storage.py, ui/pages/updates.py, ui/pages/updates_marketplace.py, ui/pages/welcome.py
-  - Core (106): core/__init__.py, core/api_bearer.py, core/api_chat.py, core/api_deepseek.py, core/api_errors.py, core/api_history_guard.py, core/api_http.py, core/api_layer.py, core/api_payload.py, core/api_reasoning.py, core/api_responses.py, core/api_token_store.py, core/api_yandex.py, core/assistant_creator.py, core/assistant_folders.py, core/assistant_nav.py, core/assistant_tools.py, core/assistants.py, core/auth.py, core/bootstrap.py, core/builtin_config_defaults.py, core/chat_db_archive.py, core/chat_turn.py, core/config.py, core/connector_presets.py, core/connectors.py, core/context_guard.py, core/crypto.py, core/dangerous.py, core/default_imports.py, core/defaults.py, core/dependency_check.py, core/devagent_db_archive.py, core/document_images.py, core/document_text.py, core/entity_sync.py, core/env_loader.py, core/feed_autoscroll.py, core/files.py, core/folder_dialog.py, core/fs.py, core/gateway_launcher.py, core/github_connector_rest.py, core/github_tools_rest.py, core/i18n.py, core/instructions.py, core/mcp_client.py, core/mcp_tools.py, core/memory_migration.py, core/memory_profile.py, core/multimodal.py, core/naming.py, core/naming_backfill.py, core/naming_runtime.py, core/ooxml.py, core/orchestrator_builtin.py, core/orchestrator_defaults.py, core/orchestrator_folders.py, core/orchestrator_import_files.py, core/orchestrator_instr.py, core/orchestrator_links.py, core/orchestrator_models.py, core/orchestrator_nav.py, core/orchestrator_prompt.py, core/orchestrator_reload.py, core/orchestrator_shared.py, core/orchestrator_strong.py, core/orchestrator_step.py, core/orchestrator_steps_migration.py, core/orchestrator_store.py, core/orchestrator_tools.py, core/orchestrator_transfer.py, core/orchestrators.py, core/paths.py, core/personal_memory.py, core/prompt_blocks.py, core/prompt_dialog.py, core/prompt_guard.py, core/prompt_improver.py, core/prompt_memory.py, core/rag.py, core/rag_bm25.py, core/rag_chunker.py, core/rag_embeddings.py, core/rag_index.py, core/rag_indexer.py, core/rag_search.py, core/recent_assistants.py, core/recent_workspaces.py, core/render.py, core/service_migration.py, core/services.py, core/signing.py, core/skills.py, core/skills_library.py, core/ssh_connector.py, core/ssh_tools.py, core/statistics.py, core/thread_mirror.py, core/threads.py, core/threads_devagent.py, core/tools_utils.py, core/updater.py, core/updater_apply.py, core/url_fetch.py, core/version.py
+  - UI (45): ui/__init__.py, ui/app.py, ui/app_restore.py, ui/components/__init__.py, ui/components/flash.py, ui/components/name_fields.py, ui/components/workspace_picker.py, ui/pages/__init__.py, ui/pages/access.py, ui/pages/assistants.py, ui/pages/assistants_helpers.py, ui/pages/assistants_nav.py, ui/pages/chat.py, ui/pages/connectors.py, ui/pages/history.py, ui/pages/marketplace.py, ui/pages/orchestrator.py, ui/pages/orchestrator_chat.py, ui/pages/orchestrator_chat_input.py, ui/pages/orchestrator_feed.py, ui/pages/orchestrator_flags.py, ui/pages/orchestrator_folder.py, ui/pages/orchestrator_loop.py, ui/pages/orchestrator_ready_models.py, ui/pages/orchestrator_sandbox.py, ui/pages/orchestrator_settings.py, ui/pages/orchestrator_settings_delegation.py, ui/pages/orchestrator_settings_economy.py, ui/pages/orchestrator_settings_models.py, ui/pages/orchestrator_settings_orch.py, ui/pages/orchestrator_settings_other.py, ui/pages/orchestrator_settings_save.py, ui/pages/orchestrator_shared.py, ui/pages/orchestrator_state.py, ui/pages/orchestrator_text.py, ui/pages/orchestrators.py, ui/pages/schedules.py, ui/pages/settings.py, ui/pages/skills.py, ui/pages/skills_library.py, ui/pages/stats.py, ui/pages/storage.py, ui/pages/updates.py, ui/pages/updates_marketplace.py, ui/pages/welcome.py
+  - Core (108): core/__init__.py, core/api_bearer.py, core/api_chat.py, core/api_deepseek.py, core/api_errors.py, core/api_history_guard.py, core/api_http.py, core/api_layer.py, core/api_native_tools.py, core/api_payload.py, core/api_reasoning.py, core/api_responses.py, core/api_token_store.py, core/api_yandex.py, core/assistant_creator.py, core/assistant_folders.py, core/assistant_nav.py, core/assistant_tools.py, core/assistants.py, core/auth.py, core/bootstrap.py, core/builtin_config_defaults.py, core/chat_db_archive.py, core/chat_turn.py, core/config.py, core/connector_presets.py, core/connectors.py, core/context_guard.py, core/crypto.py, core/dangerous.py, core/default_imports.py, core/defaults.py, core/dependency_check.py, core/devagent_db_archive.py, core/document_images.py, core/document_text.py, core/entity_sync.py, core/env_loader.py, core/feed_autoscroll.py, core/files.py, core/folder_dialog.py, core/fs.py, core/gateway_launcher.py, core/github_connector_rest.py, core/github_tools_rest.py, core/i18n.py, core/instructions.py, core/mcp_client.py, core/mcp_tools.py, core/memory_migration.py, core/memory_profile.py, core/multimodal.py, core/naming.py, core/naming_backfill.py, core/naming_runtime.py, core/ooxml.py, core/orchestrator_builtin.py, core/orchestrator_defaults.py, core/orchestrator_folders.py, core/orchestrator_import_files.py, core/orchestrator_instr.py, core/orchestrator_links.py, core/orchestrator_models.py, core/orchestrator_nav.py, core/orchestrator_payload.py, core/orchestrator_prompt.py, core/orchestrator_reload.py, core/orchestrator_shared.py, core/orchestrator_step.py, core/orchestrator_steps_migration.py, core/orchestrator_store.py, core/orchestrator_strong.py, core/orchestrator_tools.py, core/orchestrator_transfer.py, core/orchestrators.py, core/paths.py, core/personal_memory.py, core/prompt_blocks.py, core/prompt_dialog.py, core/prompt_guard.py, core/prompt_improver.py, core/prompt_memory.py, core/rag.py, core/rag_bm25.py, core/rag_chunker.py, core/rag_embeddings.py, core/rag_index.py, core/rag_indexer.py, core/rag_search.py, core/recent_assistants.py, core/recent_workspaces.py, core/render.py, core/service_migration.py, core/services.py, core/signing.py, core/skills.py, core/skills_library.py, core/ssh_connector.py, core/ssh_tools.py, core/statistics.py, core/thread_mirror.py, core/threads.py, core/threads_devagent.py, core/tools_utils.py, core/updater.py, core/updater_apply.py, core/url_fetch.py, core/version.py
   - Marketplace (35): core/marketplace/__init__.py, core/marketplace/agent_areas.py, core/marketplace/agent_assistant.py, core/marketplace/agent_installer.py, core/marketplace/agent_merge.py, core/marketplace/agent_orchestrator.py, core/marketplace/agent_package.py, core/marketplace/agent_preflight.py, core/marketplace/agent_run.py, core/marketplace/attest.py, core/marketplace/bootstrap.py, core/marketplace/bundle_catalog.py, core/marketplace/bundles.py, core/marketplace/catalog.py, core/marketplace/config.py, core/marketplace/conflict_fork.py, core/marketplace/conflict_state.py, core/marketplace/conflicts.py, core/marketplace/install_seed.py, core/marketplace/installer.py, core/marketplace/mcp_installer.py, core/marketplace/mcp_removal.py, core/marketplace/migration.py, core/marketplace/names.py, core/marketplace/package_pin.py, core/marketplace/publish.py, core/marketplace/rag_area.py, core/marketplace/rag_installer.py, core/marketplace/registry.py, core/marketplace/rollback.py, core/marketplace/semver.py, core/marketplace/source.py, core/marketplace/store.py, core/marketplace/updates.py, core/marketplace/verify.py
   - Orchestration (26): core/orchestration/__init__.py, core/orchestration/child_runner.py, core/orchestration/child_text.py, core/orchestration/contracts.py, core/orchestration/dialog_runner.py, core/orchestration/invoke.py, core/orchestration/resume.py, core/orchestration/runs.py, core/orchestration/service.py, core/orchestration/tool_classes.py, core/orchestration/tools.py, core/orchestration/tools_catalog.py, core/orchestration/tools_clock.py, core/orchestration/tools_constants.py, core/orchestration/tools_control.py, core/orchestration/tools_dialog.py, core/orchestration/tools_journal.py, core/orchestration/tools_notes.py, core/orchestration/tools_records.py, core/orchestration/tools_rights.py, core/orchestration/tools_spawn.py, core/orchestration/tools_status.py, core/orchestration/tools_wait.py, core/orchestration/transcript_reader.py, core/orchestration/transcript_sink.py, core/orchestration/verify.py
   - Schedules (7): core/schedules/__init__.py, core/schedules/calc.py, core/schedules/daemon.py, core/schedules/form.py, core/schedules/model.py, core/schedules/runner.py, core/schedules/store.py
-  - Sandbox (18): core/sandbox/__init__.py, core/sandbox/active.py, core/sandbox/contracts.py, core/sandbox/inheritance.py, core/sandbox/launcher.py, core/sandbox/policy.py, core/sandbox/profiles.py, core/sandbox/resolve.py, core/sandbox/providers/__init__.py, core/sandbox/providers/_spawn.py, core/sandbox/providers/bwrap.py, core/sandbox/providers/container.py, core/sandbox/providers/inherited.py, core/sandbox/providers/process.py, core/sandbox/providers/seatbelt.py, core/sandbox/providers/wsl.py, core/sandbox/runner.py, core/sandbox/status.py
+  - Sandbox (18): core/sandbox/__init__.py, core/sandbox/active.py, core/sandbox/contracts.py, core/sandbox/inheritance.py, core/sandbox/launcher.py, core/sandbox/policy.py, core/sandbox/profiles.py, core/sandbox/providers/__init__.py, core/sandbox/providers/_spawn.py, core/sandbox/providers/bwrap.py, core/sandbox/providers/container.py, core/sandbox/providers/inherited.py, core/sandbox/providers/process.py, core/sandbox/providers/seatbelt.py, core/sandbox/providers/wsl.py, core/sandbox/resolve.py, core/sandbox/runner.py, core/sandbox/status.py
   - Gateway (12): core/gateway/__init__.py, core/gateway/approvals.py, core/gateway/backup.py, core/gateway/bootstrap.py, core/gateway/diagnostics.py, core/gateway/dialog.py, core/gateway/dto.py, core/gateway/entities.py, core/gateway/errors.py, core/gateway/health.py, core/gateway/runs.py, core/gateway/threads.py
   - Storage (8): storage/__init__.py, storage/db.py, storage/migration_support.py, storage/migrations.py, storage/models.py, storage/repository.py, storage/repository_devagent.py, storage/sandbox_journal.py
-  - DevAgent (65): dev_agent/__init__.py, dev_agent/agent_loop.py, dev_agent/assistant_detector.py, dev_agent/assistant_model_resolver.py, dev_agent/backup_manager.py, dev_agent/config.py, dev_agent/document_tools.py, dev_agent/llm_utils.py, dev_agent/loop/__init__.py, dev_agent/loop/context.py, dev_agent/loop/delegation.py, dev_agent/loop/json_repair.py, dev_agent/loop/notices.py, dev_agent/loop/parse.py, dev_agent/loop/results.py, dev_agent/loop/signals.py, dev_agent/loop/state.py, dev_agent/loop/steps/__init__.py, dev_agent/loop/steps/approvals.py, dev_agent/loop/steps/executing.py, dev_agent/loop/steps/models.py, dev_agent/loop/steps/parsing.py, dev_agent/loop/steps/prepare.py, dev_agent/loop/steps/runner.py, dev_agent/loop/steps/runtime.py, dev_agent/orchestrator_tools.py, dev_agent/safe_writer.py, dev_agent/sandbox_approval.py, dev_agent/sandbox_env.py, dev_agent/sandbox_proc.py, dev_agent/task_state.py, dev_agent/thread_scope.py, dev_agent/tool_catalog_data.py, dev_agent/tool_executor.py, dev_agent/tool_registry.py, dev_agent/tool_validation.py, dev_agent/tools/__init__.py, dev_agent/tools/args.py, dev_agent/tools/assistant_drafts.py, dev_agent/tools/assistants.py, dev_agent/tools/catalog.py, dev_agent/tools/clock.py, dev_agent/tools/deps.py, dev_agent/tools/editing.py, dev_agent/tools/exec.py, dev_agent/tools/exec_support.py, dev_agent/tools/file_tree.py, dev_agent/tools/files.py, dev_agent/tools/history.py, dev_agent/tools/images.py, dev_agent/tools/library.py, dev_agent/tools/memory.py, dev_agent/tools/patch.py, dev_agent/tools/path_scope.py, dev_agent/tools/rag.py, dev_agent/tools/role_guard.py, dev_agent/tools/task_state.py, dev_agent/tools/text_utils.py, dev_agent/tools/url_fetch.py, dev_agent/tools/web_search.py, dev_agent/tools/workspace.py, dev_agent/transcript.py, dev_agent/universal_agent.py, dev_agent/workspace_binding.py, dev_agent/workspace_tools.py
+  - DevAgent (70): dev_agent/__init__.py, dev_agent/agent_loop.py, dev_agent/assistant_detector.py, dev_agent/assistant_model_resolver.py, dev_agent/backup_manager.py, dev_agent/config.py, dev_agent/document_tools.py, dev_agent/llm_utils.py, dev_agent/loop/__init__.py, dev_agent/loop/context.py, dev_agent/loop/delegation.py, dev_agent/loop/json_repair.py, dev_agent/loop/notices.py, dev_agent/loop/parse.py, dev_agent/loop/results.py, dev_agent/loop/signals.py, dev_agent/loop/state.py, dev_agent/loop/steps/__init__.py, dev_agent/loop/steps/approvals.py, dev_agent/loop/steps/executing.py, dev_agent/loop/steps/models.py, dev_agent/loop/steps/parsing.py, dev_agent/loop/steps/prepare.py, dev_agent/loop/steps/runner.py, dev_agent/loop/steps/runtime.py, dev_agent/orchestrator_tools.py, dev_agent/safe_writer.py, dev_agent/sandbox_approval.py, dev_agent/sandbox_env.py, dev_agent/sandbox_proc.py, dev_agent/task_state.py, dev_agent/thread_scope.py, dev_agent/tool_catalog_data.py, dev_agent/tool_executor.py, dev_agent/tool_registry.py, dev_agent/tool_validation.py, dev_agent/tools/__init__.py, dev_agent/tools/arg_shapes.py, dev_agent/tools/args.py, dev_agent/tools/assistant_drafts.py, dev_agent/tools/assistants.py, dev_agent/tools/call_validation.py, dev_agent/tools/catalog.py, dev_agent/tools/clock.py, dev_agent/tools/deps.py, dev_agent/tools/dir_hints.py, dev_agent/tools/editing.py, dev_agent/tools/exec.py, dev_agent/tools/exec_support.py, dev_agent/tools/file_tree.py, dev_agent/tools/files.py, dev_agent/tools/files_verify.py, dev_agent/tools/history.py, dev_agent/tools/images.py, dev_agent/tools/library.py, dev_agent/tools/memory.py, dev_agent/tools/patch.py, dev_agent/tools/path_scope.py, dev_agent/tools/rag.py, dev_agent/tools/role_guard.py, dev_agent/tools/task_state.py, dev_agent/tools/text_utils.py, dev_agent/tools/url_fetch.py, dev_agent/tools/web_search.py, dev_agent/tools/workspace.py, dev_agent/transcript.py, dev_agent/universal_agent.py, dev_agent/workspace_binding.py, dev_agent/workspace_selection.py, dev_agent/workspace_tools.py
   - Server (14): server/__init__.py, server/app.py, server/auth.py, server/deps.py, server/errors.py, server/instance_lock.py, server/middleware.py, server/routes/__init__.py, server/routes/agents.py, server/routes/dialogs.py, server/routes/health.py, server/routes/runs.py, server/routes/threads.py, server/schemas.py
   - Console (17): sagaai/__init__.py, sagaai/__main__.py, sagaai/cli.py, sagaai/commands/__init__.py, sagaai/commands/_common.py, sagaai/commands/agents.py, sagaai/commands/backup.py, sagaai/commands/doctor.py, sagaai/commands/migrate.py, sagaai/commands/run.py, sagaai/commands/serve.py, sagaai/commands/token.py, sagaai/commands/ui.py, sagaai/commands/update.py, sagaai/console.py, sagaai/errors.py, sagaai/exit_codes.py
 

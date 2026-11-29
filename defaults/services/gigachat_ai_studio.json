@@ -1,5 +1,6 @@
 {
   "name": "gigachat_ai_studio",
+  "hidden": true,
   "config_key": "GIGACHAT_AI_STUDIO_API_KEY",
   "env_key_fields": [
     "config_key"
@@ -7,7 +8,14 @@
   "key_label": "API Key",
   "base_url": "https://api.aistudio.giga.chat/v1/chat/completions",
   "auth_type": "bearer",
+  "native_tools_models": [
+    "GigaChat"
+  ],
   "require_folder_id": false,
+  "extra_headers": {
+    "X-Session-ID": "{session_id}"
+  },
+  "cache_exclusive_input": true,
   "temp_min": 0.0,
   "temp_max": 2.0,
   "temp_default": 0.7,
@@ -19,11 +27,25 @@
       "GigaChat"
     ]
   },
+  "reasoning_effort_default": "high",
+  "extra_fields": [
+    {
+      "key": "reasoning_effort",
+      "label": {"en": "Reasoning effort", "ru": "Уровень рассуждений"},
+      "type": "select",
+      "options": ["", "none", "low", "medium", "high"],
+      "default": "high",
+      "tooltip": {
+        "en": "Reasoning depth: high by default, none turns reasoning off, low and medium trade depth for speed. An empty value sends no field at all.",
+        "ru": "Глубина рассуждений: по умолчанию high, none отключает рассуждения, low и medium меняют глубину на скорость. Пустое значение не отправляет поле вовсе."
+      }
+    }
+  ],
   "models": [
     {
       "id": "GigaChat-4-708B-A41B",
       "context_window": 1000000,
-      "max_tokens": 100000
+      "max_tokens": 24000
     },
     {
       "id": "GigaChat-3.5-432B-A28B",

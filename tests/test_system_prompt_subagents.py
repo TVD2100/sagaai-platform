@@ -20,7 +20,23 @@ def _text() -> str:
 
 
 def test_header_carries_the_version():
-    assert _text().startswith("# DevAgent - System Prompt (v3.33)")
+    assert _text().startswith("# DevAgent - System Prompt (v3.37)")
+
+
+def test_a_new_project_folder_is_created_by_set_workspace():
+    """The sandbox cannot create the folder, so the prompt must not try.
+
+    In the empty state writes are confined to the neutral placeholder: a
+    shell step that creates the project folder fails with a permission
+    error, which reads as "there is nowhere to build" instead of "wrong
+    tool". The prompt names ``set_workspace`` as the step that makes the
+    folder and forbids the shell detour.
+    """
+    text = _text()
+
+    assert "NEVER create the project folder itself through `run_code`" in text
+    assert "Operation not permitted" in text
+    assert "neutral_not_a_workspace" in text
 
 
 def test_a_child_has_no_confirmation_button():
@@ -152,6 +168,19 @@ def test_linters_run_before_the_test_tiers():
     assert "the project's config is the only authority" in text
     assert "not suppressed" in text
     assert "pre-existing findings are reported separately" in text
+
+
+def test_every_step_lints_before_it_tests():
+    """A lint fix after a green run would force the regression to be repeated."""
+    text = _text()
+
+    stage2 = text[text.index("### Stage 2 - Execution"):text.index("### Stage 3 - Completion")]
+    lint_at = stage2.index("**Lint the touched files right now, before any test.**")
+    test_at = stage2.index("Test the step before moving on")
+    assert lint_at < test_at, "Stage 2 must lint a step before testing it"
+    assert "IMMEDIATELY after each batch" in text
+    assert text.index("IMMEDIATELY after each batch") < text.index("Tier 1 - Targeted")
+    assert "**Lint first, then test after code changes:**" in text
 
 
 def test_an_approved_series_keeps_running():

@@ -963,7 +963,82 @@
 # transport layer and the chat feed, so prose before the reasoning survives
 # while an unfinished block never truncates a real answer.
 
-__version__ = "3.4.3"
+# 3.4.4 makes a delegated tool call survive the markup dialect. A tree call
+# (``spawn_agent`` and its siblings) written as markup instead of fenced JSON
+# never reached the delegation phase: the loop routed it by its dialect, the
+# dispatcher refuses tree tools by design, and the step ended with a refusal
+# the model could not act on. The route now depends on whether the arguments
+# are complete, not on the dialect. Three parsing defects widened the damage:
+# a closing parameter tag carrying the ``tool`` prefix (``</toolparameter>``)
+# ended no parameter, the matching opening spelling was not recognised at all,
+# and a structured argument such as ``request`` arrived as raw text where its
+# contract expects a mapping - so even a routed call had nothing to start a
+# child with.
+#
+# The same 3.4.4 release closes four ways a single structural mistake cost a
+# step. A ``<json>`` wrapper missing one closing brace is closed by the
+# structural repair before parsing; the same wrapper is visible to the
+# diagnostics, so a broken call inside it is explained instead of read as
+# prose; a question mark or an answer word inside an argument no longer holds
+# the step at the approval gate, because the question and approval predicates
+# read only the text outside tool calls; and a body with no visible text is
+# retried once with ``reasoning_effort='none'`` under the event
+# ``empty_answer_retry`` instead of ending the task before it started.
+#
+# 3.4.5 makes the prompt cache work for a provider that binds it to a
+# dialogue and reports its own share of the prompt. The loop step passes the
+# thread id as ``session_id`` and the usage accounting reads
+# ``usage.precached_prompt_tokens``; with ``cache_exclusive_input`` the
+# reported cache is added to the input count, so a cache hit restores the
+# full prompt size instead of under-reporting it.
+#
+# The same release closes three defects seen in one run. A background launch
+# now names its ``root_run_id``: the fan-out is observed by the tree id, and
+# only the child id came back before, so a tree query right after the launch
+# answered that nothing was started. A relative path that repeated the
+# project root is corrected instead of creating a nested copy of the project,
+# the correction returns to the caller as a ``path_note``, and
+# ``set_workspace`` states the base of relative paths in a ``path_hint``.
+# Reasoning written under ``<analysis>`` / ``<reflection>`` is stripped at the
+# transport together with the other tags, and the step cleans
+# ``assistant_text`` before the history write, so chain-of-thought reaches
+# neither the chat nor the stored dialogue.
+#
+# 3.4.6 closes two defects seen on a live GigaChat AI Studio run. The
+# gateway sometimes answers 502/503/504 with a raw HTML page before the
+# request reaches the model; that page was reported as a definitive
+# provider error, so after a successful tool result the loop stopped
+# silently - no next call, no error/done event. The shared helper
+# ``core.api_http.raise_http_error`` now translates those statuses into a
+# retryable network failure, the bearer transports resend them under the
+# same budget as a dropped connection, and an exhausted budget leaves the
+# caller a clean ``NetworkError`` instead of an HTML dump.
+#
+# The flagship GigaChat 4 output limit stays inside the gateway's
+# prefix-cache zone: the catalog pins it to 24000 tokens, the measured top
+# of the zone, and ``_clamp_max_tokens`` tames a larger legacy config
+# value, so the stable prompt prefix stays cached for the whole run.
+#
+# 3.5.0 makes tool calling native where the provider supports it and turns
+# model choice into a decision the owner can back with evidence. Every
+# DeepSeek model of all three providers (DeepSeek, Cloud.ru, Yandex AI
+# Studio) declares ``native_tools_models``: the model answers
+# ``finish_reason: tool_calls`` with ready arguments instead of imitating a
+# call in prose, and the agent cycle executes that call like a fenced one.
+# The capability was confirmed by live two-step runs per provider, not by a
+# vendor claim.
+#
+# The Models tab of an employee now offers only the models listed as
+# orchestrator-ready: a model outside the list may answer, but the tool loop
+# is not guaranteed to finish. The list lives in the configuration and is
+# edited on the Providers page, so the owner changes it without a release.
+# A provider that was never configured keeps its whole catalog, a saved model
+# that dropped out of the list stays in place under an advisory warning
+# instead of being replaced silently, and the optional capabilities (vision,
+# image generation, page fetch) are not filtered at all - their request has
+# no tool loop to protect.
+#
+__version__ = "3.5.0"
 
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0

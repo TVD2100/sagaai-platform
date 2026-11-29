@@ -11,7 +11,11 @@ from typing import Optional
 import requests
 
 from core.api_bearer import bearer_request_impl  # noqa: F401 - delegation target
-from core.api_chat import extra_headers_for, needs_single_system  # noqa: F401 - used by _request_bearer
+from core.api_chat import (  # noqa: F401 - used by _request_bearer
+    bearer_reasoning_effort,
+    extra_headers_for,
+    needs_single_system,
+)
 from core.api_deepseek import (  # noqa: F401 - re-export surface
     _ANTHROPIC_VERSION,
     _DEEPSEEK_REASONING_EFFORTS,
@@ -574,6 +578,12 @@ def _resolve_tool_options(assistant: dict, auth_type: str) -> tuple:
     tools_list = assistant.get("tools", [])
     max_tool_calls = assistant.get("max_tool_calls", None)
     native_function_tools = _has_native_function_tools(tools_list)
+    # A text-protocol agent asks for the tools to reach the provider but keeps
+    # parsing the answer itself: entering the platform function loop would
+    # execute the tools behind its back, so the passthrough wins over the
+    # plain native marker.
+    if assistant.get("native_tools_passthrough"):
+        native_function_tools = False
     json_schema = assistant.get("json_schema")
     reasoning_effort = assistant.get("reasoning_effort")
     tool_choice = assistant.get("tool_choice", None)
@@ -745,6 +755,16 @@ def _request_bearer(req: dict) -> str:
     # A provider may bind its prompt cache to a conversation identity; the
     # catalog declares such headers and the dialogue supplies the value.
     extra_headers = extra_headers_for(svc, req.get("session_id", ""))
+    # An OpenAI-compatible gateway may accept the reasoning level as a plain
+    # body field. The catalog declares the control, the resolver drops a level
+    # the model does not accept, and an empty result leaves the provider on its
+    # own default. The field rides with the catalog's extra_payload, so both
+    # the single request and the tool loop send it through the same merge.
+    extra_payload = dict(svc.get("extra_payload") or {})
+    effort = bearer_reasoning_effort(cfg, svc_name, req.get("reasoning_effort"),
+                                     req["model"], svc)
+    if effort:
+        extra_payload["reasoning_effort"] = effort
     if req["native_function_tools"]:
         from core.assistant_tools import run_bearer_tool_loop
         return run_bearer_tool_loop(
@@ -760,7 +780,7 @@ def _request_bearer(req: dict) -> str:
             tool_choice=req["tool_choice"],
             json_schema=req["json_schema"],
             assistant=req["assistant"],
-            extra_payload=svc.get("extra_payload"),
+            extra_payload=extra_payload,
             extra_headers=extra_headers,
             on_tool_call=req["on_tool_call"],
             retry_callback=req["retry_callback"],
@@ -776,7 +796,7 @@ def _request_bearer(req: dict) -> str:
         tools=req["tools_list"], usage_callback=req["usage_callback"],
         max_tokens=req["max_tokens"], service=svc_name,
         json_schema=req["json_schema"],
-        extra_payload=svc.get("extra_payload"),
+        extra_payload=extra_payload,
         extra_headers=extra_headers,
         single_system=single_system,
     )

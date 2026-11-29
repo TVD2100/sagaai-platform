@@ -4,6 +4,13 @@ from __future__ import annotations
 import inspect
 from typing import Any, Dict, List, get_args, get_origin
 
+from .arg_shapes import (  # noqa: F401  (public re-export)
+    _ARGS_ALLOWED_NAMES,
+    _signature_names,
+    coerce_structured_args,
+    unwrap_arg_envelope,
+)
+
 _LEGACY_TOOL_ALIASES = {
     "page_fetch": "url_fetch",
     "list_skills": "list_assistants",
@@ -19,17 +26,6 @@ _UNKNOWN_ARGS_ERROR = (
     "Use only the standard arguments documented in the system prompt "
     "(section 6) for this tool - do not invent parameter names."
 )
-
-
-_ARGS_ALLOWED_NAMES = {
-    "get_history_messages": {"indices"},
-    "rag_search": {"slug", "query", "top_k", "min_score"},
-    "rag_get_chunks": {"slug", "chunk_ids", "source", "chunk_indices"},
-    "web_search": {"query", "instructions", "allowed_domains", "search_context_size"},
-    "url_fetch": {"url"},
-    "run_test": {"code", "path"},
-    "run_code": {"code", "path"},
-}
 
 
 def _unknown_args(method: Any, args: Dict[str, Any]) -> List[str]:

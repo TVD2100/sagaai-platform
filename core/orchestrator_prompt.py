@@ -17,7 +17,6 @@ from core.orchestrator_defaults import (
 )
 from core.orchestrator_links import get_orchestrator_rag_bases
 from core.orchestrator_shared import late
-from core.orchestrator_strong import strong_pair
 from core.prompt_blocks import (
     DIALOG_RULES_CHILD,
     DIALOG_RULES_PARENT,
@@ -32,10 +31,6 @@ from core.prompt_blocks import (
 )
 from core.prompt_dialog import extend_prompt_with_dialog
 from core.prompt_memory import extend_prompt_with_memory_profile, extend_prompt_with_task_journal
-from core.services import (
-    default_reasoning_effort,
-    service_supports_reasoning_effort,
-)
 
 # Resolved on the facade when called, never bound at import time.
 _extend_prompt_with_connections = late("_extend_prompt_with_connections")
@@ -102,8 +97,9 @@ def _extend_prompt_with_memory_impl(prompt: str,
     The block is emitted for EVERY employee, even when no note exists yet: the
     rules tell the employee that keeping notes is part of the job, and a fresh
     install never starts the practice otherwise. The notes themselves are NOT
-    inlined - a scope can reach 64 KB - so the block only reports the state of
-    the employee's own scope and how to read it.
+    inlined - a scope can reach 64 KB - and live state (byte count, revision,
+    write time) is left out as well, so the block costs the same on every step
+    and the prompt head stays byte-identical for the provider cache.
 
     Args:
         prompt: current system prompt text.
@@ -115,20 +111,13 @@ def _extend_prompt_with_memory_impl(prompt: str,
     from core import personal_memory as pm
 
     scope = pm.format_scope(pm.SCOPE_ORCHESTRATOR, orchestrator_slug)
-    size_line = ('Your own scope `current` is empty - add the first note worth '
-                 'keeping.')
-    try:
-        meta = pm.memory_meta(scope)
-    except Exception:
-        meta = {}
-    if meta.get('exists'):
-        size = int(meta.get('bytes') or 0)
-        limit = int(meta.get('max_bytes') or 0)
-        revision = meta.get('revision', 0)
-        updated = meta.get('updated_at') or 'unknown'
-        size_line = (f'Your own scope `current` holds {size} of {limit} bytes '
-                     f'of notes (revision {revision}, last updated {updated}); '
-                     'its text is not inlined here.')
+    # The block carries no live state of the memory store: the byte count, the
+    # revision and the write time all change on every note, and any one of
+    # them rewrites the prompt head the provider cached for the whole step.
+    # The state is one call away through `get_personal_memory`.
+    state_line = ('`get_personal_memory` returns the current byte count and the '
+                  'text of the scope; neither is inlined here, so the prompt '
+                  'stays byte-identical between steps.')
 
     lines = [
         '## Memory',
@@ -138,7 +127,7 @@ def _extend_prompt_with_memory_impl(prompt: str,
         'limits), and the working-data folder holds the CONTENT of the work '
         '(files, registries, journals).',
         '',
-        size_line,
+        state_line,
         '',
         f'Scopes: `current` - your own notes (`{scope}`); `user` - the owner '
         'profile shared by every employee; `project` - notes about the active '
@@ -336,6 +325,23 @@ def _extend_prompt_with_tools_impl(prompt: str, orchestrator_slug: str = DEVAGEN
         return block
     except Exception:
         return prompt
+
+
+def _extend_prompt_with_tool_format_reminder_impl(prompt: str) -> str:
+    """Restate the tool-call format right after the tool catalog.
+
+    The catalog is the block a model reads closest to its own turn, and a
+    model trained on a chat-template dialect follows the nearest text instead
+    of a rule stated far above. The reminder repeats the one supported format
+    without naming any other and without tool names, so it stays byte-stable
+    between the steps of a dialog. An empty prompt stays empty: an employee
+    without a body has no head to attach a tail to.
+    """
+    if not prompt or not prompt.strip():
+        return prompt
+    from core.prompt_blocks import TOOL_FORMAT_REMINDER
+    block = "\n".join(TOOL_FORMAT_REMINDER)
+    return f"{prompt}\n\n{block}"
 
 
 def _extend_prompt_with_rag_bases_impl(prompt: str, orchestrator_slug: str = DEVAGENT_SLUG) -> str:
@@ -742,6 +748,10 @@ def build_assistant_dicts_impl(orchestrator_slug: str = DEVAGENT_SLUG,
     # Append the available-tools catalog (system + custom functions),
     # excluding disabled tools.
     prompt = _extend_prompt_with_tools(prompt, orchestrator_slug)
+    # Restate the one supported call format right after the catalog: it is the
+    # block a model reads closest to its own turn, and the volatile date block
+    # must stay at the very tail for the prefix cache.
+    prompt = _extend_prompt_with_tool_format_reminder_impl(prompt)
     # The sandbox status goes right before the date: it is what the model has
     # to read before it emits a command.
     prompt = _extend_prompt_with_sandbox(prompt, cfg, workspace)
@@ -750,46 +760,19 @@ def build_assistant_dicts_impl(orchestrator_slug: str = DEVAGENT_SLUG,
     # until the date rolls over.
     prompt = _extend_prompt_with_current_date(prompt, orchestrator_slug)
 
-    return _assistant_payload(prompt, cfg)
+    return _assistant_payload(prompt, cfg, orchestrator_slug)
 
 
-def _resolve_reasoning_effort(cfg: dict, cfg_key: str, svc_def: dict,
-                              strong: bool, model_id: str = "") -> str:
-    """Return the reasoning effort to send, or '' when the provider has none.
-
-    An explicit config value wins; otherwise the provider's default for the
-    model is used, and a provider without the capability gets nothing.
-    """
-    raw = cfg.get(cfg_key, "")
-    if isinstance(raw, str) and raw.strip():
-        return raw.strip().lower()
-    if service_supports_reasoning_effort(svc_def):
-        return default_reasoning_effort(svc_def, strong=strong, model=model_id) or ""
-    return ""
-
-
-def _assistant_payload(prompt: str, cfg: dict) -> Tuple[dict, dict]:
+def _assistant_payload(prompt: str, cfg: dict,
+                       orchestrator_slug: str = "") -> Tuple[dict, dict]:
     """Build the strong assistant dict for *prompt* and copy it as the weak one.
 
-    The weak alias receives an identical copy so that legacy single-model
-    consumers keep working unchanged.
+    The card itself is assembled by :mod:`core.orchestrator_payload`; the
+    catalog reader is handed over as a late-resolved callable so a patch
+    installed on the facade keeps reaching the implementation.
     """
-    strong_svc, strong_mdl = strong_pair(cfg)
-    strong = {
-        "text": prompt,
-        "service": strong_svc,
-        "model": strong_mdl,
-        "temperature": float(cfg.get("strong_temperature", 0.2) or 0.2),
-    }
-    effort = _resolve_reasoning_effort(cfg, "strong_reasoning_effort",
-                                       _get_services().get(strong_svc, {}), True,
-                                       strong_mdl)
-    if effort:
-        strong["reasoning_effort"] = effort
-    max_tokens = int(cfg.get("strong_max_tokens", 0) or 0)
-    if max_tokens > 0:
-        strong["max_tokens"] = max_tokens
-    return strong, dict(strong)
+    from core.orchestrator_payload import build_assistant_payload
+    return build_assistant_payload(prompt, cfg, orchestrator_slug, _get_services)
 
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0

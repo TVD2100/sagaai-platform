@@ -38,6 +38,7 @@ from dev_agent.loop.json_repair import _unescape_json_string_body as _unescape_j
 from dev_agent.loop.json_repair import _unparsed_block_signature as _unparsed_block_signature
 from dev_agent.loop.json_repair import _unparsed_tool_json_blocks as _unparsed_tool_json_blocks
 from dev_agent.loop.json_repair import _unparsed_tool_json_diagnostics as _unparsed_tool_json_diagnostics
+from dev_agent.loop.json_repair import split_fenced_blocks as split_fenced_blocks
 
 # Tools for which an identical re-send after a failure is always a mistake.
 # These are file-write / DB-mutation operations: re-executing them with the
@@ -103,6 +104,11 @@ def _coerce_dsml_param(value: str, attrs: str) -> Any:
             parsed = json.loads(text_val)
             if isinstance(parsed, bool):
                 return parsed
+            # A structured argument (an object or an array) is a contract
+            # value: handing its raw text to the tool turns a complete call
+            # into one that is refused for a missing mapping.
+            if isinstance(parsed, (dict, list)):
+                return parsed
             if isinstance(parsed, (int, float)):
                 if isinstance(parsed, float) and parsed.is_integer():
                     return int(parsed)
@@ -125,9 +131,12 @@ _DSML_MARK_REQUIRED = r"[\s\u2502\uFF5C|:]*DSML[\s\u2502\uFF5C|:]*"
 # from the closing tag (``</｜｜DSML｜｜>`` instead of ``</｜｜DSML｜｜ parameter>``),
 # and a pattern that insists on the name then swallows the whole argument
 # block, so the call arrives with empty args and is rejected.
+# A model that mixes dialects closes a plain ``<parameter>`` with the
+# ``tool`` prefix it took from the other one, so both spellings end a
+# parameter.
 _DSML_PARAM_CLOSE = (
     r"<\s*/\s*(?:"
-    + _DSML_MARK + r"\s*parameter\b[^<>]*"
+    + _DSML_MARK + r"\s*(?:tool|\.?json)?parameter\b[^<>]*"
     + r"|" + _DSML_MARK_REQUIRED + r")\s*>"
 )
 
@@ -151,7 +160,7 @@ def _uses_dsml_markup(text: str) -> bool:
 # fallback-dialect (DSML or mixed DSML+JSON) step: the call worked, but the
 # only supported tool-call format is fenced JSON. The reminder travels with
 # the tool results until the model switches to plain JSON.
-_DSML_STOP_NOTICE = "Don't use DSML anymore, use only JSON for tool calling"
+_DSML_STOP_NOTICE = "Emit tool calls as fenced JSON blocks only - that is the only format the runner reads"
 
 
 def _parse_dsml_json_value(raw: str, _depth: int = 0) -> Optional[Any]:
@@ -181,16 +190,25 @@ def _parse_dsml_json_value(raw: str, _depth: int = 0) -> Optional[Any]:
     # decode from the first structural character. ``{``/``[`` win over ``"``:
     # a stray quote inside that fragment would otherwise decode into a bogus
     # string literal and mask the real argument object.
-    for char in "{[":
-        idx = text.find(char)
-        if idx < 0:
+    first_empty: Optional[Any] = None
+    for idx, char in enumerate(text):
+        if char not in "{[":
             continue
         try:
             value, _end = json.JSONDecoder().raw_decode(text[idx:])
         except (json.JSONDecodeError, TypeError, ValueError):
             continue
-        if isinstance(value, (dict, list)):
+        if not isinstance(value, (dict, list)):
+            continue
+        if value:
             return value
+        # An empty object is a plausible candidate only while nothing richer
+        # turned up: the attribute fragment in front of the real argument
+        # object (``args={}>{"path": ...}``) decodes into one.
+        if first_empty is None:
+            first_empty = value
+    if first_empty is not None:
+        return first_empty
     # A JSON *string* whose text is itself the argument object (double wrap).
     if _depth < 2:
         for idx, char in enumerate(text):
@@ -237,43 +255,217 @@ def _unwrap_dsml_args(args: Dict[str, Any]) -> Dict[str, Any]:
     return args
 
 
-def _extract_dsml_calls(text: str) -> List[Dict[str, Any]]:
-    results: List[Dict[str, Any]] = []
-    invoke_pat = re.compile(
-        r"invoke\s+name\s*=\s*[\"\']([A-Za-z_][A-Za-z0-9_]*)[\"\']",
-        re.IGNORECASE,
-    )
-    param_pat = re.compile(
-        rf"<\s*{_DSML_MARK}\s*parameter\s+([^>]*)>(.*?){_DSML_PARAM_CLOSE}",
-        re.IGNORECASE | re.DOTALL,
-    )
-    attr_pat = re.compile(
-        r"\bname\s*=\s*[\"\']([A-Za-z_][A-Za-z0-9_]*)[\"\']",
-        re.IGNORECASE,
-    )
-    for m in invoke_pat.finditer(text):
-        tool_name = m.group(1)
-        tail = text[m.end():]
-        # The call ends at its own closing invoke tag, or - when the model
-        # dropped the element name from that tag - at the next invoke
-        # opener. Without the second bound the arguments of the following
-        # call get attributed to this one.
-        limit = len(tail)
-        close_match = re.search(r"</[^>]*invoke[^>]*>", tail, re.IGNORECASE)
-        if close_match:
-            limit = min(limit, close_match.start())
-        next_invoke = invoke_pat.search(tail)
-        if next_invoke:
-            limit = min(limit, next_invoke.start())
-        scope = tail[:limit]
-        args: Dict[str, Any] = {}
-        for pm in param_pat.finditer(scope):
-            attrs = pm.group(1)
-            name_m = attr_pat.search(attrs)
-            if not name_m:
+# --- precise markup scan ---------------------------------------------------
+#
+# The scan reads STRUCTURE, not text. A value may contain anything, including
+# markup that looks exactly like the tags around it, so parameters are located
+# first and each value span is blanked in a copy of the message. The invoke
+# tags are then read from that copy: no tag inside a value can be mistaken for
+# structure, and the offsets stay valid because blanking preserves length.
+#
+# A parameter ends at the first closing tag followed by the next parameter, by
+# the end of its invoke or by the end of the message; any other closing tag
+# inside the value is text. An invoke ends at the LAST closing tag before the
+# next invoke opener, because every real value span is blank by then and the
+# earlier candidates can only come from text a model quoted.
+
+_QUOTES = ("'", chr(34))
+_ATTR_QUOTE = "[" + "".join(re.escape(quote) for quote in _QUOTES) + "]"
+
+_DSML_PARAM_OPEN_RE = re.compile(
+    rf"<\s*{_DSML_MARK}\s*(?:tool|\.?json)?parameter\s+([^<>]*)>",
+    re.IGNORECASE,
+)
+# A model sometimes ends the attribute list with a colon instead of ``>``
+# (``name="limit": 60</parameter>``), leaving the value inside the tag. The
+# value cannot contain ``<``, so the shape is unambiguous and recoverable:
+# the text between the colon and the closing tag is the parameter value.
+_DSML_PARAM_TYPO_RE = re.compile(
+    rf"<\s*{_DSML_MARK}\s*(?:tool|\.?json)?parameter\s+([^<>]*?)\bname\s*=\s*{_ATTR_QUOTE}"
+    rf"([A-Za-z_][A-Za-z0-9_]*){_ATTR_QUOTE}\s*:\s*([^<>]*)"
+    rf"({_DSML_PARAM_CLOSE})",
+    re.IGNORECASE,
+)
+_DSML_PARAM_CLOSE_RE = re.compile(_DSML_PARAM_CLOSE, re.IGNORECASE)
+_INVOKE_OPEN_RE = re.compile(
+    rf"invoke\s+name\s*=\s*{_ATTR_QUOTE}([A-Za-z_][A-Za-z0-9_]*){_ATTR_QUOTE}",
+    re.IGNORECASE,
+)
+# A model routinely drops the slash from a closing tag, so a bare ``invoke``
+# with no attribute of its own closes the call it follows. The tag carries no
+# name and no attributes, which no opener ever does - and it may still carry
+# the reserved marker in front of the element name.
+_INVOKE_CLOSE_RE = re.compile(
+    r"<\s*/\s*(?:[^<>]*invoke[^<>]*|" + _DSML_MARK_REQUIRED + r")\s*>"
+    r"|<\s*" + _DSML_MARK + r"\s*invoke\s*>",
+    re.IGNORECASE,
+)
+_DSML_ATTR_NAME_RE = re.compile(
+    rf"\bname\s*=\s*{_ATTR_QUOTE}([A-Za-z_][A-Za-z0-9_]*){_ATTR_QUOTE}",
+    re.IGNORECASE,
+)
+_JSON_WRAPPER_OPEN_RE = re.compile(
+    rf"<\s*{_DSML_MARK}\s*json\s*>",
+    re.IGNORECASE,
+)
+
+
+def _find_parameter_close(text: str, start: int):
+    """Return the span of the closing tag that ends a parameter, or None.
+
+    The closing tag that ends the structure is the one followed by the next
+    parameter, by the end of the invoke or by the end of the message. A
+    closing tag inside a value is followed by ordinary text, so it is skipped
+    and the value keeps it. The first candidate is returned when no tag looks
+    structural, which keeps a truncated message parseable.
+    """
+    first = None
+    for match in _DSML_PARAM_CLOSE_RE.finditer(text, start):
+        if first is None:
+            first = (match.start(), match.end())
+        rest = text[match.end():].lstrip()
+        if (not rest
+                or _DSML_PARAM_OPEN_RE.match(rest)
+                or _DSML_PARAM_TYPO_RE.match(rest)
+                or _INVOKE_CLOSE_RE.match(rest)):
+            return (match.start(), match.end())
+    return first
+
+
+def _markup_parameters(text: str):
+    """Return the parameter blocks of *text* and a blanked copy of it.
+
+    A block is ``(open_start, open_end, close_start, close_end, attrs)``. The
+    blanked copy has every block replaced by spaces of the same length, so a
+    caller can read structure at the original offsets.
+
+    A tag whose attribute list ends with a colon keeps its value after that
+    colon, so such a block spans from the tag start to the value end and the
+    value itself begins where the third group of the typo pattern does.
+    """
+    blocks = []
+    masked = list(text)
+    candidates = []
+    for match in _DSML_PARAM_OPEN_RE.finditer(text):
+        candidates.append((match.start(), match.end(), match.group(1), None))
+    for match in _DSML_PARAM_TYPO_RE.finditer(text):
+        attrs = match.group(1) + ' name="' + match.group(2) + '"'
+        candidates.append((match.start(), None, attrs,
+                           (match.start(3), match.start(4), match.end())))
+    candidates.sort(key=lambda item: item[0])
+    for start, open_end, attrs, typo in candidates:
+        if any(block[0] <= start < block[3] for block in blocks):
+            # An opening tag inside a value is text, not a nested parameter.
+            continue
+        if typo is None:
+            close = _find_parameter_close(text, open_end)
+            if close is None:
                 continue
-            args[name_m.group(1)] = _coerce_dsml_param(pm.group(2), attrs)
-        results.append({"tool": tool_name, "args": _unwrap_dsml_args(args), "_dsml": True})
+            block = (start, open_end, close[0], close[1], attrs)
+        else:
+            value_start, close_start, close_end = typo
+            block = (start, value_start, close_start, close_end, attrs)
+        blocks.append(block)
+        for index in range(block[0], block[3]):
+            masked[index] = " "
+    return blocks, "".join(masked)
+
+
+def _markup_invokes(masked: str):
+    """Return ``(open_start, open_end, content_end, tool)`` per invoke.
+
+    *masked* is the message with every parameter span blanked, so the tags it
+    still carries are structure. The content ends at the last closing tag
+    before the next opener; an invoke with no closing tag runs to that opener.
+    """
+    spans = []
+    openers = list(_INVOKE_OPEN_RE.finditer(masked))
+    for position, match in enumerate(openers):
+        limit = (openers[position + 1].start()
+                 if position + 1 < len(openers) else len(masked))
+        closes = list(_INVOKE_CLOSE_RE.finditer(masked, match.end(), limit))
+        content_end = closes[-1].start() if closes else limit
+        spans.append((match.start(), match.end(), content_end, match.group(1)))
+    return spans
+
+
+def _json_wrapper_calls(text: str, masked: str):
+    """Return the calls written as ``<json>{...}</json>``.
+
+    This dialect carries no parameter tag: the body is the whole call. It is
+    either the documented ``{"tool": ..., "args": ...}`` shape or an object
+    whose single key is the tool name and whose value is its arguments.
+    """
+    calls = []
+    for match in _JSON_WRAPPER_OPEN_RE.finditer(masked):
+        stop = re.search(r"<\s*/", masked[match.end():])
+        limit = match.end() + (stop.start() if stop else len(masked) - match.end())
+        body = text[match.end():limit]
+        obj = _parse_dsml_json_value(body)
+        repaired = 0
+        if not (isinstance(obj, dict) and _normalize_call(obj) is not None):
+            # One dropped closing brace leaves the OUTER object unclosed while
+            # an inner one balances: the lenient scan then returns the inner
+            # object, which is not a call, and the wrapper is dropped whole.
+            # Close the structure before giving up on the call.
+            fixed = _repair_unclosed_braces(body.strip())
+            if fixed is not None:
+                candidate = _json_loads_lenient(fixed)
+                if isinstance(candidate, dict) and _normalize_call(candidate) is not None:
+                    repaired = fixed.count("}") - body.strip().count("}")
+                    obj = candidate
+        if not isinstance(obj, dict):
+            continue
+        call = _normalize_call(obj)
+        if call is not None:
+            call["_dsml"] = True
+            if repaired:
+                call["_json_repaired"] = repaired
+            calls.append(call)
+            continue
+        if len(obj) == 1:
+            tool, value = next(iter(obj.items()))
+            if isinstance(value, dict) and re.match(
+                    r"^[A-Za-z_][A-Za-z0-9_]*$", str(tool)):
+                calls.append({"tool": str(tool), "args": dict(value),
+                              "_dsml": True})
+    return calls
+
+
+def _extract_dsml_calls(text: str) -> List[Dict[str, Any]]:
+    """Return every call the message writes in a markup dialect.
+
+    Calls come back in emission order, each carrying only the arguments of its
+    own tags: an object written in the invoke body under ``args={}`` becomes
+    the argument mapping, markup quoted inside a value stays text, and an
+    invoke without a name adds no call instead of borrowing its neighbour's.
+    """
+    if not text:
+        return []
+    blocks, masked = _markup_parameters(text)
+    results: List[Dict[str, Any]] = []
+    for open_start, open_end, content_end, tool_name in _markup_invokes(masked):
+        args: Dict[str, Any] = {}
+        pieces: List[str] = []
+        cursor = open_end
+        for block_start, block_open_end, block_close_start, block_close_end, attrs in blocks:
+            if block_start < open_end or block_close_end > content_end:
+                continue
+            name_match = _DSML_ATTR_NAME_RE.search(attrs)
+            if not name_match:
+                continue
+            args[name_match.group(1)] = _coerce_dsml_param(
+                text[block_open_end:block_close_start], attrs)
+            pieces.append(text[cursor:block_start])
+            cursor = block_close_end
+        pieces.append(text[cursor:content_end])
+        if not args:
+            body = _parse_dsml_json_value("".join(pieces))
+            if isinstance(body, dict):
+                args = body
+        results.append({"tool": tool_name, "args": _unwrap_dsml_args(args),
+                        "_dsml": True})
+    results.extend(_json_wrapper_calls(text, masked))
     return results
 
 
@@ -332,13 +524,11 @@ def _dsml_required_args(tool: str) -> Optional[set]:
 
 
 def _dsml_json_hint(tool: str, params: str) -> str:
-    """Build the JSON-format guidance message for an invalid DSML call."""
+    """Build the JSON-format guidance message for an invalid call."""
     return (
-        f"Invalid DSML/XML tool call for '{tool}': required parameter(s) "
-        f"missing or empty: {params}. DSML/XML is a fallback format: it needs "
-        f"every argument present (own <parameter> tags or one JSON object "
-        f"under name='args'). "
-        f"Emit the call as a single fenced JSON block instead, for example:\n"
+        f"Invalid tool call for '{tool}': required parameter(s) "
+        f"missing or empty: {params}. Emit the call as a single fenced JSON "
+        f"block with every argument present, for example:\n"
         f"```json\n{{\"tool\": \"{tool}\", \"args\": {{...}}}}\n```"
     )
 
@@ -427,7 +617,7 @@ def _repair_unclosed_tool_json(text: str) -> List[Dict[str, Any]]:
     loop/UI can report that an automatic repair was applied.
     """
     segments: List[str] = []
-    blocks = re.findall(r"```[a-zA-Z0-9_-]*\s*(.*?)```", text, re.DOTALL)
+    blocks = split_fenced_blocks(text, paired_only=True)
     for block in blocks:
         if '"tool"' in block and "{" in block:
             segments.append(block)
@@ -442,14 +632,25 @@ def _repair_unclosed_tool_json(text: str) -> List[Dict[str, Any]]:
     for seg in segments:
         fixed = _repair_unclosed_braces(seg)
         if fixed is None:
+            # A value cut off mid-quote is NOT repaired on purpose: closing the
+            # quote would keep whatever text survived and silently write a
+            # truncated file. Such a call is reported unparsed instead.
             continue
+        appended = fixed.count("}") - seg.count("}")
         obj = _json_loads_lenient(fixed)
         if obj is None:
             continue
         call = _normalize_call(obj)
         if call is None:
             continue
-        call["_json_repaired"] = fixed.count("}") - seg.count("}")
+        call["_json_repaired"] = appended
+        # The same block can reach this loop twice: once from the fenced scan
+        # and once from the truncated-tail scan, which reads the same text with
+        # the fence still attached. Both recover an identical call, and running
+        # it twice would repeat the write.
+        if any(existing["tool"] == call["tool"] and existing["args"] == call["args"]
+               for existing in repaired_calls):
+            continue
         repaired_calls.append(call)
     return repaired_calls
 
@@ -484,7 +685,7 @@ def _cascade_recover_tool_calls(text: str) -> List[Dict[str, Any]]:
 def parse_tool_calls(text: str) -> List[Dict[str, Any]]:
     if not text:
         return []
-    fenced_blocks = re.findall(r"```[a-zA-Z0-9_-]*\s*(.*?)```", text, re.DOTALL)
+    fenced_blocks = split_fenced_blocks(text, paired_only=True)
     candidates: List[str] = []
     for block in fenced_blocks:
         candidates.extend(_extract_balanced_json_objects(block))

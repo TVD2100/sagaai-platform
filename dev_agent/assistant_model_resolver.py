@@ -127,8 +127,8 @@ def _validate_classification(data: dict) -> Dict[str, Any]:
 
 def _get_available_services_with_keys() -> List[Dict[str, Any]]:
     from core.config import has_key
-    from core.services import get_services
-    services = get_services()
+    from core.services import visible_services
+    services = visible_services()
     result = []
     for name, svc in services.items():
         if has_key(svc):

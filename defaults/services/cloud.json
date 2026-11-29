@@ -5,6 +5,11 @@
   "key_label": "API Key",
   "base_url": "https://foundation-models.api.cloud.ru/v1/chat/completions",
   "auth_type": "bearer",
+  "native_tools_models": [
+    "GigaChat/",
+    "ai-sage/GigaChat",
+    "deepseek-ai/DeepSeek"
+  ],
   "require_folder_id": false,
   "temp_min": 0.0,
   "temp_max": 2.0,
@@ -15,29 +20,48 @@
   "extra_headers": {
     "X-Session-ID": "{session_id}"
   },
+  "cache_exclusive_input": true,
   "single_system_message": {
     "models": ["GigaChat/", "ai-sage/GigaChat"]
   },
+  "reasoning_effort_default": "high",
+  "extra_fields": [
+    {
+      "key": "reasoning_effort",
+      "label": {"en": "Reasoning effort", "ru": "Уровень рассуждений"},
+      "type": "select",
+      "options": ["", "none", "low", "medium", "high"],
+      "default": "high",
+      "tooltip": {
+        "en": "Reasoning depth: high by default, none turns reasoning off, low and medium trade depth for speed. An empty value sends no field at all. Only the models that declare the option use it.",
+        "ru": "Глубина рассуждений: по умолчанию high, none отключает рассуждения, low и medium меняют глубину на скорость. Пустое значение не отправляет поле вовсе. Поле используют только модели, объявившие опцию."
+      }
+    }
+  ],
   "models": [
     {
       "id": "GigaChat/GigaChat-4-708B-A41",
       "context_window": 1000000,
-      "max_tokens": 100000
+      "max_tokens": 100000,
+      "reasoning_effort_options": ["", "none", "low", "medium", "high"]
     },
     {
       "id": "ai-sage/GigaChat3.5-432B-A28B",
       "context_window": 262144,
-      "max_tokens": 26214
+      "max_tokens": 26214,
+      "reasoning_effort_options": []
     },
     {
       "id": "GigaChat/GigaChat-3-Pro",
       "context_window": 262144,
-      "max_tokens": 26214
+      "max_tokens": 26214,
+      "reasoning_effort_options": []
     },
     {
       "id": "ai-sage/GigaChat3-10B-A1.8B",
       "context_window": 262144,
-      "max_tokens": 26214
+      "max_tokens": 26214,
+      "reasoning_effort_options": []
     },
     {
       "id": "openai/gpt-5.4",

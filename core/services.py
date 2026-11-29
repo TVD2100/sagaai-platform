@@ -56,6 +56,33 @@ def _cached_services() -> dict:
     return discover_services()
 
 
+def is_hidden_service(service) -> bool:
+    """Return True when a service catalog entry declares the hidden flag.
+
+    A hidden provider is quarantined for maintenance, not deleted: its entry
+    keeps the transport, the key configuration and the per-model catalogs,
+    and already-assigned entities keep reaching it. Only the NEW-selection
+    pickers must not offer it (``visible_services``).
+    """
+    return bool(isinstance(service, dict) and service.get("hidden"))
+
+
+def visible_services(services=None) -> dict:
+    """Return the service registry without the entries marked hidden.
+
+    *services* defaults to the full live registry: the execution paths keep
+    reading ``get_services()`` itself, while the picker paths call this
+    helper. A ``None`` registry yields an empty one.
+    """
+    registry = get_services() if services is None else services
+    if not isinstance(registry, dict):
+        return {}
+    return {
+        name: svc for name, svc in registry.items()
+        if not is_hidden_service(svc)
+    }
+
+
 # ─── Reasoning-effort helpers ──────────────────────────────────────────────
 
 def get_reasoning_effort_options(svc: dict) -> list:
@@ -96,14 +123,18 @@ def get_model_reasoning_effort_options(svc: dict, model_id: str) -> list:
     """Return the reasoning-effort options supported by a specific model.
 
     Reads the model entry's ``reasoning_effort_options`` field (a more
-    precise per-model list added to services/*.json). Falls back to the
-    service-wide extra_fields selector when the model entry does not
-    declare its own list (older presets and services without per-model
-    restrictions). Returns [] when neither source is available.
+    precise per-model list added to services/*.json). A list declared by the
+    model is authoritative even when EMPTY: a catalog marks a model that has
+    no effort control with ``[]``, and such a model must not inherit the
+    service-wide selector - the provider would receive a field it ignores at
+    best and rejects at worst. Only a model entry WITHOUT the field falls
+    back to the service-wide ``extra_fields`` selector (older presets and
+    services without per-model restrictions). Returns [] when neither source
+    is available.
     """
     entry = _model_entry(svc, model_id)
     opts = entry.get("reasoning_effort_options")
-    if isinstance(opts, list) and opts:
+    if isinstance(opts, list):
         seen = []
         for opt in opts:
             val = str(opt)
@@ -126,8 +157,16 @@ def default_reasoning_effort(svc: dict, strong: bool = False, model: str = None)
     assistants): ``high`` when available, otherwise the first supported
     option. When *model* is given and the model declares its own
     ``reasoning_effort_options``, only values supported by that model are
-    considered. Returns "" when the service does not support reasoning
-    effort or when "" is the only allowed option.
+    considered.
+
+    A catalog that declares ``reasoning_effort_default`` states its own
+    default and is obeyed verbatim, the empty string included; that is how a
+    provider offering the control stays on its built-in default until the
+    owner picks a level. A catalog without the key keeps the historical rule
+    (``max`` for the strong role, otherwise ``high``).
+
+    Returns "" when the service does not support reasoning effort or when
+    "" is the only allowed option.
     """
     opts = get_reasoning_effort_options(svc)
     if not opts:
@@ -139,6 +178,13 @@ def default_reasoning_effort(svc: dict, strong: bool = False, model: str = None)
         opts = [str(o) for o in model_opts]
     if not opts:
         return ""
+    # A catalog may state its own default explicitly, INCLUDING the empty
+    # one: a provider that offers the control but behaves best on its own
+    # built-in default must not be pushed into "high" just because the
+    # option exists. Catalogs that state nothing keep the historical rule.
+    declared = svc.get("reasoning_effort_default")
+    if isinstance(declared, str):
+        return declared if declared in opts else ""
     if strong:
         if "max" in opts:
             return "max"
@@ -239,6 +285,136 @@ def get_fetch_models(svc: dict) -> list:
     models = svc.get("fetch_models", []) or []
     return [m for m in models if isinstance(m, dict)]
 
+
+# ─── Orchestrator-ready models ─────────────────────────────────────────────
+
+#: ConfigKV key holding the models an orchestrator may be assigned.
+ORCHESTRATOR_READY_MODELS_KEY = "orchestrator_ready_models"
+
+#: Models measured to run an orchestrator's own tool loop reliably. A model
+#: outside this list may answer, but the agent cycle is not guaranteed to
+#: finish: it can imitate a call in prose, lose the arguments or repeat a
+#: tool call after the result. The list is a starting point the owner edits
+#: on the providers page - it is stored in the config, not in this module.
+DEFAULT_ORCHESTRATOR_READY_MODELS: dict = {
+    "DeepSeek": ["deepseek-flash", "deepseek-v4-pro"],
+    "Cloud": [
+        "deepseek-ai/DeepSeek-V4.1-Flash",
+        "deepseek-ai/DeepSeek-V4-Pro",
+        "GigaChat/GigaChat-4-708B-A41",
+    ],
+    "YandexAI": ["deepseek-v4.1-flash", "deepseek-v4-flash"],
+    "gigachat_ai_studio": ["GigaChat-4-708B-A41B"],
+}
+
+
+def _clean_ready_mapping(raw) -> dict:
+    """Return a normalised ``{service: [model, ...]}`` mapping.
+
+    A mapping entry that is not a list of non-empty strings is dropped rather
+    than repaired: a half-written value must not silently widen the choice.
+    """
+    result: dict = {}
+    if not isinstance(raw, dict):
+        return result
+    for name, models in raw.items():
+        service = str(name or "").strip()
+        if not service or not isinstance(models, (list, tuple)):
+            continue
+        ids: list = []
+        for model in models:
+            value = str(model or "").strip()
+            if value and value not in ids:
+                ids.append(value)
+        result[service] = ids
+    return result
+
+
+def default_orchestrator_ready_models() -> dict:
+    """Return a copy of the bundled list of orchestrator-ready models."""
+    return {name: list(models)
+            for name, models in DEFAULT_ORCHESTRATOR_READY_MODELS.items()}
+
+
+def get_orchestrator_ready_models() -> dict:
+    """Return the stored ``{service: [model, ...]}`` mapping.
+
+    An absent or unreadable value falls back to the bundled list, so a fresh
+    installation starts with the measured models instead of an empty choice.
+    A stored mapping is used as written - an empty list for a service means
+    the owner removed every model of that provider.
+    """
+    try:
+        from core.config import load_stored_config
+        raw = load_stored_config().get(ORCHESTRATOR_READY_MODELS_KEY)
+    except Exception:
+        return default_orchestrator_ready_models()
+    if not isinstance(raw, dict):
+        return default_orchestrator_ready_models()
+    return _clean_ready_mapping(raw)
+
+
+def save_orchestrator_ready_models(mapping: dict) -> bool:
+    """Persist the mapping without touching the rest of the configuration."""
+    try:
+        from core.config import load_config, save_config
+        config = load_config() or {}
+        config[ORCHESTRATOR_READY_MODELS_KEY] = _clean_ready_mapping(mapping)
+        return bool(save_config(config))
+    except Exception:
+        return False
+
+
+def reset_orchestrator_ready_models() -> bool:
+    """Drop the stored mapping so the bundled list applies again."""
+    try:
+        from core.config import load_config, save_config
+        config = load_config() or {}
+        if ORCHESTRATOR_READY_MODELS_KEY not in config:
+            return True
+        config.pop(ORCHESTRATOR_READY_MODELS_KEY, None)
+        return bool(save_config(config))
+    except Exception:
+        return False
+
+
+def ready_model_ids(service_name: str, mapping=None) -> list:
+    """Return the orchestrator-ready model ids of one provider."""
+    table = get_orchestrator_ready_models() if mapping is None else _clean_ready_mapping(mapping)
+    return list(table.get(str(service_name or ""), []) or [])
+
+
+def has_ready_models_for(service_name: str, mapping=None) -> bool:
+    """Tell whether a provider has an entry in the ready-models table.
+
+    A provider WITHOUT an entry keeps its whole catalog: it was never
+    configured, and hiding every model of it would take a working provider
+    away from the picker. A provider WITH an entry is taken strictly, even
+    when the owner emptied it.
+    """
+    table = get_orchestrator_ready_models() if mapping is None else _clean_ready_mapping(mapping)
+    return str(service_name or "") in table
+
+
+def is_ready_model(service_name: str, model: str, mapping=None) -> bool:
+    """Tell whether *model* of *service_name* may run an orchestrator."""
+    ids = ready_model_ids(service_name, mapping)
+    return bool(ids) and str(model or "") in ids
+
+
+def orchestrator_model_ids(svc_name: str, svc: dict, mapping=None) -> list:
+    """Return the model ids of *svc* an orchestrator may be assigned.
+
+    The filter applies only to providers present in the ready-models table
+    (:func:`has_ready_models_for`), so a provider that was never configured
+    keeps offering its whole catalog.
+    """
+    ids = [str(m.get("id") if isinstance(m, dict) else m)
+           for m in (svc or {}).get("models", []) or [] if m]
+    if not has_ready_models_for(svc_name, mapping):
+        return ids
+    allowed = ready_model_ids(svc_name, mapping)
+    return [model for model in ids if model in allowed]
 
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0

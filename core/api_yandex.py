@@ -11,8 +11,7 @@ from typing import Optional
 
 import requests
 
-from core.api_errors import ProviderHTTPError
-from core.api_http import _VERIFY_TLS, MODEL_RESPONSE_TIMEOUT, _extract_error_body
+from core.api_http import _VERIFY_TLS, MODEL_RESPONSE_TIMEOUT, _extract_error_body, raise_http_error
 from core.api_payload import (
     _DEFAULT_MAX_TOKENS,
     _content_has_material,
@@ -181,7 +180,7 @@ def yandex_responses_request_impl(base_url: str, api_key: str, folder_id: str, m
     )
     if r.status_code != 200:
         body = _extract_error_body(r)
-        raise ProviderHTTPError(r.status_code, body, service=svc_name)
+        raise_http_error(r.status_code, body, service=svc_name)
 
     data = r.json()
     _raise_responses_failure(data, svc_name)

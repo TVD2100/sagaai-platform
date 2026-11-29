@@ -2087,7 +2087,7 @@ class OrchestrationService:
         worker.start()
         return {"ok": True, "run_id": run_id, "status": STATUS_RUNNING,
                 "background": True, "child_thread_id": prep["child_thread_id"],
-                "depth": prep["depth"]}
+                "depth": prep["depth"], "root_run_id": rec.root_run_id or run_id}
 
     def _background_worker(self, prep: Dict[str, Any], req: SpawnRequest,
                            base_dir: Optional[str],

@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import importlib
+import json
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import config
@@ -38,6 +39,7 @@ from .tool_validation import (  # noqa: F401  (public re-export)
     _workspace_usage,
     validate_tool_call,
 )
+from .tools.args import _signature_names, coerce_structured_args, unwrap_arg_envelope
 from .tools.role_guard import role_data_guard_error
 
 
@@ -251,6 +253,21 @@ class UniversalDevAgent(OrchestratorToolsMixin):
             "disabled": True,
         }
 
+    def _accepted_arg_names(self, tool_name: str):
+        """Return the keyword names *tool_name* accepts, or None when unknown.
+
+        Reads the catalog spec of a built-in tool, the signature of a custom
+        orchestrator function or a connection tool, and returns None for a
+        name that is not resolvable here, so no caller treats its parameters
+        as unexpected.
+        """
+        if tool_name in self._extra:
+            return _signature_names(self._extra[tool_name])
+        spec = WORKSPACE_TOOL_ARGS.get(tool_name)
+        if spec is not None:
+            return set(spec["required"]) | set(spec["optional"])
+        return None
+
     def _dispatch_impl(self, tool_name: str, args: Dict[str, Any]) -> Dict[str, Any]:
         """Route to core ToolExecutor or an extra workspace tool.
 
@@ -269,6 +286,11 @@ class UniversalDevAgent(OrchestratorToolsMixin):
         """
         if not isinstance(args, dict):
             return {"ok": False, "error": f"args must be a dict, got {type(args).__name__}"}
+        # Flatten an extra argument level before the checks below read argument
+        # names: the guard and rights checks look INSIDE the arguments, and a
+        # call wrapped one level down would otherwise be judged on a name it
+        # does not really use.
+        args = unwrap_arg_envelope(args, self._accepted_arg_names(tool_name))
         refusal = validate_tool_call(tool_name, args, self._current_orchestrator_slug(),
                                      extra_disabled=getattr(self, "child_disabled_tools", None))
         if refusal is not None:
@@ -291,6 +313,7 @@ class UniversalDevAgent(OrchestratorToolsMixin):
             return role_guard
         if tool_name in self._extra:
             args = _coerce_numeric_args(self._extra[tool_name], args)
+            args = coerce_structured_args(self._extra[tool_name], args)
             result = self._extra[tool_name](**args)
             # Tool-result size policy (context-overflow protection):
             # custom functions and connection tools go through the same
@@ -544,8 +567,42 @@ class UniversalDevAgent(OrchestratorToolsMixin):
         self._recreate_core_preserving_history()
         return result
 
-    def _write_project_map(self, responsibilities: Dict[str, str], **kwargs) -> Dict[str, Any]:
-        return wt.write_project_map(responsibilities)
+    def _write_project_map(self, responsibilities=None, **kwargs) -> Dict[str, Any]:
+        """Write PROJECT_MAP.md from path->role descriptions.
+
+        The mapping occasionally arrives as the JSON TEXT of itself. Decoding
+        it here keeps the call working instead of failing inside the renderer
+        on an attribute error, and a value that is not a mapping at all is
+        answered with a structured error naming the expected shape.
+        """
+        if isinstance(responsibilities, str):
+            text = responsibilities.strip()
+            if text.startswith("{"):
+                try:
+                    responsibilities = json.loads(text)
+                except ValueError:
+                    pass
+        if not isinstance(responsibilities, dict):
+            return {
+                "ok": False,
+                "error": (
+                    "write_project_map expects 'responsibilities' as a JSON "
+                    "OBJECT mapping each path to a one-line role, got "
+                    f"{type(responsibilities).__name__}."
+                ),
+                "suggestion": (
+                    "Pass a real mapping, e.g. "
+                    '{"game.js": "rules and win detection"}. Send the '
+                    "descriptions of every path in the built map: omitted "
+                    "paths are rendered as placeholders."
+                ),
+            }
+        return wt.write_project_map(
+            responsibilities,
+            include_paths=kwargs.get("include_paths"),
+            scope_note=kwargs.get("scope_note", ""),
+            fingerprint_exclude=kwargs.get("fingerprint_exclude"),
+        )
 
     def _write_doc(self, doc: str, content: Optional[str] = None, **kwargs) -> Dict[str, Any]:
         return wt.write_doc(doc, content)

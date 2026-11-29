@@ -293,9 +293,10 @@ def test_scenario_fresh_employee_learns_to_keep_notes(sandbox, agent_factory):
     prompt = strong["text"]
 
     # then: the rules are there even though no note exists - otherwise the
-    # employee never learns that keeping notes is part of the job
+    # employee never learns that keeping notes is part of the job. The block
+    # names no live state, so it reads the same with and without notes.
     assert "## Memory" in prompt
-    assert "is empty" in prompt
+    assert "get_personal_memory" in prompt
     assert "set_personal_memory" in prompt
     assert "corrects your approach" in prompt
     # the owner card is absent because it holds nothing yet
@@ -306,8 +307,13 @@ def test_scenario_fresh_employee_learns_to_keep_notes(sandbox, agent_factory):
                            {"content": "## Notes\n- отчёты: сначала вывод"})
     assert saved["ok"] is True, saved
     refreshed, _weak = orch.build_assistant_dicts("scenario_newcomer")
-    assert "is empty" not in refreshed["text"]
-    assert "bytes of notes" in refreshed["text"]
+    # The block is byte-identical after the write: live state would rewrite
+    # the prompt head and drop the provider's cached prefix.
+    assert "## Memory" in refreshed["text"]
+    assert "get_personal_memory" in refreshed["text"]
+    before = prompt.split("## Working memory")[0]
+    after = refreshed["text"].split("## Working memory")[0]
+    assert before == after
 
 
 def test_scenario_owner_profile_is_shared_and_guarded(sandbox, agent_factory):

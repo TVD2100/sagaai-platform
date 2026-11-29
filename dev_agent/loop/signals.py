@@ -158,13 +158,116 @@ def _prose_contains_progress(text: str) -> bool:
     return any(p.search(text) for p in _PROGRESS_PATTERNS)
 
 
+def _drop_fenced_blocks(text: str) -> str:
+    """Remove every fenced block, closed or cut off at the end."""
+    fence = chr(96) * 3
+    out: List[str] = []
+    i = 0
+    while True:
+        start = text.find(fence, i)
+        if start == -1:
+            out.append(text[i:])
+            break
+        out.append(text[i:start])
+        end = text.find(fence, start + 3)
+        if end == -1:
+            break
+        i = end + 3
+        out.append(" ")
+    return "".join(out)
+
+
+def _drop_markup_tags(text: str) -> str:
+    """Replace every tag-like ``<...>`` fragment with a space.
+
+    A fragment carrying ``{`` is left alone: it is a comparison in prose, not
+    a tag, and the call body it belongs to is dropped separately.
+    """
+    out: List[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        if text[i] == "<":
+            close = text.find(">", i)
+            if close != -1 and "{" not in text[i:close]:
+                out.append(" ")
+                i = close + 1
+                continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def _drop_balanced_json(text: str) -> str:
+    """Blank out every balanced ``{...}`` block, honouring string literals.
+
+    A brace inside a string value does not open or close a block, so the scan
+    tracks the literal state and its escapes. An UNTERMINATED block ends the
+    scan: the tail is a broken call, not text the user was meant to read.
+    """
+    quote = chr(34)
+    backslash = chr(92)
+    out: List[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        if text[i] != "{":
+            out.append(text[i])
+            i += 1
+            continue
+        depth = 0
+        in_string = False
+        escape = False
+        j = i
+        while j < n:
+            ch = text[j]
+            if in_string:
+                if escape:
+                    escape = False
+                elif ch == backslash:
+                    escape = True
+                elif ch == quote:
+                    in_string = False
+            elif ch == quote:
+                in_string = True
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        if depth != 0:
+            break
+        out.append(" ")
+        i = j + 1
+    return "".join(out)
+
+
+def _prose_without_calls(text: str) -> str:
+    """Return *text* with every tool-call payload removed.
+
+    A call routinely carries a question inside an argument, and reading that
+    text as prose ends the step at the approval gate with the call never
+    executed. Only the text OUTSIDE the calls is what the model says to the
+    user.
+    """
+    stripped = _drop_fenced_blocks(text or "")
+    stripped = _drop_markup_tags(stripped)
+    return _drop_balanced_json(stripped)
+
+
 def _prose_looks_like_question(text: str) -> bool:
-    """Return True when the prose asks the user for a decision."""
-    if not text:
+    """Return True when the prose asks the user for a decision.
+
+    The text INSIDE a tool call is the model's payload, not something it says
+    to the user: an instruction that asks a question there is not a question
+    the user has to answer, and treating it as one leaves the call unexecuted.
+    """
+    stripped = _prose_without_calls(text)
+    if "?" not in stripped:
         return False
-    if "?" not in text:
-        return False
-    return any(p.search(text) for p in _CONFIRMATION_REQUEST_PATTERNS)
+    return any(p.search(stripped) for p in _CONFIRMATION_REQUEST_PATTERNS)
 
 
 _CONFIRMATION_REQUEST_NO_Q_PATTERNS = [
@@ -180,10 +283,15 @@ _CONFIRMATION_REQUEST_NO_Q_PATTERNS = [
 
 def _looks_like_confirmation_request(text: str) -> bool:
     """Return True when the assistant explicitly asks for approval
-    without using a question mark (e.g. "Жду подтверждения.")."""
-    if not text:
+    without using a question mark (e.g. "Жду подтверждения.").
+
+    As with a question, an approval phrase inside a tool call is payload and
+    not a request addressed to the user.
+    """
+    stripped = _prose_without_calls(text)
+    if not stripped:
         return False
-    return any(p.search(text) for p in _CONFIRMATION_REQUEST_NO_Q_PATTERNS)
+    return any(p.search(stripped) for p in _CONFIRMATION_REQUEST_NO_Q_PATTERNS)
 
 
 def _prose_looks_weak(text: str) -> bool:

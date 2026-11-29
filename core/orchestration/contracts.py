@@ -27,6 +27,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Protocol
 
+#: What a background launch tells the caller about observing the child. The
+#: tree id is named on purpose: a fan-out is observed as a WHOLE tree, and a
+#: caller that knows only the child id has nothing to pass to the tree query.
+OBSERVE_NOTE = ("The child runs in the background: observe it with "
+                "subagent_status(run_id=...) or wait for the finish notice. "
+                "Do not spawn it again. To watch the WHOLE fan-out at once, "
+                "pass the root_run_id from this answer to subagent_status.")
+
+
 # ─── Stop reasons (exactly four) ─────────────────────────────────────────────
 
 STOP_COMPLETED = "completed"

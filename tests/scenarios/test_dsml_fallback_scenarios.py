@@ -170,7 +170,7 @@ def test_scenario_truncated_marker_call_is_not_executed_empty(monkeypatch):
     assert empty == [], empty
     assert [c["args"] for c in disp.recorded] == [{"path": "tests/x.py"}]
     joined = "\n".join(m.get("content", "") for m in result.history)
-    assert "dsml_invalid" in joined
+    assert "markup_invalid" in joined
 
 
 def test_scenario_chat_renders_no_marker_markup():

@@ -104,7 +104,7 @@ def test_service_copies_are_byte_identical():
 def test_reference_and_prompt_agree_with_catalog():
     """Given the YaAgent reference doc and system prompt, when they are
     inspected, then the reference advertises deepseek-v4.1-flash (no retired
-    models) and the prompt carries the v2.12 header without GPT-OSS."""
+    models) and the prompt carries the v2.13 header without GPT-OSS."""
     reference = (
         ROOT / "defaults" / "orchestrators" / "ya_agent"
         / "instructions" / "yandex_models_reference.md"
@@ -117,5 +117,5 @@ def test_reference_and_prompt_agree_with_catalog():
     prompt = (
         ROOT / "defaults" / "orchestrators" / "ya_agent" / "system_prompt.md"
     ).read_text(encoding="utf-8")
-    assert prompt.splitlines()[0].endswith("(v2.12)")
+    assert prompt.splitlines()[0].endswith("(v2.13)")
     assert "GPT-OSS" not in prompt

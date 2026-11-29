@@ -88,6 +88,7 @@ from core.services import (
     get_services,
     get_vision_models,
     service_supports_reasoning_effort,
+    visible_services,
 )
 from core.skills_library import list_skills as list_library_skills
 from core.threads_devagent import (
@@ -561,6 +562,7 @@ __all__ = [
     "step_agent_loop",
     "sum_thread_tokens",
     "t",
+    "visible_services",
     "wb",
     "wt",
 ]

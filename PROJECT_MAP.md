@@ -2,12 +2,12 @@
 
 Автоматически поддерживается DevAgent. Структура - детерминированная, описания назначения файлов - генерируются моделью. Файл генерируемый: не правьте его вручную - для обновления выполните регенерацию (генератор проекта или write_project_map с полным словарём описаний).
 
-- Обновлено: `2026-11-27T19:51:02+00:00`
-- Файлов: **873**
+- Обновлено: `2026-11-29T13:14:25+00:00`
+- Файлов: **923**
 - Состав: только файлы, публикуемые на GitHub (units + selectable из file_versions.json)
-- Python-символов: **11579**
-- Отпечаток содержимого: `sha256:a7c4b0317feccd615ee35c6131ea08d4d75c301511540b096033fd6ddfe6943b` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
-- Языки: Config: 2, JSON: 39, Markdown: 42, PEM certificate: 1, Python: 789, TOML: 2, Text: 2
+- Python-символов: **12099**
+- Отпечаток содержимого: `sha256:0c195e267d7ce43087f67dd317e1612a46955a350cf913beefcdabca8938f578` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
+- Языки: Config: 2, JSON: 39, Markdown: 43, PEM certificate: 1, Python: 838, TOML: 2, Text: 2
 
 ## Файлы и назначение
 
@@ -33,7 +33,7 @@
 | `ui/components/workspace_picker.py` | Python | Workspace picker component | ui |
 | `ui/pages/__init__.py` | Python | Package marker | - |
 | `ui/pages/access.py` | Python | _(описание не задано)_ | - |
-| `ui/pages/assistants.py` | Python | Assistants management page (create/edit/delete assistant profiles, files, tools) | ui |
+| `ui/pages/assistants.py` | Python | Assistants management page (create/edit/delete assistant profiles, files, tools); the service picker skips providers declared hidden | ui |
 | `ui/pages/assistants_helpers.py` | Python | _(описание не задано)_ | - |
 | `ui/pages/assistants_nav.py` | Python | Sidebar navigation of assistants: the visible entries and the All (N) expansion, in the resolved interface language | - |
 | `ui/pages/chat.py` | Python | Chat page for AI assistants: selector, history, send form | - |
@@ -41,23 +41,24 @@
 | `ui/pages/history.py` | Python | Unified dialogue history page (assistants + employees) | ui |
 | `ui/pages/marketplace.py` | Python | Marketplace page: showcase with search, the entity card (licence, required tools, platform range), install, the three conflict resolutions, reset to catalog and uninstall with an inline confirmation; the section tabs are stateful with a constant call signature, so a sidebar request lands in the tab key before the container is built and a click inside a section keeps it open; an mcp card states the credential the server needs and points to the MCP servers tab, where the installed preset becomes a tile the user makes connections from | ui |
 | `ui/pages/orchestrator.py` | Python | Facade of the orchestrator page: holds the import block (including the re-exports of orchestrator_text that the page and the tests resolve), thin wrappers over the late-bound names and the two entry points page_orchestrator/page_devagent; every body lives in the orchestrator_* modules below | storage, ui |
-| `ui/pages/orchestrator_chat.py` | Python | Chat tab of the orchestrator page: the reading sequence over the section helpers, the confirmation dialogs and the message controls; the header gate asks resolve_strong_model which provider the employee actually runs on instead of reading the raw config | ui |
-| `ui/pages/orchestrator_chat_input.py` | Python | Chat input area: the toolbar (including the read-only access badge that leads to the setting), attachment collection and the token/economy line under the prompt | ui |
+| `ui/pages/orchestrator_chat.py` | Python | Chat tab of the orchestrator page: the reading sequence over the section helpers, the confirmation dialogs and the message controls; a stored assistant message with no text is skipped only when it carries no events, so a tool-only step keeps its place in the feed; the header gate asks resolve_strong_model which provider the employee actually runs on instead of reading the raw config | ui |
+| `ui/pages/orchestrator_chat_input.py` | Python | Chat input area: the toolbar (including the read-only access badge that leads to the setting), attachment collection and the token/economy line under the prompt; the web-search provider pair skips providers declared hidden | ui |
 | `ui/pages/orchestrator_feed.py` | Python | Event feed of the chat page: the _EVENT_RENDERERS table, tool call and tool result rendering, the run grouping and the per-message controls | ui |
 | `ui/pages/orchestrator_flags.py` | Python | Settings flags of the orchestrator: safety mode, injection protection, the access mode (isolated, full access, or the legacy partial record) and the profile an isolated run executes under | - |
 | `ui/pages/orchestrator_folder.py` | Python | Workspace folder picker of the chat page: the auto/recent/native menu, the manual path entry and applying a choice to the thread | ui |
 | `ui/pages/orchestrator_loop.py` | Python | Agent step and run tree of the chat page: _do_step split into phases, run registration and stop requests, the subagent status and loop status panels | storage, ui |
+| `ui/pages/orchestrator_ready_models.py` | Python | _(описание не задано)_ | ui |
 | `ui/pages/orchestrator_sandbox.py` | Python | Settings panel of the agent access: the isolated or full-access choice with its warning, the legacy partial record explained by a banner, and - behind the details expander - the providers, which profiles this machine can honour (the profile ceiling included), the profile selector of the isolated mode and the live run journal | ui |
 | `ui/pages/orchestrator_settings.py` | Python | Orchestrator settings page: tabbed sections (eleven tabs including Memory), the active tab is kept across reruns and pinned after a save | ui |
 | `ui/pages/orchestrator_settings_delegation.py` | Python | Delegation settings tab: the allowed agents and assistants, the delegation limits and the stale-id display | ui |
 | `ui/pages/orchestrator_settings_economy.py` | Python | Settings tab for the economy mode: the tail size, the cache switch and its multiplier in one block, with the save button reporting its result beneath itself | ui |
-| `ui/pages/orchestrator_settings_models.py` | Python | Model settings tab: strong model, economy tail, prompt settings and the service list | ui |
+| `ui/pages/orchestrator_settings_models.py` | Python | Model settings tab: strong model, economy tail, prompt settings and the service list; the service list skips providers declared hidden, and the main-model and web-search pickers offer only orchestrator-ready models via ui.pages.orchestrator_ready_models (the guard module that warns about a saved model outside the list or a provider with none) | ui |
 | `ui/pages/orchestrator_settings_orch.py` | Python | Orchestrator settings tab: the tool set, system functions, RAG bases, instructions and the allowed connections | ui |
 | `ui/pages/orchestrator_settings_other.py` | Python | Other settings tab of an employee: the name block, description and the fields that belong to neither models nor tools | storage, ui |
 | `ui/pages/orchestrator_settings_save.py` | Python | Save plumbing of the settings tabs: a save queues its confirmation and reruns, so the flash helper renders it under the button that saved, with the label, key, help text and section anchors the callers pass | ui |
 | `ui/pages/orchestrator_shared.py` | Python | Late-binding layer of the orchestrator page: late(name) resolves a patchable global on the facade at call time, st_proxy() does the same for Streamlit, and bind_facade pins the layer to the facade object so a second live copy of the package cannot swallow a monkeypatch | - |
 | `ui/pages/orchestrator_state.py` | Python | Session state of the chat page: the initial state, the chat preference and economy cache, thread loading and the state keys built from the page settings | ui |
-| `ui/pages/orchestrator_text.py` | Python | Pure text and event helpers of the orchestrator page, kept free of Streamlit and of translated strings so they can be reasoned about on their own: model-output cleanup (inlined chain-of-thought through core.api_reasoning, HTML details wrappers, empty fenced blocks, JSON/XML/DSML tool-call residue) and the has_tool_calls flag that drives the per-message copy controls, the two-line preview and argument formatting used by the step feed, the result-body extraction for a tool result, the per-run event grouping, and build_state_keys - the session-state key map of one chat, which takes the persisted checkbox defaults and the page-level constants as arguments so no page configuration leaks in; the page module re-exports every name so the chat feed, the tests and the tool-result renderer resolve them through ui.pages.orchestrator | - |
+| `ui/pages/orchestrator_text.py` | Python | Pure text and event helpers of the orchestrator page, kept free of Streamlit and of translated strings so they can be reasoned about on their own: model-output cleanup (inlined chain-of-thought through core.api_reasoning, HTML details wrappers, empty fenced blocks, JSON/XML/DSML tool-call residue and the brackets an array payload leaves behind) and the has_tool_calls flag that drives the per-message copy controls, the two-line preview and argument formatting used by the step feed, the result-body extraction for a tool result, the per-run event grouping, the provider model list narrowed to the orchestrator-ready list (_model_ids takes the service name and filters through core.services.orchestrator_model_ids), and build_state_keys - the session-state key map of one chat, which takes the persisted checkbox defaults and the page-level constants as arguments so no page configuration leaks in; the page module re-exports every name so the chat feed, the tests and the tool-result renderer resolve them through ui.pages.orchestrator | - |
 | `ui/pages/orchestrators.py` | Python | Employees (orchestrators) management page (create/open/settings/delete; export/import deferred) | ui |
 | `ui/pages/schedules.py` | Python | The 'Run on a schedule' settings page: the rule list with its status, next point and counters, the create/edit form (employee, task, brief, zone, first moment, interval, blocked days, quiet window, advanced fields), a delete confirmation, the run history with its errors, the manual 'run now' action and the preview of the next points | ui |
 | `ui/pages/settings.py` | Python | Settings page: provider keys, models, interface language and the owner's personal memory editor | ui |
@@ -82,12 +83,13 @@
 | `migrations/versions/0011_localized_names.py` | Python | Schema migration: adds name_en, name_ru and name_zh to orchestrators and assistants, leaving the user-defined name untouched | storage |
 | `core/__init__.py` | Python | Package marker | - |
 | `core/api_bearer.py` | Python | OpenAI-compatible chat/completions transport: one POST with messages as-is, native functions, response_format and the usage callback; the request body comes from core.api_chat | - |
-| `core/api_chat.py` | Python | Request shaping for chat/completions calls: tool nesting into the OpenAI shape, provider-specific extra fields with the platform keys protected, body assembly and token-usage reporting shared by the single-request transport and the function-calling loop, plus the single-system-message normalisation (collapse_system_messages/needs_single_system) for providers that keep only the last system message | - |
+| `core/api_chat.py` | Python | Request shaping for chat/completions calls: tool nesting into the OpenAI shape, provider-specific extra fields with the platform keys protected, body assembly and token-usage reporting shared by the single-request transport and the function-calling loop (a catalog declaring cache_exclusive_input reports prompt_tokens as the paid part, so the cached share is added back before the percentage is computed), plus the single-system-message normalisation (collapse_system_messages/needs_single_system) for providers that keep only the last system message | - |
 | `core/api_deepseek.py` | Python | DeepSeek Responses transport and server-side web search via the Anthropic-compatible tool: reasoning effort, request assembly, text extraction and the search-use counter | - |
 | `core/api_errors.py` | Python | API error hierarchy and user messages | - |
 | `core/api_history_guard.py` | Python | Prompt-injection guard: tool results are marked as data before the request is sent, and the sanitized marker is parsed back | - |
 | `core/api_http.py` | Python | Transport HTTP policy: TLS switches, the retry budget (retry_call, _retry_params), error-body extraction and the request timeouts | - |
 | `core/api_layer.py` | Python | Facade of the LLM transport: send_request (phase helpers _resolve_chat_service, _resolve_generation_settings, _compose_user_content, _resolve_tool_options, _run_with_retry), _do_request over the _AUTH_HANDLERS table, test_connection over the _PROBES table, the vision/image transports and the wrappers of the patchable surface (_assistant_web_search_config); re-exports the provider modules so existing monkeypatch points keep working | - |
+| `core/api_native_tools.py` | Python | _(описание не задано)_ | - |
 | `core/api_payload.py` | Python | Request assembly: output limits, tools normalisation, token estimation, the structured-output formats for Responses and chat/completions, and the wire-field filter for outgoing messages | - |
 | `core/api_reasoning.py` | Python | Chain-of-thought that a thinking model inlines into the answer text itself: strip_reasoning drops closed blocks whole, runs an unclosed opener up to the next fenced payload (the model alternates reasoning and output), and keeps only the prose before an opener that never reaches one; the transport layer and the chat feed share this rule so reasoning is never shown, parsed as a tool call or persisted | - |
 | `core/api_responses.py` | Python | Parsing of Responses API bodies: visible text assembly with the inlined chain-of-thought removed through api_reasoning, failure and truncation diagnostics, JSON unwrapping and schema-rejection detection | - |
@@ -143,7 +145,8 @@
 | `core/orchestrator_links.py` | Python | Links of an orchestrator to other entities: the enabled skills, instructions, connections, RAG bases and the delegation rights with their limits and the available-agents resolution | - |
 | `core/orchestrator_models.py` | Python | Model selection of an orchestrator: get_strong_model reads the configured pair, the economy tail, the web-search and fetch configs with their fallbacks, and the model list offered to the settings page; which provider and model an employee actually runs on is answered by resolve_strong_model in orchestrator_strong | - |
 | `core/orchestrator_nav.py` | Python | _(описание не задано)_ | - |
-| `core/orchestrator_prompt.py` | Python | System prompt assembly: build_assistant_dicts and the _extend_prompt_with_* blocks for skills, instructions, the owner card, memory, connections, RAG bases, delegation and the tool catalog; the model the assistant runs on comes from resolve_strong_model | - |
+| `core/orchestrator_payload.py` | Python | _(описание не задано)_ | - |
+| `core/orchestrator_prompt.py` | Python | System prompt assembly: build_assistant_dicts and the _extend_prompt_with_* blocks for skills, instructions, the owner card, memory (the block carries no live state, so the prompt head stays byte-identical between steps), connections, RAG bases, delegation and the tool catalog; the model the assistant runs on comes from resolve_strong_model | - |
 | `core/orchestrator_reload.py` | Python | Reloading an orchestrator from its personal folder: hand-made edits of orchestrator.json, the prompt and instructions become visible to a running employee | storage |
 | `core/orchestrator_shared.py` | Python | Late-binding layer of the orchestrator API: late(name) resolves a patchable global on the facade at call time, and bind_facade binds the layer to the facade object so a second live copy of the package does not intercept the patch | - |
 | `core/orchestrator_step.py` | Python | Writing one agent step into its thread: messages_to_persist cutting the history by the saved cursor (a cursor past the end yields nothing), message_row as the single mapping of history keys to store fields, and persist_step_messages returning the new cursor so a rerun duplicates nothing | - |
@@ -153,7 +156,7 @@
 | `core/orchestrator_tools.py` | Python | Tool catalog for orchestrators: core + workspace + delegation + connection + custom functions, the English '## Available tools' prompt block and the system-functions list; spawn_agent and answer_child are offered to the parent, ask_parent only in the child catalog, invoke_assistant only with a non-empty assistant allowlist, and disabled_tools stays a plain blacklist | - |
 | `core/orchestrator_transfer.py` | Python | _(описание не задано)_ | storage |
 | `core/orchestrators.py` | Python | Facade of the orchestrator API: holds the import block (including the re-exports the production modules and 71 test files import by the old path), thin <name>_impl wrappers, the aliases and the public __all__ | storage |
-| `core/paths.py` | Python | Central path registry: DATA_DIR, DB_PATH, personal memory folder, AGENTS_DATA_DIR (the central root of the orchestrators' working folders) and ensure_data_dirs for the runtime layout | - |
+| `core/paths.py` | Python | Central path registry: DATA_DIR, DB_PATH, personal memory folder, AGENTS_DATA_DIR (the central root of the orchestrators' working folders), APPS_DIR (the projects folder next to the package rather than under DATA_DIR) and ensure_data_dirs for the runtime layout; ensure_apps_dir creates the projects folder at startup and copies the default AGENT.md into it only when the note is missing, so an edited note survives every later start, and a read-only installation never blocks the start | - |
 | `core/personal_memory.py` | Python | Personal memory layer: scopes user / orchestrator:<slug> / project:<hash12> / connector:<id> (adapter), 64 KiB per-scope limit, atomic write with updated_at/updated_by/revision header, ten recoverable versions under personal/.backups, credential screening, caller-based write rights, archive on employee deletion, owner-card rendering | - |
 | `core/prompt_blocks.py` | Python | _(описание не задано)_ | - |
 | `core/prompt_dialog.py` | Python | The agent-dialog block of a system prompt: how a parent answers a parked child and how a child asks, rendered from the tool catalog so a role without the tool never reads the rule | - |
@@ -171,7 +174,7 @@
 | `core/recent_workspaces.py` | Python | Recent workspaces tracking, scoped per orchestrator (slug-keyed dict seeded from own threads; up to 10 entries with an optional limit; platform paths hidden; legacy flat list read as dev_agent) | storage |
 | `core/render.py` | Python | Markdown rendering / clipboard helpers | - |
 | `core/service_migration.py` | Python | _(описание не задано)_ | storage |
-| `core/services.py` | Python | Service definitions discovery (services/*.json, defaults win) plus capability catalogs: reasoning-effort options (service-wide and per-model), embedding/rag models, vision and image-generation models and the URL-fetch models (get_fetch_models / svc_supports_fetch); a profile without fetch_models does not support provider-side fetching | - |
+| `core/services.py` | Python | Service definitions discovery (services/*.json, defaults win) plus capability catalogs: reasoning-effort options (service-wide and per-model), embedding/rag models, vision and image-generation models and the URL-fetch models (get_fetch_models / svc_supports_fetch); a profile without fetch_models does not support provider-side fetching; visible_services/is_hidden_service drop catalog entries declared hidden so the new-selection pickers never offer a quarantined provider while get_services keeps returning the full registry; get_orchestrator_ready_models returns the stored orchestrator-ready model list with the bundled DEFAULT_ORCHESTRATOR_READY_MODELS as the fallback for an absent value, save/reset persist it in the config, and orchestrator_model_ids narrows a service catalog to that list (a provider without an entry keeps its whole catalog) | - |
 | `core/signing.py` | Python | Detached Ed25519 signatures over raw bytes: key id derived from the public key, keyring loaded from a folder of PEM files, sign_bytes/verify_bytes, write_signature/verify_file, channel policy (stable refuses, a development channel warns) and a journal of decisions; imports nothing from core, so the standalone catalog publisher reuses it | - |
 | `core/skills.py` | Python | DEPRECATED shim -> core/assistants.py (legacy aliases) | - |
 | `core/skills_library.py` | Python | Standardized skills library: registry skills.json, ZIP/GitHub/folder imports, metadata for orchestrator system prompts | - |
@@ -316,6 +319,8 @@
 | `tests/test_api_token_store.py` | Python | Unit tests of the API token store: generation, hash at rest, constant-time comparison, revocation and last use | - |
 | `tests/test_app_imports.py` | Python | Importability tests | storage, ui |
 | `tests/test_apply_patch.py` | Python | _(описание не задано)_ | - |
+| `tests/test_apps_dir.py` | Python | Unit tests for the projects folder of a fresh installation: ensure_apps_dir creates <install>/apps at startup and seeds the note from defaults/apps/AGENT.md once (an edited copy survives), a missing template still leaves a usable folder, a read-only installation returns False instead of raising, the folder ignores DATA_DIR, ensure_data_dirs is idempotent, current_install()['apps_dir'] names the same folder, and the shipped note stays English and names set_workspace | - |
+| `tests/test_arg_envelope_normalization.py` | Python | _(описание не задано)_ | - |
 | `tests/test_assistant_folders.py` | Python | _(описание не задано)_ | storage |
 | `tests/test_assistant_function_tools.py` | Python | _(описание не задано)_ | - |
 | `tests/test_assistant_sidebar_sort.py` | Python | _(описание не задано)_ | - |
@@ -323,6 +328,7 @@
 | `tests/test_assistant_tools.py` | Python | _(описание не задано)_ | ui |
 | `tests/test_auth_access.py` | Python | _(описание не задано)_ | storage |
 | `tests/test_backup_and_safewriter.py` | Python | Backup/safe-writer tests | - |
+| `tests/test_bearer_reasoning_effort.py` | Python | Unit tests of the reasoning_effort field on the bearer path: the selector of Cloud.ru and GigaChat AI Studio, the per-model option lists and an explicit empty list that inherits nothing, the default level and the explicit empty default, the per-request value winning over the saved provider setting, the levels a gateway rejects being dropped, the field in the direct request and in the tool loop, and the UI selector drawn only for a model that accepts it | ui |
 | `tests/test_chat_db_archive.py` | Python | Unit tests for the switch of the assistant dialogues: legacy detection, the layout stamp, the verified archive including messages that live only in the write-ahead log, the exact moment rows may leave the table, reuse of an identical archive and refusal of a stale one, reuse of the plain name only once, the notice read exactly once, and the failure modes (unverifiable archive, failed transcript write, unreadable database, a lock held by another connection) | storage |
 | `tests/test_chat_key_gate_resolution.py` | Python | Chat page gate tests: the key is checked for the provider the employee resolves to, so an agent without model keys opens on the platform default | ui |
 | `tests/test_chat_pagination.py` | Python | _(описание не задано)_ | ui |
@@ -332,6 +338,7 @@
 | `tests/test_cli_commands.py` | Python | Command contract tests: doctor creates no database, tokens are verified by the API store, restore refuses without --yes in a non-interactive shell, migrate prepares a clean machine, and the running-platform guard answers with the documented code | - |
 | `tests/test_cli_console.py` | Python | Unit tests of the console output layer: exactly one JSON object on stdout, the human report, the error envelope and the reserved-stream behaviour | - |
 | `tests/test_cli_imports.py` | Python | Tests that the console imports without streamlit, fastapi or pydantic, in a subprocess with the packages blocked rather than merely absent | - |
+| `tests/test_cloud_cache_accounting.py` | Python | Unit: Cloud.ru token accounting - both Cloud catalog copies declare cache_exclusive_input, the prompt counter is restored to the full size from the reported paid part, and the cached share stays a true percentage | - |
 | `tests/test_cold_start_deps.py` | Python | UI tests for the cold-start dependency warning in ui.app: missing/outdated reports render deps_missing/deps_outdated, no warning when up to date, audit runs once per session, probe errors are swallowed | ui |
 | `tests/test_connector_presets.py` | Python | Preset catalogue tests: hidden presets drop out of list_presets but stay resolvable by id (and with include_hidden=True), the hidden flag coerces booleans/strings/numbers and treats unknown values as visible, an invalid flag never breaks loading, instantiate_preset still works for a hidden preset (under an isolated DATA_DIR so the draft never lands in the installation), and the bundled catalogue ships vkusvill and yandex_mail (the mail preset pins the OAuth scheme, one credential field and the no-sending note) while github_mcp stays resolvable with hidden=true; the per-user preset root written by the marketplace installer is listed next to the bundled one, a bundled file wins an id clash, save_preset/delete_preset touch only the user root and preset_origin reports bundled | user | - |
 | `tests/test_connectors.py` | Python | Unit tests for core.connectors: CRUD, encrypted token/secrets storage, public-view leak guard, pending drafts, connection memory | - |
@@ -352,6 +359,7 @@
 | `tests/test_default_skills_seeding.py` | Python | Unit tests for the bundled skills a fresh install receives: the Rag Base Creator is seeded with the marketplace switched on, a catalog installation of the same skill stops the seed instead of producing a suffixed second copy, and the seeded folder is adopted by the registry as an installed entity | - |
 | `tests/test_delegation_fanout.py` | Python | Unit tests for fan-out in the executing phase: whole-batch validation before the pool, parallel child runs with an identical task allowed, per-run event attribution and journal/binding isolation; the routed call tuple includes sleep and the child-control calls | - |
 | `tests/test_delegation_injection_inheritance.py` | Python | Unit tests for the inherited prompt-injection protection mode: the SpawnRequest field, the value frozen in the run record, the resolve order (explicit request, else the resumed run, else protected), the runner hand-off with a legacy fixed signature, and that the one-step viewing bypass is never inherited | - |
+| `tests/test_delegation_markup_routing.py` | Python | Unit tests for the route a run-tree call takes when the model wrote it as markup: a complete spawn_agent or subagent_status call reaches the fan-out instead of the dispatcher that refuses tree tools, the fenced-JSON route is unchanged, and an incomplete markup call is never run with empty arguments but refused with the format guidance | - |
 | `tests/test_dependency_check.py` | Python | Unit tests for core.dependency_check: version parsing/comparison, registry contract, check report with stubbed importlib.metadata, and registry<->requirements.txt consistency | - |
 | `tests/test_devagent_db_archive.py` | Python | Unit tests for the database-format switch: the legacy detector, the layout stamp, the archive contents including rows that live only in the write-ahead log, verification before removal, reuse of an identical archive, refusal of a stale one, the lock held by another connection, and the one-shot notice | - |
 | `tests/test_devagent_db_archive_notice.py` | Python | Unit tests for the archive notice rendered on start-up: it names the archive path and the preserved counts, it is shown once per session, an installation without a notice stays silent, a damaged notice file does not break the page, and the message is translated in every shipped language | ui |
@@ -362,22 +370,35 @@
 | `tests/test_dispatcher_tool_gating.py` | Python | _(описание не задано)_ | storage |
 | `tests/test_document_images.py` | Python | Unit tests for core/document_images: per-format extraction and anchors, deduplication, size and zip-limits, signature checks, page rendering and blank-page skipping, scan detection, file naming and batching, the recognition prompt | - |
 | `tests/test_document_text.py` | Python | Unit tests for core.document_text: per-format extraction, line window, warnings for unknown formats and missing libraries | - |
+| `tests/test_dotjson_markup.py` | Python | _(описание не задано)_ | - |
+| `tests/test_dsml_markup_precision.py` | Python | Unit tests for the boundaries of the markup scan: a tool call quoted inside an argument value neither splits that call nor invents a phantom neighbour, an object sitting in the invoke body becomes the arguments, the <json> dialect and an object keyed by the tool name are recognised, an invoke without a name does not swallow its neighbours, a closing tag without a slash and a parameter tag whose colon took the place of > are repaired, and two calls keep their arguments apart | - |
+| `tests/test_dsml_param_tags.py` | Python | Unit tests for argument extraction from tool-call markup: the closing and opening halves of a parameter tag accept the tool-prefixed spelling in any combination, a string="false" argument carrying a JSON object or array arrives as a dict or list instead of raw text, ordinary text stays text, and numbers and booleans keep their native types | - |
 | `tests/test_economy_history_budget.py` | Python | Economy budget tests: unified (B4) input budget, tail reset on token overflow, low-watermark fallback, economy_anchor hysteresis (frozen front) | - |
 | `tests/test_employee_management_ui.py` | Python | UI regression tests: employee management pages render and expose no export/import employee UI | ui |
+| `tests/test_empty_answer_visibility.py` | Python | Unit: an exhausted empty model answer reports an error event instead of ending silently, and the feed keeps an assistant message that carries events | ui |
 | `tests/test_extra_headers.py` | Python | Unit: provider-declared HTTP headers (extra_headers_for fills the session placeholder, drops a template that needs an id when none is given, ignores a catalog without the field) | - |
 | `tests/test_feed_autoscroll.py` | Python | Unit + integration tests for core.feed_autoscroll and its wiring into _render_chat_tab: JS markers, force flag, st.html emission with a changing render id, scroll-container selectors, idle/active/send behaviour | ui |
 | `tests/test_folder_dialog.py` | Python | Unit tests for core.folder_dialog: availability probe, tkinter/osascript backends, timeout and cancel handling, non-ASCII paths, disable switch | - |
+| `tests/test_gateway_5xx_retry.py` | Python | Unit: a transient gateway 502/503/504 page is retried like a network failure on the bearer transport and the chat tool loop, an exhausted budget raises a clean NetworkError, and a definitive 500 is never retried | - |
 | `tests/test_gateway_dto.py` | Python | Unit tests of the gateway dataclasses and their constructors from the orchestration records | - |
 | `tests/test_gateway_imports.py` | Python | Tests that the gateway facade imports without streamlit, fastapi or pydantic, and that the dependency direction server -> gateway -> orchestration -> dev_agent holds | - |
 | `tests/test_gateway_runner.py` | Python | Unit tests of the transport-neutral dialog runner: a step, the outcome, the callbacks and the failure path | - |
+| `tests/test_gigachat_cache_session_step.py` | Python | Tests of the prompt-cache session: the loop step passes the thread id as session_id to every model call, so a provider whose cache is bound to a dialogue keeps one slot per chat | - |
+| `tests/test_gigachat_cache_zone.py` | Python | Unit: the GigaChat flagship output limit stays inside the gateway prefix-cache zone - both catalog copies pin it to 24000 and _clamp_max_tokens tames an oversized config value | - |
+| `tests/test_gigachat_native_tools.py` | Python | _(описание не задано)_ | - |
+| `tests/test_gigachat_session_header.py` | Python | Unit: GigaChat AI Studio declares the session header, extra_headers_for fills the dialog id, and a template that needs an id is dropped without one | - |
+| `tests/test_gigachat_usage_accounting.py` | Python | Unit: token accounting of GigaChat AI Studio - the cache-exclusive prompt counter is restored to the full size, the share stays a true percentage, and a catalog without the flag is unchanged | - |
 | `tests/test_github_connector_rest.py` | Python | Unit tests for the GitHub REST connector (mock sessions) | - |
 | `tests/test_github_connector_retry.py` | Python | Unit tests for the GitHub connector GET retry policy (network errors retried; writes not retried) | - |
 | `tests/test_github_tools_rest.py` | Python | _(описание не задано)_ | - |
+| `tests/test_hidden_services.py` | Python | Unit: the hidden-service flag - both AI Studio catalog copies declare hidden, the visible_services helper drops such entries from the new-selection pickers (assistant form, model settings, the web-search pair, the auto-resolver) while get_services keeps serving the full registry | ui |
+| `tests/test_history_without_cot.py` | Python | Tests of chain-of-thought hygiene: reasoning written under analysis and reflection tags never reaches the stored history or the assistant_text event | - |
 | `tests/test_i18n_serialization.py` | Python | _(описание не задано)_ | - |
 | `tests/test_i18n_sync.py` | Python | _(описание не задано)_ | - |
 | `tests/test_list_files.py` | Python | _(описание не задано)_ | - |
 | `tests/test_llm_utils_json_schema.py` | Python | _(описание не задано)_ | - |
 | `tests/test_loop_golden_payloads.py` | Python | Golden tests of the agent loop's observable behaviour on eight scenarios: the payload sent to the model, the dispatcher calls in order and the whole sequence of on_event publications | - |
+| `tests/test_loop_idle_guard.py` | Python | _(описание не задано)_ | - |
 | `tests/test_marketplace_agent_installer.py` | Python | Unit tests for installing an agent entity: the config merge happens before the import, the importer writes the folder and the row, an unknown or switching kind is refused and a failed step leaves no half-installed orchestrator | - |
 | `tests/test_marketplace_agent_seed.py` | Python | Installer tests of the platform model basis and the catalog name translations: a package without models, an author own name, a translation that overrides the package name | - |
 | `tests/test_marketplace_assistant_installer.py` | Python | Unit tests for installing a helper agent: the assistant profile folder and the assistants row, text-only attachments, the kind recorded in the registry and the update path that keeps user attachments and an edited prompt | - |
@@ -407,6 +428,7 @@
 | `tests/test_marketplace_uninstall.py` | Python | Unit tests for uninstalling: files removed, the registry row gone, the removal marker written and the built-in import not resurrecting the skill | - |
 | `tests/test_marketplace_updates.py` | Python | Unit tests for updates: version comparison, per-entity refusals (platform, code, licence), the conflict policy during an update and the applied report | - |
 | `tests/test_marketplace_updates_types.py` | Python | Unit tests for updates across entity types: the type-aware registry lookup, the installer-backed update path for agents and bases instead of the skill-only resolver, and the hashing area of a base | - |
+| `tests/test_markup_notice_neutral.py` | Python | Unit: the tool-call reminder names the format without naming the dialect, the validator hint does the same, and a JSON-only step receives no reminder | - |
 | `tests/test_mcp_catalog.py` | Python | MCP catalog tests: the catalog branch with an enabled connection, disabled_tools gating on mcp__ tools, a startup/list failure keeps the catalog healthy, secrets do not leak | storage |
 | `tests/test_mcp_client.py` | Python | MCP client tests with a stdlib mini JSON-RPC server fixture: handshake and bad-version start, tools/list with caching, call success/isError/rpc-error, non-text result rejection, broken command, dead process, timeout with termination and lockout, process registry, stderr, schema translation, http auth-header resolution (empty placeholders skip the header, the OAuth scheme survives resolution while Bearer never appears), HTTP code hints and a 403 message that exposes no secrets | - |
 | `tests/test_memory_dir_config.py` | Python | Unit tests for the memory_dir setting and the deletion cascade: config storage, an empty value removes the key, the resolver sources, the central default, the explicit scopes and the memory archived on employee delete | - |
@@ -456,6 +478,8 @@
 | `tests/test_orchestrator_other_settings.py` | Python | _(описание не задано)_ | storage, ui |
 | `tests/test_orchestrator_page_facade.py` | Python | _(описание не задано)_ | - |
 | `tests/test_orchestrator_prompt_settings.py` | Python | UI tests: prompt settings tab - save, reset button and edited-prompt notice for the built-in orchestrator | ui |
+| `tests/test_orchestrator_ready_models.py` | Python | _(описание не задано)_ | storage |
+| `tests/test_orchestrator_ready_models_ui.py` | Python | _(описание не задано)_ | storage, ui |
 | `tests/test_orchestrator_security_tab.py` | Python | Unit tests for the Security settings section: the five access modes as a single choice, the facts of the chosen profile shown below the selector, and the save that writes the whole decision | ui |
 | `tests/test_orchestrator_settings_tabs.py` | Python | Tests for the settings tab pinning: eleven sections map to their own tab, a stale label from another language is dropped, and a click inside a pinned section keeps the user there | ui |
 | `tests/test_orchestrator_strong_model.py` | Python | Unit tests of the strong-model resolver: the configured pair, the crew fallback, the platform default and the never-empty answer | - |
@@ -472,8 +496,12 @@
 | `tests/test_platform_scenarios.py` | Python | _(описание не задано)_ | storage |
 | `tests/test_preset_orchestrators.py` | Python | _(описание не задано)_ | storage |
 | `tests/test_project_map_ast.py` | Python | Unit: project map - AST symbol extraction (methods/async/nested, line ranges), regex fallback, per-file symbol cap, include-paths scope, content fingerprint, enriched header | storage |
+| `tests/test_project_relative_root_echo.py` | Python | Tests of the path resolver: a relative path that repeated the project root is corrected instead of nesting one level deeper, and the correction reaches the tool answer as a note | - |
 | `tests/test_prompt_guard_strict.py` | Python | Prompt guard strict-mode tests | - |
 | `tests/test_prompt_improver.py` | Python | _(описание не задано)_ | - |
+| `tests/test_prompt_prefix_stability.py` | Python | Prefix-stability tests: the assembled system prompt is byte-identical between steps, the memory block reports no live state, and the volatile date block stays at the tail | - |
+| `tests/test_prompt_single_format.py` | Python | Prompt-format tests: every tool call is a fenced JSON block, the call-format section of both canonical prompts teaches a single format, and no dialect is presented as an equally good style | - |
+| `tests/test_prompt_tail_reminder.py` | Python | _(описание не задано)_ | - |
 | `tests/test_propose_file.py` | Python | propose_file tool tests | - |
 | `tests/test_propose_file_scenarios.py` | Python | propose_file edge-case tests | - |
 | `tests/test_protect_history.py` | Python | History protection tests | - |
@@ -486,6 +514,7 @@
 | `tests/test_rag_tools_robustness.py` | Python | _(описание не задано)_ | - |
 | `tests/test_rag_with_stats.py` | Python | Unit: with_stats opt-out for RAG hot paths; mode-aware base activity (bm25/hybrid active without provider keys) | storage |
 | `tests/test_read_document.py` | Python | Tests for the read_document tool: path resolution, line window, empty state and error answers | storage |
+| `tests/test_reasoning_tag_dialects.py` | Python | Tests of the reasoning tag dialects stripped at the transport: think, thinking, thought, reasoning, analysis and reflection | - |
 | `tests/test_recent_workspaces.py` | Python | Recent workspaces tests | storage |
 | `tests/test_refactor_budget.py` | Python | Unit tests of the structural ratchet: measuring (lines, nested functions, ruff complexity), the comparison rules, the three-status contract and the exit code, plus the check that the committed budget is green | refactor_budget |
 | `tests/test_render_token_line.py` | Python | Token line renderer tests | - |
@@ -514,6 +543,8 @@
 | `tests/test_search_in_files.py` | Python | _(описание не задано)_ | - |
 | `tests/test_service_migration.py` | Python | Retired-service migration: config key carry-over, model remapping, assistant/orchestrator rewrites | storage |
 | `tests/test_service_model_catalogs.py` | Python | Catalog tests for service profiles: one test per provider (vision/image models, GigaChat AI Studio model windows and vision set) plus the default/copy sync of every catalog file | - |
+| `tests/test_set_workspace_path_hint.py` | Python | Tests of set_workspace: the answer names the new base of relative paths, so a caller drops the prefix of the previous workspace | - |
+| `tests/test_settings_ready_models_ui.py` | Python | _(описание не задано)_ | storage, ui |
 | `tests/test_sidebar_employees_nav.py` | Python | _(описание не задано)_ | - |
 | `tests/test_sidebar_nav.py` | Python | Unit tests for the sidebar blocks: the four section headers, the five marketplace subsections under the marketplace switch, the three primary settings entries plus the collapsed More block, and the shared section key between the menu and the showcase tabs | - |
 | `tests/test_sign_release.py` | Python | Release signing CLI: keygen, sign, verify and keyring subcommands over a temporary manifest and key pair, including the refusal of an edited manifest and of an unknown key | - |
@@ -523,6 +554,7 @@
 | `tests/test_skill_build_base.py` | Python | Unit: Rag Base Creator build_base.py - dry-run plan, bm25 build with zero embedding calls, and the --slug contract (override, normalisation, refusal without Latin, replace) | storage |
 | `tests/test_skills_adaptation.py` | Python | _(описание не задано)_ | storage, ui |
 | `tests/test_skills_library.py` | Python | Skills library tests | storage |
+| `tests/test_spawn_reports_root_run_id.py` | Python | Tests of the background launch answer: it carries the tree id, because a fan-out is observed by root_run_id and not by the child id | - |
 | `tests/test_ssh_connector.py` | Python | Unit tests for core/ssh_connector (fake paramiko) | - |
 | `tests/test_ssh_tools.py` | Python | Unit tests for core/ssh_tools (SSH connector tool layer) | - |
 | `tests/test_st_mock.py` | Python | _(описание не задано)_ | _st_mock |
@@ -531,7 +563,7 @@
 | `tests/test_storage_page_ui.py` | Python | UI tests: storage base card - search-mode selectbox (current mode preselected) and Apply persisting the mode | storage |
 | `tests/test_structured_output_consumers.py` | Python | _(описание не задано)_ | - |
 | `tests/test_subagent_transcript_modes.py` | Python | _(описание не задано)_ | - |
-| `tests/test_system_prompt_subagents.py` | Python | Tests for the subagent sections of the DevAgent system prompt: the launch rules, the background mode, the observation tools, the resume contract and the capped resume chain | - |
+| `tests/test_system_prompt_subagents.py` | Python | Tests for the subagent sections of the DevAgent system prompt: the launch rules, the background mode, the observation tools, the resume contract, the capped resume chain and the empty-state folder rule (set_workspace creates the folder, the placeholder refusal is never retried) | - |
 | `tests/test_task_journal_rule.py` | Python | Tests of the journal applicability rule in the prompt: the block appears only for a role holding the whole journal tool set, and the parent and child wording differ | - |
 | `tests/test_task_journal_rules.py` | Python | Unit: the rules a model reads about the task journal - the system prompt section, the tool catalog entries and the platform parent/child blocks state the dialog-folder location, the mandatory verification line and what the archive keeps | - |
 | `tests/test_task_scout_default.py` | Python | Unit tests for the bundled Task Scout: folder completeness, conservative defaults, prompt contract, default import, catalog adoptability, and the delegation boundary of both read-only helpers | storage |
@@ -548,8 +580,11 @@
 | `tests/test_threads_devagent_files.py` | Python | _(описание не задано)_ | storage |
 | `tests/test_threads_devagent_search.py` | Python | Unit tests for the thread-search storage/service layer: filtered listing, counts, message windows, access control | storage |
 | `tests/test_token_line_cache.py` | Python | Token-line cache tests: language in the cache key, re-render on language switch, localized labels | ui |
+| `tests/test_tool_array_payload_display.py` | Python | Display cleanup tests: a fenced array of tool calls leaves no empty-bracket residue in the chat, while real code in a fence and brackets inside a phrase survive | ui |
+| `tests/test_tool_catalog_contracts.py` | Python | _(описание не задано)_ | - |
 | `tests/test_tool_classes.py` | Python | Unit tests for the tool classification used by read_subagent_thread: named arguments, a bare tool name and duplicate calls | - |
 | `tests/test_tool_executor_env.py` | Python | _(описание не задано)_ | - |
+| `tests/test_tool_markup_resilience.py` | Python | _(описание не задано)_ | - |
 | `tests/test_tool_result_size_cap.py` | Python | Tool-result spill policy tests: head+tail preview, hard-cap fallback, UniversalDevAgent path | - |
 | `tests/test_tool_result_storage_summary.py` | Python | Storage-summary tests: verbatim small documents (wire==stored), batch splitter, both persist paths | storage |
 | `tests/test_tools_utils.py` | Python | _(описание не задано)_ | - |
@@ -588,6 +623,7 @@
 | `tests/test_workspace_binding.py` | Python | Workspace-binding registry tests (empty state, per-thread isolation) | storage |
 | `tests/test_workspace_empty_state.py` | Python | Empty-state tests: neutral root, WORKSPACE_SELECTED flag, snapshot/restore round-trip | - |
 | `tests/test_workspace_guard.py` | Python | Workspace-guard tests: file tools blocked with workspace_not_selected; neutral cwd for code= runs | storage |
+| `tests/test_workspace_neutral_rejection.py` | Python | Empty-state selection tests: current_workspace labels the placeholder (neutral_root, apps_dir, hint), set_workspace and set_target_file refuse it with neutral_not_a_workspace and a usable suggestion, a real path is still created by the selection | storage |
 | `tests/test_yandex_responses.py` | Python | Yandex Responses API tests | - |
 | `tests/smoke/test_app_smoke.py` | Python | App smoke tests | ui |
 | `tests/golden/api_contract.json` | JSON | The recorded public JSON of the API contract, normalised for volatile fields; regenerated deliberately with UPDATE_GOLDEN=1 | - |
@@ -612,6 +648,7 @@
 | `tests/scenarios/test_current_date_scenario.py` | Python | Scenario tests (given->when->then) for the employee clock: a fresh employee knows the day without reading a file, the prompt sentence equals the tool answer, a stale summary does not set the date, an employee may switch the block off and keep the tool, and midnight changes only the tail of the prompt | - |
 | `tests/scenarios/test_delegation_catalog_scenario.py` | Python | Scenario tests for what the model sees: spawn_agent always offered, invoke_assistant only with a live assistant, disabled tools removed, limits clamped, catalog and runtime rights read the same allowlist | storage |
 | `tests/scenarios/test_delegation_injection_inheritance_scenario.py` | Python | Scenario tests for the safety mode a user actually creates: Safety off gives an unprotected child, the default dialog keeps it protected, a resume keeps the mode of the run it continues, an explicit mode wins, and the loop hands the dialog mode down to the tool without a gap | - |
+| `tests/scenarios/test_delegation_markup_scenario.py` | Python | Scenario tests (given->when->then) for a child started from a call written in markup: the mixed tag dialect with a structured request launches the child with the goal and brief the model wrote and no format refusal comes back, while the same dialect without arguments launches nothing and tells the model which parameters are missing | - |
 | `tests/scenarios/test_delegation_run_scenario.py` | Python | Scenario tests for one delegated run: two children reporting into the dialog feed, distinct threads and journals, Stop cascading to children, the run budget with a readable refusal, tree release at dialog end | - |
 | `tests/scenarios/test_devagent_db_archive_scenario.py` | Python | Scenario tests for the upgrade of an existing installation (given->when->then): an old database is archived intact and replaced by an empty one, the user is told where the old dialogues are, later starts stay silent, a restored different backup keeps the first archive, and a byte-identical restore reuses it | - |
 | `tests/scenarios/test_devagent_defaults_scenario.py` | Python | _(описание не задано)_ | storage, ui |
@@ -619,17 +656,22 @@
 | `tests/scenarios/test_documents_and_delegation_scenario.py` | Python | Scenario tests for documents and delegation: a document goes to an assistant as one invoke_assistant call without run_code, a missing file is skipped, the prompt lists agent and assistant ids, a subagent task carries absolute paths | storage |
 | `tests/scenarios/test_dsml_fallback_scenarios.py` | Python | _(описание не задано)_ | ui |
 | `tests/scenarios/test_employees_sidebar_scenarios.py` | Python | _(описание не задано)_ | storage |
+| `tests/scenarios/test_empty_answer_scenarios.py` | Python | Scenarios: the empty-answer path - a silent step becomes a visible error, a recovered retry continues the dialog, a tool-only message keeps its place in the feed, and an array payload leaves no bracket residue | ui |
 | `tests/scenarios/test_empty_state_artifacts_scenario.py` | Python | Scenario tests: task journal and uploads never create files in a foreign project (empty state); files arrive via st.chat_input | storage, ui |
+| `tests/scenarios/test_empty_state_workspace_choice_scenario.py` | Python | Scenario (given->when->then) of choosing a folder in a new dialog: selecting the reported placeholder is refused with a usable next step, repeating it never turns into success, and the project folder is created by the selection itself | storage |
 | `tests/scenarios/test_execution_preferences_scenario.py` | Python | User-level scenarios of the two toolbar switches: both off lets a snippet run, either switch alone keeps its own guarantee, an ordinary build command runs out of the box, and a delegated child inherits both choices of its employee | - |
 | `tests/scenarios/test_feed_autoscroll_scenario.py` | Python | Scenario tests for chat feed auto-scroll (given->when->then): forced scroll on send, follow on each agent step, pause on scroll-up / resume at bottom, idle chat untouched | ui |
 | `tests/scenarios/test_first_run_flow.py` | Python | _(описание не задано)_ | - |
 | `tests/scenarios/test_folder_picker_scenario.py` | Python | Scenario tests for the chat folder picker (Выбор папки): applied on first send, mid-dialog switch, agent detour does not change the reported folder, native browse button records and stages the folder | storage, ui |
 | `tests/scenarios/test_full_access_scenario.py` | Python | Scenarios of the agent access setting on the real child process: an isolated run never sees a provider key, a full-access run reaches it, the printed value is redacted from the tool result, and turning the grant off closes the environment again on the next run | - |
+| `tests/scenarios/test_gateway_504_agent_loop_scenario.py` | Python | Scenario (given->when->then): after a tool result the next model call that hits a gateway 504 twice is retried transparently and the run reaches its normal stop | - |
 | `tests/scenarios/test_generated_image_feed_scenario.py` | Python | Scenario tests for the generated image shown immediately in the chat feed (outside the collapsed tool-result block) | ui |
 | `tests/scenarios/test_gigachat_ai_studio_scenario.py` | Python | Scenario: GigaChat AI Studio - the catalog and its copy stay in sync, measured model windows, the vision set, bearer sending with and without a key, the native tool-call loop and the connection test | - |
+| `tests/scenarios/test_gigachat_cache_session_scenario.py` | Python | Scenario (given->when->then): GigaChat AI Studio keeps its prefix cache warm - the session header is sent on every step of one dialog, the token line reports the full prompt with the cached share, and a step without a dialog sends no header | - |
 | `tests/scenarios/test_gigachat_single_system_scenario.py` | Python | Scenario: GigaChat on Cloud and AI Studio get one leading system message that keeps the agent prompt and the platform snapshots, the user turn untouched; every other model and provider keeps the full system chain | - |
 | `tests/scenarios/test_github_read_retry_scenario.py` | Python | Scenario tests: GitHub read retries via the public API (get_user_info/create_repo), no token leaks | - |
 | `tests/scenarios/test_github_rest_scenario.py` | Python | _(описание не задано)_ | - |
+| `tests/scenarios/test_hidden_provider_scenarios.py` | Python | Scenario (given->when->then): an assigned hidden provider still resolves, its key form still renders, and the catalog copy carries the same hidden flag with a complete transport | ui |
 | `tests/scenarios/test_incomplete_responses_recovery_scenario.py` | Python | Scenarios: incomplete-responses recovery - truncation then success, partial text kept, persistent truncation terminates | - |
 | `tests/scenarios/test_inline_chat_upload_scenario.py` | Python | Scenario tests for the inline file upload built into st.chat_input (given->when->then): text+file together, files-only submission, plain text creates no files, oversized attachment rejected | ui |
 | `tests/scenarios/test_journal_retention_scenario.py` | Python | Scenario tests (given->when->then) for journal retention on a long-lived install: abandoned scaffolds across the project and empty-state dialog folders are swept while a dialog with history, an unfinished task and the live dialog survive; a second agent step of the same process skips the rescan; the running dialog's empty journal is never removed | - |
@@ -642,6 +684,7 @@
 | `tests/scenarios/test_marketplace_signing_scenario.py` | Python | Signed marketplace scenario: a release published with the release key is read by the catalog transport and installed, while an edited manifest, a catalog without an index signature, a foreign keyring and a rotated key each end in the documented outcome | - |
 | `tests/scenarios/test_marketplace_skill_scenario.py` | Python | Scenario tests for installing a skill from the showcase: the card renders, install writes the files and the registry row, a refusal is shown instead of a broken install | - |
 | `tests/scenarios/test_marketplace_updates_scenario.py` | Python | Scenario tests for the Updates page: a check lists the available version, an edited installation is marked and updated with keep_mine, a platform refusal is reported instead of offering the button, the journal offers the undo of a finished install | - |
+| `tests/scenarios/test_markup_recovery_scenarios.py` | Python | _(описание не задано)_ | - |
 | `tests/scenarios/test_mcp_e2e_scenario.py` | Python | Scenario: MCP e2e demo - a connector (python + stdlib server) is created and enabled, mcp_list_tools lists its tools, the dynamic mcp__conn__echo tool dispatches and returns echo:hello, a failing tool surfaces is_error | storage |
 | `tests/scenarios/test_mcp_preset_e2e_scenario.py` | Python | Scenario: MCP preset e2e - a local fake Vkusvill HTTP MCP server on 127.0.0.1; the user path preset -> pending draft -> token via env_pairs -> private HTTP tool call; asserts the Authorization header reaches the server, session-id replay, tokenless public tools and a clean auth error without credentials | storage |
 | `tests/scenarios/test_mcp_tab_ui_scenario.py` | Python | Scenario tests for the Connectors page user path (given->when->then): three tabs render, an MCP preset tile opens the create form without touching the DB, submitting it stores an ACTIVE connection whose token is decrypted on read and lands on the Connections tab, a GitHub service tile opens the form, Cancel writes nothing and a repeated open + create stores an active connection while the token never renders | ui |
@@ -661,6 +704,7 @@
 | `tests/scenarios/test_rag_perf_scenarios.py` | Python | _(описание не задано)_ | ui |
 | `tests/scenarios/test_rag_search_modes_scenario.py` | Python | Scenarios: offline bm25 base end-to-end, vector->hybrid switch with RRF and bm25 degradation, error paths | - |
 | `tests/scenarios/test_rag_search_quality_scenario.py` | Python | Scenarios: search quality - morphology across word forms, repeated-header IDF, stop-words/coordination, transparent upgrade of a previous-release index, and multi-product ranking where the product name lives only in the header (BM25F) | - |
+| `tests/scenarios/test_reasoning_effort_scenario.py` | Python | Scenario tests (given->when->then) of the reasoning depth a chat request carries: a chosen level reaches the body on the bearer path, a model without the control sends no field, an empty choice sends nothing and a level the gateway rejects is dropped instead of failing the call | - |
 | `tests/scenarios/test_recent_workspace_scopes_scenario.py` | Python | Scenario tests: per-orchestrator recent-folder menu (isolation, platform paths hidden, scoped writes) | storage |
 | `tests/scenarios/test_resume_identity_scenarios.py` | Python | Scenario: resume identity - stored thread messages round-trip byte-for-byte after reload | storage |
 | `tests/scenarios/test_sandbox_scenario.py` | Python | Scenarios: a dangerous call parks, the decision arrives, and the run continues or is refused | storage, ui |
@@ -762,7 +806,7 @@
 | `defaults/assistants/korrektor/manifest.json` | JSON | _(описание не задано)_ | - |
 | `defaults/assistants/korrektor/prompt.md` | Markdown | _(описание не задано)_ | - |
 | `defaults/orchestrators/ya_agent/orchestrator.json` | JSON | _(описание не задано)_ | - |
-| `defaults/orchestrators/ya_agent/system_prompt.md` | Markdown | _(описание не задано)_ | - |
+| `defaults/orchestrators/ya_agent/system_prompt.md` | Markdown | YaAgent system prompt (v2.13): the role, the workflow and verification rules, the tool-usage rules and the one call format - a fenced JSON block, with no legacy wrapper described either as a fallback or as a forbidden form | - |
 | `defaults/orchestrators/ya_agent/instructions/agent_atelier_agents.md` | Markdown | _(описание не задано)_ | - |
 | `defaults/orchestrators/ya_agent/instructions/agent_security_guardrails.md` | Markdown | _(описание не задано)_ | - |
 | `defaults/orchestrators/ya_agent/instructions/agent_tools_mcp.md` | Markdown | _(описание не задано)_ | - |
@@ -795,9 +839,10 @@
 | `defaults/skills/README.md` | Markdown | _(описание не задано)_ | - |
 | `defaults/skills/rag_base_creator/SKILL.md` | Markdown | Rag Base Creator skill: create and index RAG bases; Search modes section (bm25 default without keys - fielded BM25F over body+header, vector, hybrid), --search-mode | - |
 | `defaults/skills/rag_base_creator/scripts/build_base.py` | Python | Rag Base Creator helper: builds a base offline (default bm25, no embedding calls) or with embeddings for vector/hybrid | - |
-| `defaults/services/cloud.json` | JSON | Cloud.ru Foundation Models service definition (defaults copy; bearer auth, text/vision/RAG catalogs incl. the GigaChat line, which is declared as keeping only the last system message) | - |
-| `defaults/services/deepseek.json` | JSON | DeepSeek service profile (defaults): responses endpoint, the Anthropic web-search endpoint, the vision chat/completions endpoint, the URL-fetch endpoint fetch_base_url (https://api.deepseek.com/v1/tools/fetch) with the fetch_models catalog (deepseek-flash, deepseek-v4-pro), models and reasoning-effort options | - |
-| `defaults/services/gigachat_ai_studio.json` | JSON | GigaChat AI Studio service definition, defaults copy (bearer auth at api.aistudio.giga.chat; seven chat models with the context windows the provider publishes, four vision models, no image generation or vectorization; keeps only the last system message) | - |
+| `defaults/apps/AGENT.md` | Markdown | Note copied into <install>/apps/ on the first start: the folder holds the projects of this installation, one subfolder per project; explains current_install()['apps_dir'], the lowercase slug naming and set_workspace as the call that creates the folder, plus the rules (no nested apps/, no caches at the root, nothing placed here is published) | - |
+| `defaults/services/cloud.json` | JSON | Cloud.ru Foundation Models service definition (defaults copy; bearer auth, text/vision/RAG catalogs incl. the GigaChat line, which is declared as keeping only the last system message; declares cache_exclusive_input, because prompt_tokens counts the paid part only) | - |
+| `defaults/services/deepseek.json` | JSON | DeepSeek service profile (defaults): responses endpoint, the Anthropic web-search endpoint, the vision chat/completions endpoint, the URL-fetch endpoint fetch_base_url (https://api.deepseek.com/v1/tools/fetch) with the fetch_models catalog (deepseek-flash, deepseek-v4-pro), models and reasoning-effort options; native_tools_models declares the deepseek- prefix, so the model calls tools through finish_reason: tool_calls instead of the text protocol | - |
+| `defaults/services/gigachat_ai_studio.json` | JSON | GigaChat AI Studio service definition, defaults copy (bearer auth at api.aistudio.giga.chat; seven chat models with the context windows the provider publishes, four vision models, no image generation or vectorization; keeps only the last system message; binds the prompt cache to the dialog with the extra_headers template X-Session-ID={session_id} and declares cache_exclusive_input, because prompt_tokens counts the paid part only) | - |
 | `defaults/services/yandex.json` | JSON | _(описание не задано)_ | - |
 | `langs/en.json` | JSON | English UI strings | - |
 | `langs/en_guide.md` | Markdown | English user guide | - |
@@ -819,7 +864,7 @@
 | `dev_agent/__init__.py` | Python | Package marker | agent_loop, backup_manager, safe_writer, tool_executor, universal_agent, workspace_tools |
 | `dev_agent/agent_loop.py` | Python | Provider-independent agent loop (single-model routing, economy mode, strength-classified tools); carries the run identity (run_id/parent_run_id/depth) in state and fans out independent spawn_agent calls in the executing phase; a parked child stops at the step boundary and resumes from the delivered [PARENT ANSWER] message, the question notice reaches the parent as a hidden system line, and the child-mode confirmation refusal keeps a subagent autonomous | storage |
 | `dev_agent/assistant_detector.py` | Python | Assistant detection/creation helpers (renamed from skill_detector) | storage |
-| `dev_agent/assistant_model_resolver.py` | Python | Auto model resolution for assistant creation | llm_utils |
+| `dev_agent/assistant_model_resolver.py` | Python | Auto model resolution for assistant creation; skips providers declared hidden | llm_utils |
 | `dev_agent/backup_manager.py` | Python | Per-file backup/restore manager | - |
 | `dev_agent/config.py` | Python | DevAgent runtime config and protected path policy; empty-state neutral root (NEUTRAL_ROOT / WORKSPACE_SELECTED / ensure_neutral_root, apply_paths selected flag); MEMORY_ROOT and the memory: prefix make the role's working folder a second root of the file tools (to_project_relative / resolve_in_project), so memory stays reachable before a project is picked and a path outside both roots is still refused | - |
 | `dev_agent/document_tools.py` | Python | Pure helpers behind the extract_document_images tool: source selection, option parsing, the render decision, folding page renders into embedded pictures, dropping tiny images, answer assembly and the output folder | - |
@@ -829,7 +874,7 @@
 | `dev_agent/sandbox_approval.py` | Python | Per-run approval scope the executor reads: a transport ticket is consulted only inside the run that issued it | - |
 | `dev_agent/sandbox_env.py` | Python | Child environment shared by every provider: the isolated default builds it from an allowlist (no SAGAAI_DATA_DIR, no provider keys), while the full-access grant copies the platform environment with the project first on PYTHONPATH and keeps the real HOME; a temporary HOME carries a marker, so cleanup removes only a directory this module created | - |
 | `dev_agent/sandbox_proc.py` | Python | Process-tree control of a sandboxed run: killpg on timeout and cancellation, output capture with caps | - |
-| `dev_agent/system_prompt.md` | Markdown | DevAgent system prompt (assistant tool names, skills vs assistants section, skills-invocation tools; v3.28 working-memory section - two stores, the path taken from the platform block, memory: addressing, the second root and the no-project case; v3.26 subagent stop and transcript rules; v3.25 inherited protection mode; v3.23 self-sufficiency rule for comments/docs/tests; v3.21 Stage 0 recent-folders menu; v3.20 AGENT.md docs-first; v3.18 generated-PROJECT_MAP rule) | - |
+| `dev_agent/system_prompt.md` | Markdown | DevAgent system prompt (assistant tool names, skills vs assistants section, skills-invocation tools; v3.37 linters of the project run right after a code edit and before any test run, so a lint fix never invalidates a green pass; v3.35 fenced-JSON as the only call format and a memory block with no live state; v3.28 working-memory section - two stores, the path taken from the platform block, memory: addressing, the second root and the no-project case; v3.26 subagent stop and transcript rules; v3.25 inherited protection mode; v3.23 self-sufficiency rule for comments/docs/tests; v3.21 Stage 0 recent-folders menu; v3.20 AGENT.md docs-first; v3.18 generated-PROJECT_MAP rule) | - |
 | `dev_agent/task_state.py` | Python | Per-thread task journal (TASK_STATE__<thread_id>.md) with section budgets and the compact digest; the thread id is an explicit parameter (current_thread_id, ensure_task_state_file, archive_and_start_task) with config.ACTIVE_THREAD_ID as a fallback, thread_scope pins a child thread in the current Python thread so parallel children never overwrite each other's journal, and journal retention (prune_task_state_journals) drops an empty journal older than PRUNE_MIN_AGE_DAYS and a finished delegated run whose parent journal is gone, sweeping both the project folder and the empty-state dialog folders once per process | backup_manager |
 | `dev_agent/thread_scope.py` | Python | Pure targeting rules of the dialog search: scope normalisation and the set of thread ids and orchestrator slugs to search | - |
 | `dev_agent/tool_catalog_data.py` | Python | The workspace tool catalog and the argument-name allow-lists, kept apart from the facade as data without logic | - |
@@ -839,19 +884,24 @@
 | `dev_agent/transcript.py` | Python | Append-only file store of delegated conversations, kept out of devagent.db: one JSONL segment per child under <history>/<parent>/subagents/<child>/ with rotation and a gzip-compressed cold segment, a single-line append under a per-path lock so a crash truncates at most the last line, event-prefix stripping, checkpoint records for resume, and retention (compress cold segments, drop whole segments of quiet threads, report - never silently delete - a folder whose index row is gone) | storage |
 | `dev_agent/universal_agent.py` | Python | Tool dispatcher for orchestrators: the workspace tool methods, the orchestrator, connection and memory administration surface and the deliberate re-export of the names the handlers and the test suite look up; the catalog data, the call validation, the document-image helpers, the dialog-search targeting rules and the connection-tool registry live in separate modules of the package, so the facade keeps only dispatch and state; get/set/list_personal_memory read and write the personal memory layer, and the file tools reach the working folder through the memory: prefix even with no project selected | orchestrator_tools, tool_catalog_data, tool_executor, tool_validation, tools |
 | `dev_agent/workspace_binding.py` | Python | Per-thread workspace binding registry under an RLock; thread_context applies and restores a thread's state, bind_child_thread gives a child run the parent's workspace with its own derived thread ({parent}__s{run_id[:8]}, no target_file), writes the child's thread index row (kind=subagent, parent_thread_id, a history-relative transcript_path, the workspace) idempotently and without letting a store failure break the run, and unbind_thread releases it when the run ends | storage |
-| `dev_agent/workspace_tools.py` | Python | Workspace layer: folders, project map (AST symbols, content fingerprint, GitHub-published scope filter), docs, snapshots; workspace_selected reporting and per-orchestrator recent workspaces (top 10) | backup_manager |
+| `dev_agent/workspace_selection.py` | Python | Empty-state selection contract: the neutral placeholder and its helpers (neutral_root, apps_dir, is_neutral_path), the neutral_not_a_workspace refusal with a usable destination, and describe_empty_state labelling the placeholder in a current_workspace answer | - |
+| `dev_agent/workspace_tools.py` | Python | Workspace layer: folders, project map (AST symbols, content fingerprint, GitHub-published scope filter), docs, snapshots; workspace_selected reporting and per-orchestrator recent workspaces (top 10), with set_workspace refusing the empty-state placeholder (neutral_not_a_workspace) and current_workspace labelling it as a placeholder | backup_manager |
 | `dev_agent/tools/__init__.py` | Python | Package of the DevAgent tool handlers, grouped by subject: files, editing, patch, exec, workspace, assistants, library, catalog, args, text_utils, rag, history, web_search, url_fetch, images, clock and task_state | - |
-| `dev_agent/tools/args.py` | Python | Argument coercion for tool calls: numeric and boolean parameters arriving as strings are converted to the declared type, with per-tool rules for offset, limit, max_depth, top_k and the other numeric arguments | - |
+| `dev_agent/tools/arg_shapes.py` | Python | Argument shape normalisation shared by the dispatcher and the tool mixins: the argument envelope is unwrapped and a structured parameter sent as JSON text is decoded before signature validation | - |
+| `dev_agent/tools/args.py` | Python | Argument coercion for tool calls: numeric and boolean parameters arriving as strings are converted to the declared type, with per-tool rules for offset, limit, max_depth, top_k and the other numeric arguments | arg_shapes |
 | `dev_agent/tools/assistant_drafts.py` | Python | Drafting helpers of the assistant tools: the name slots of a generated profile, the validation before a profile is stored and the payload shared by creation and update | - |
 | `dev_agent/tools/assistants.py` | Python | Assistant tools: list_assistants, get_assistant_by_id, update_assistant_by_id, detect_and_select_assistant and create_assistant_for_task; the creation flow is split into _request_assistant_draft (the Assistant Creator call), _parse_assistant_draft with its three fallback levels, and _finish_assistant_creation (classification, profile resolution, save, evaluation) | assistant_detector, assistant_drafts, deps |
+| `dev_agent/tools/call_validation.py` | Python | Refusals decided before a tool method runs: reject_unknown_args answers a call naming an argument the method does not declare, with the offending names and the real usage | args |
 | `dev_agent/tools/catalog.py` | Python | The tool catalog: tool names, schemas and descriptions in the order the prompt presents them, plus the workspace-required set the dispatcher guards on | - |
 | `dev_agent/tools/clock.py` | Python | current_datetime: time of day, weekday in English and Russian, ISO and DD.MM.YYYY forms, timezone offset and epoch; the date line comes from the same helper the prompt block uses, so the two sources cannot drift apart | deps |
 | `dev_agent/tools/deps.py` | Python | Dependency injection for the tool mixins: the ToolDeps dataclass, build_deps that reads the facade module on every call (so a patched or test-replaced function is picked up instead of a stale binding) and ToolMixin.deps(), the accessor every handler uses | - |
+| `dev_agent/tools/dir_hints.py` | Python | Directory hints for path arguments: missing_dir_error names the nearest existing parent and, for a folder outside the project, explains the apps_dir way to open a project | - |
 | `dev_agent/tools/editing.py` | Python | Writing tools: propose_file (syntax check before a write, truncation guard, backup) and the apply_edit/discard_edit hooks the runner calls when the user clicks Apply or Discard in manual mode | deps, text_utils |
 | `dev_agent/tools/exec.py` | Python | Code execution tools: run_code and run_test, each in an isolated subprocess with a neutral cwd in the empty state, the danger gate, the timeout and output truncation | deps, exec_support, sandbox_approval, sandbox_env, workspace_binding |
 | `dev_agent/tools/exec_support.py` | Python | Execution helpers of the run_code/run_test tools: command builders, result payload, secret redaction (bare values, environment assignment lines and the ENV_NAME: value form) | sandbox_proc |
 | `dev_agent/tools/file_tree.py` | Python | The directory walk behind list_files, kept free of the facade: walk_tree returns the flat file entries and the per-directory entries down to a depth, _list_dir_entry lists one directory and decides whether to descend, visible_children and make_file_entry build the entries, safe_rel converts a path to the relative form; the relative-path and protection rules arrive as callables so the module never reads the tool dependencies | - |
-| `dev_agent/tools/files.py` | Python | Read and listing tools: read_file with its line window and the size and empty-state guards, list_files (argument validation plus the tree-walk call), verify_file and the per-file backup trio (create_backup, restore_backup, show_history); paths resolve against the project root and the working-memory root (memory:<subpath>), and a path outside both roots is refused | deps, file_tree |
+| `dev_agent/tools/files.py` | Python | Read and listing tools: read_file with its line window and the size and empty-state guards, list_files (argument validation plus the tree-walk call) and the per-file backup trio (create_backup, restore_backup, show_history); paths resolve against the project root and the working-memory root (memory:<subpath>), and a path outside both roots is refused | deps, dir_hints, file_tree, files_verify |
+| `dev_agent/tools/files_verify.py` | Python | verify_file: reads a file back and reports which expected substrings are missing and which forbidden ones are present; a mismatch is a successful call with verdict=mismatch, not a tool failure | - |
 | `dev_agent/tools/history.py` | Python | Conversation history tools: get_history_index, get_history_messages and the dialog thread tools (search_in_threads, list_threads, read_thread) | deps |
 | `dev_agent/tools/images.py` | Python | Multimodal tools: analyze_image (project images or dialog uploads through the assigned vision model) and generate_image (the prompt, the optional save path, the JPEG written to disk) | deps |
 | `dev_agent/tools/library.py` | Python | Skills and instructions: list_skills_library, get_skill_folder, get_skill_prompt, get_skill_file, mark_skill_adapted and the instruction lookup tools | deps |
@@ -864,27 +914,27 @@
 | `dev_agent/tools/text_utils.py` | Python | Text helpers shared by the handlers: the usage string of a tool signature, line-window normalisation and the small formatting routines several tool groups need | - |
 | `dev_agent/tools/url_fetch.py` | Python | url_fetch: fetching one page or PDF as Markdown through the configured page-fetch model or Selenium, with the 30 000 character cap and the sanitised [DATA_FROM_URL_FETCH] body | deps |
 | `dev_agent/tools/web_search.py` | Python | web_search with the provider route: the search model of the orchestrator, the DeepSeek Anthropic branch, allowed domains, context size and the sanitised result | deps |
-| `dev_agent/tools/workspace.py` | Python | Workspace guard of the package: workspace_guard_error builds the structured workspace_not_selected answer and list_recent_workspaces returns the recent-folder menu; the remaining workspace tools live in dev_agent/workspace_tools.py | deps, path_scope |
+| `dev_agent/tools/workspace.py` | Python | Workspace guard of the package: workspace_guard_error builds the structured workspace_not_selected answer that names neutral_not_a_workspace and the way out, and list_recent_workspaces returns the recent-folder menu; the remaining workspace tools live in dev_agent/workspace_tools.py | deps, path_scope |
 | `dev_agent/loop/__init__.py` | Python | Package of the agent-loop building blocks the agent_loop facade re-exports: state, notices, the tool-result size policy, the answer parser and the JSON repair layer; the package splits the former single module without moving a public name | - |
 | `dev_agent/loop/context.py` | Python | What the loop injects and how much of it: the per-thread task-state block and the dialog artifacts folder (with the uploads notice), appended to the history chain as hidden append-only snapshots only when their content changed, re-appended at the tail when one slides out of the sent window; the economy mode itself - the history categories and one-line summaries, the message index, the tail/meta key, the token budget with hysteresis that folds its cut into the anchor, build_economy_context with the legacy and cache-friendly window strategies, and the carry/serialize/apply helpers that keep the anchor alive between user turns; facade-patched helpers are read at call time | - |
 | `dev_agent/loop/delegation.py` | Python | The fan-out phase of the loop, kept outside dispatch: the delegation and tree-routed tool names, _agent_brief_from_args, _delegation_parent_context and _delegation_base_dir (which folder a child inherits, empty state included), one handler per routed tool (spawn, resume, verify, sleep, cancel, status, result, journal read, thread read, ask/answer), batch validation before any pool slot is taken, and the parallel runner that keeps results in call order; the service, not the loop, owns the pool semaphore, the tree counter and cancellation | - |
-| `dev_agent/loop/json_repair.py` | Python | Recovery of JSON a model did not emit cleanly: the balanced-object scan, the lenient parser and the ordered cascade that applies bracket, brace, escape and raw-newline fixes one layer at a time, plus the truncated-call recovery and the per-block diagnostics that explain why each unparsed block failed; pure text processing with no loop state | - |
+| `dev_agent/loop/json_repair.py` | Python | Recovery of JSON a model did not emit cleanly: the balanced-object scan, the lenient parser and the ordered cascade that applies bracket, brace, escape and raw-newline fixes one layer at a time, plus the truncated-call recovery and the per-block diagnostics that explain why each unparsed block failed, the <json> wrapper bodies included; pure text processing with no loop state | - |
 | `dev_agent/loop/notices.py` | Python | Notice delivery for finished subagents: the [SUBAGENT_NOTICE:<run>:<status>] line, the parked-question variant carrying answer_child, the fence that keeps a child payload from breaking the line and drain_subagent_notices, which reads the tree mailbox once and turns each notice into a hidden system message | - |
-| `dev_agent/loop/parse.py` | Python | Turning a model answer into tool calls: the ordered repair layers of the lenient JSON cascade (fenced blocks, unbalanced braces, raw newlines and unclosed strings in values, truncated calls), the DSML family (markup extraction tolerant of a closing parameter tag that carries no element name, argument unwrapping bounded by the next invoke so a call never absorbs its neighbour's arguments, required/oneof validation, per-call hints), and parse_tool_calls, which walks the layers in order and returns the diagnostics for a call it could not recover | - |
+| `dev_agent/loop/parse.py` | Python | Turning a model answer into tool calls: the ordered repair layers of the lenient JSON cascade (fenced blocks, unbalanced braces, raw newlines and unclosed strings in values, truncated calls), the DSML family (markup extraction tolerant of a closing parameter tag that carries no element name and of the tool-prefixed spelling on either half of the tag pair, argument unwrapping bounded by the next invoke so a call never absorbs its neighbour's arguments, structured arguments decoded into objects and arrays, required/oneof validation, per-call hints), and the <json> wrapper, whose body is closed by the structural brace repair before it is parsed so a missing closing brace costs an edit rather than a step; parse_tool_calls walks the layers in order and returns the diagnostics for a call it could not recover | - |
 | `dev_agent/loop/results.py` | Python | Tool-result size policy: a result above the inline limit is spilled to .dev_agent/tool_results/ and replaced by a bounded head+tail preview readable with read_file, an unspillable one above the hard cap becomes an explicit ok=False size error, and the persisted form stays bounded by keeping small documents verbatim and compacting large ones to scalar fields plus bulk_sizes | - |
-| `dev_agent/loop/signals.py` | Python | Reading a model answer: the strong/weak tool classes and classify_step_strength, the loop_status block and the legacy _requires_user_response field, the plan, question and approval patterns with _looks_like_plan and _prose_looks_like_question, and normalize_hyphens, which turns non-ASCII hyphens into ASCII ones before a patch anchor is matched; every pattern in one place, no loop state | - |
+| `dev_agent/loop/signals.py` | Python | Reading a model answer: the strong/weak tool classes and classify_step_strength, the loop_status block and the legacy _requires_user_response field, the plan, question and approval patterns with _looks_like_plan and _prose_looks_like_question (which judge only the prose, with fenced blocks, paired tags and balanced JSON objects stripped first, so a question mark inside an argument never holds the step), and normalize_hyphens, which turns non-ASCII hyphens into ASCII ones before a patch anchor is matched; every pattern in one place, no loop state | - |
 | `dev_agent/loop/state.py` | Python | The two value objects the loop passes between its phases: AgentLoopState (messages, plan/task state, run identity, per-tool failure counters, step budget) and AgentResult (the final answer plus the status the runner writes back) | storage |
 | `dev_agent/loop/steps/__init__.py` | Python | Package marker of the phase modules the loop is split into | - |
 | `dev_agent/loop/steps/approvals.py` | Python | User decisions on parked calls: approve or deny a pending dangerous-command confirmation, approve or deny sanitized-content viewing, and resume the parked tool call with that decision | - |
-| `dev_agent/loop/steps/executing.py` | Python | Tool execution inside a step: dispatch, workspace info refresh, tool-failure accounting with its consecutive-error cutoff and the guidance text shown after a failure | - |
-| `dev_agent/loop/steps/models.py` | Python | What a step sends to the model: the outgoing history window with economy trimming and the latest context snapshot forced in, subagent notices delivered before the call, and the call itself with the resolved assistant settings | - |
+| `dev_agent/loop/steps/executing.py` | Python | Tool execution inside a step: dispatch, workspace info refresh, tool-failure accounting with its consecutive-error cutoff and the guidance text shown after a failure; the fan-out route of a run-tree call (spawn_agent and its siblings) depends on whether its arguments are complete, not on the dialect the model wrote it in, so a markup call with full arguments starts the child and an incomplete one keeps the ordinary path and receives the format guidance | - |
+| `dev_agent/loop/steps/models.py` | Python | What a step sends to the model: the outgoing history window with economy trimming and the latest context snapshot forced in, subagent notices delivered before the call, the call itself with the resolved assistant settings, and the two one-shot recoveries for a body with no visible text (the truncated-answer retry and the empty-answer retry, each bounded to one attempt per step); when both attempts come back empty the step stops and reports it as an error event, so a silent model never reads as an ignored request | - |
 | `dev_agent/loop/steps/parsing.py` | Python | Reading the model answer of a step: repairing and parsing tool calls, dedupe diagnostics, loop_status extraction, plan and question strength, and the auto-continue decisions | - |
 | `dev_agent/loop/steps/prepare.py` | Python | State at the start of a step: normalising the resumed history, refreshing the context snapshots and the plan/task markers, plus the step timestamp helper | - |
 | `dev_agent/loop/steps/runner.py` | Python | One iteration of the loop end to end: prepare, call the model, parse, execute tools, collect results and finalize, returning the updated state | - |
 | `dev_agent/loop/steps/runtime.py` | Python | The runtime object a step receives instead of reaching for module globals: dispatcher, language, event emission, request sending and the context hooks | - |
-| `services/cloud.json` | JSON | Cloud.ru Foundation Models service definition (bearer auth; catalogs of text, vision and RAG models incl. the GigaChat line, which is declared as keeping only the last system message) | - |
+| `services/cloud.json` | JSON | Cloud.ru Foundation Models service definition (bearer auth; catalogs of text, vision and RAG models incl. the GigaChat line, which is declared as keeping only the last system message; declares cache_exclusive_input, because prompt_tokens counts the paid part only) | - |
 | `services/deepseek.json` | JSON | DeepSeek service definition (vision_base_url + vision_models catalog) | - |
-| `services/gigachat_ai_studio.json` | JSON | GigaChat AI Studio service definition (bearer auth at api.aistudio.giga.chat; seven chat models with the context windows the provider publishes, four vision models, no image generation or vectorization; keeps only the last system message) | - |
+| `services/gigachat_ai_studio.json` | JSON | GigaChat AI Studio service definition (bearer auth at api.aistudio.giga.chat; seven chat models with the context windows the provider publishes, four vision models, no image generation or vectorization; keeps only the last system message; binds the prompt cache to the dialog with the extra_headers template X-Session-ID={session_id} and declares cache_exclusive_input, because prompt_tokens counts the paid part only) | - |
 | `services/yandex.json` | JSON | YandexAI service definition | - |
 
 ## Прочие публикуемые файлы (вне текстового скана)
@@ -969,26 +1019,27 @@
 - `page_access` (func, строка 28)
 
 ### `ui/pages/assistants.py`
-- `_get_show_form` (func, строка 64)
-- `_set_show_form` (func, строка 72)
-- `_get_edit_id` (func, строка 78)
-- `_set_edit_id` (func, строка 83)
-- `page_assistants` (func, строка 89)
-- `_prepare_prompt_revision` (func, строка 112)
-- `_form_defaults` (func, строка 128)
-- `_render_assistant_form` (func, строка 178)
-- `_improve_prompt` (func, строка 231)
-- `_warn_saved_model` (func, строка 253)
-- `_render_model_fields` (func, строка 268)
-- `_render_rag_bases_section` (func, строка 340)
-- `_render_web_search_section` (func, строка 368)
-- `_render_files_section` (func, строка 393)
-- `_save_uploaded_files` (func, строка 418)
-- `_submit_assistant_form` (func, строка 443)
-- `_render_assistant_list` (func, строка 488)
-- `_render_assistant_card` (func, строка 507)
-- `_render_assistant_card_info` (func, строка 525)
-- `_render_delete_confirmation` (func, строка 548)
+- `_get_show_form` (func, строка 65)
+- `_set_show_form` (func, строка 73)
+- `_get_edit_id` (func, строка 79)
+- `_set_edit_id` (func, строка 84)
+- `_picker_services` (func, строка 90)
+- `page_assistants` (func, строка 100)
+- `_prepare_prompt_revision` (func, строка 123)
+- `_form_defaults` (func, строка 139)
+- `_render_assistant_form` (func, строка 189)
+- `_improve_prompt` (func, строка 242)
+- `_warn_saved_model` (func, строка 264)
+- `_render_model_fields` (func, строка 279)
+- `_render_rag_bases_section` (func, строка 351)
+- `_render_web_search_section` (func, строка 379)
+- `_render_files_section` (func, строка 404)
+- `_save_uploaded_files` (func, строка 429)
+- `_submit_assistant_form` (func, строка 454)
+- `_render_assistant_list` (func, строка 499)
+- `_render_assistant_card` (func, строка 518)
+- `_render_assistant_card_info` (func, строка 536)
+- `_render_delete_confirmation` (func, строка 559)
 
 ### `ui/pages/assistants_helpers.py`
 - `_format_tools_badge` (func, строка 10)
@@ -1116,21 +1167,21 @@
 - `_human_size` (func, строка 901)
 
 ### `ui/pages/orchestrator.py`
-- `_assistant_has_api_key` (func, строка 569)
-- `_do_step` (func, строка 574)
-- `_init_orch_state` (func, строка 579)
-- `_load_thread` (func, строка 584)
-- `_make_dispatcher` (func, строка 589)
-- `_make_send_adapter` (func, строка 594)
-- `_render_event` (func, строка 599)
-- `_render_token_line` (func, строка 604)
-- `_render_tool_result` (func, строка 609)
-- `_reset_dialog` (func, строка 614)
-- `_set_ss` (func, строка 619)
-- `_ss` (func, строка 624)
-- `_thread_folder` (func, строка 629)
-- `page_orchestrator` (func, строка 639)
-- `page_devagent` (func, строка 652)
+- `_assistant_has_api_key` (func, строка 571)
+- `_do_step` (func, строка 576)
+- `_init_orch_state` (func, строка 581)
+- `_load_thread` (func, строка 586)
+- `_make_dispatcher` (func, строка 591)
+- `_make_send_adapter` (func, строка 596)
+- `_render_event` (func, строка 601)
+- `_render_token_line` (func, строка 606)
+- `_render_tool_result` (func, строка 611)
+- `_reset_dialog` (func, строка 616)
+- `_set_ss` (func, строка 621)
+- `_ss` (func, строка 626)
+- `_thread_folder` (func, строка 631)
+- `page_orchestrator` (func, строка 641)
+- `page_devagent` (func, строка 654)
 
 ### `ui/pages/orchestrator_chat.py`
 - `_render_chat_tab` (func, строка 53)
@@ -1142,8 +1193,8 @@
 - `_render_show_earlier` (func, строка 180)
 - `_render_chat_feed` (func, строка 195)
 - `_render_history_message` (func, строка 203)
-- `_render_user_message` (func, строка 227)
-- `_render_assistant_message` (func, строка 240)
+- `_render_user_message` (func, строка 229)
+- `_render_assistant_message` (func, строка 242)
 - `_render_message_controls` (func, строка 266)
 - `_render_loop_status` (func, строка 288)
 - `_resume_after_confirmation` (func, строка 312)
@@ -1155,17 +1206,17 @@
 - `_render_active_controls` (func, строка 428)
 
 ### `ui/pages/orchestrator_chat_input.py`
-- `_render_access_badge` (func, строка 69)
-- `_render_chat_toolbar` (func, строка 94)
-- `_token_line_cache_key` (func, строка 141)
-- `_render_token_line_impl` (func, строка 191)
-- `_economy_window_info` (func, строка 241)
-- `_handle_chat_submission` (func, строка 289)
-- `_build_submission_text` (func, строка 323)
-- `_ensure_thread` (func, строка 339)
-- `_collect_attachment_context` (func, строка 375)
-- `_services_with_web_search` (func, строка 418)
-- `_temp_slider` (func, строка 430)
+- `_render_access_badge` (func, строка 70)
+- `_render_chat_toolbar` (func, строка 95)
+- `_token_line_cache_key` (func, строка 142)
+- `_render_token_line_impl` (func, строка 192)
+- `_economy_window_info` (func, строка 242)
+- `_handle_chat_submission` (func, строка 290)
+- `_build_submission_text` (func, строка 324)
+- `_ensure_thread` (func, строка 340)
+- `_collect_attachment_context` (func, строка 376)
+- `_services_with_web_search` (func, строка 419)
+- `_temp_slider` (func, строка 431)
 
 ### `ui/pages/orchestrator_feed.py`
 - `_render_generated_image` (func, строка 35)
@@ -1234,6 +1285,10 @@
 - `_chat_toolbar_pref_changed` (func, строка 604)
 - `_cancel_dialog_tree` (func, строка 614)
 
+### `ui/pages/orchestrator_ready_models.py`
+- `warn_unavailable_pair` (func, строка 26)
+- `warn_when_no_ready_models` (func, строка 50)
+
 ### `ui/pages/orchestrator_sandbox.py`
 - `_provider_rows` (func, строка 71)
 - `_profile_rows` (func, строка 88)
@@ -1271,18 +1326,17 @@
 - `_render_economy_settings` (func, строка 29)
 
 ### `ui/pages/orchestrator_settings_models.py`
-- `_render_optional_model_section` (func, строка 41)
-- `_current_optional_pair` (func, строка 85)
-- `_render_models_settings` (func, строка 108)
-- `_warn_unavailable_pair` (func, строка 137)
-- `_render_reasoning_effort` (func, строка 155)
-- `_render_strong_model_section` (func, строка 175)
-- `_render_optional_capability_sections` (func, строка 226)
-- `_render_search_model_section` (func, строка 268)
-- `_render_search_pair` (func, строка 289)
-- `_render_search_prompt` (func, строка 331)
-- `_save_models_settings` (func, строка 345)
-- `_render_prompt_settings` (func, строка 373)
+- `_render_optional_model_section` (func, строка 46)
+- `_current_optional_pair` (func, строка 90)
+- `_render_models_settings` (func, строка 113)
+- `_render_reasoning_effort` (func, строка 142)
+- `_render_strong_model_section` (func, строка 164)
+- `_render_optional_capability_sections` (func, строка 215)
+- `_render_search_model_section` (func, строка 257)
+- `_render_search_pair` (func, строка 278)
+- `_render_search_prompt` (func, строка 320)
+- `_save_models_settings` (func, строка 334)
+- `_render_prompt_settings` (func, строка 362)
 
 ### `ui/pages/orchestrator_settings_orch.py`
 - `_render_orch_system_tools` (func, строка 49)
@@ -1332,35 +1386,36 @@
 
 ### `ui/pages/orchestrator_text.py`
 - `_strip_html_details_tags` (func, строка 26)
-- `_strip_empty_fenced_blocks` (func, строка 41)
-- `_strip_tool_calls` (func, строка 98)
-- `_strip_tool_calls_for_message` (func, строка 167)
-- `_first_two_lines` (func, строка 189)
-- `_format_call_args_preview` (func, строка 202)
-- `_extract_result_body` (func, строка 220)
-- `_split_events_by_run` (func, строка 234)
-- `_attach_events` (func, строка 265)
-- `_sk` (func, строка 299)
-- `settings_tabs_key` (func, строка 304)
-- `settings_section_key` (func, строка 309)
-- `_chat_toolbar_widget_key` (func, строка 314)
-- `_chat_pref_config_keys` (func, строка 324)
-- `_attachments_manifest_path` (func, строка 344)
-- `_load_attachments_manifest` (func, строка 349)
-- `_model_ids` (func, строка 359)
-- `_is_agent_active` (func, строка 364)
-- `_last_assistant_index` (func, строка 369)
-- `_split_chat_prompt` (func, строка 378)
-- `_dialog_limit` (func, строка 399)
-- `_get_max_tokens_limit` (func, строка 416)
-- `_reindex_history` (func, строка 440)
-- `_release_step_resources` (func, строка 455)
-- `_sync_safety_mode` (func, строка 475)
-- `_persist_thread_workspace_meta` (func, строка 489)
-- `_tool_result_title` (func, строка 513)
-- `_select_live_runs` (func, строка 521)
-- `_select_waiting_runs` (func, строка 541)
-- `build_state_keys` (func, строка 569)
+- `_is_bracket_residue` (func, строка 47)
+- `_strip_empty_fenced_blocks` (func, строка 64)
+- `_strip_tool_calls` (func, строка 122)
+- `_strip_tool_calls_for_message` (func, строка 201)
+- `_first_two_lines` (func, строка 223)
+- `_format_call_args_preview` (func, строка 236)
+- `_extract_result_body` (func, строка 254)
+- `_split_events_by_run` (func, строка 268)
+- `_attach_events` (func, строка 299)
+- `_sk` (func, строка 333)
+- `settings_tabs_key` (func, строка 338)
+- `settings_section_key` (func, строка 343)
+- `_chat_toolbar_widget_key` (func, строка 348)
+- `_chat_pref_config_keys` (func, строка 358)
+- `_attachments_manifest_path` (func, строка 378)
+- `_load_attachments_manifest` (func, строка 383)
+- `_model_ids` (func, строка 393)
+- `_is_agent_active` (func, строка 408)
+- `_last_assistant_index` (func, строка 413)
+- `_split_chat_prompt` (func, строка 422)
+- `_dialog_limit` (func, строка 443)
+- `_get_max_tokens_limit` (func, строка 460)
+- `_reindex_history` (func, строка 484)
+- `_release_step_resources` (func, строка 499)
+- `_sync_safety_mode` (func, строка 519)
+- `_persist_thread_workspace_meta` (func, строка 533)
+- `_tool_result_title` (func, строка 557)
+- `_select_live_runs` (func, строка 565)
+- `_select_waiting_runs` (func, строка 585)
+- `build_state_keys` (func, строка 613)
 
 ### `ui/pages/orchestrators.py`
 - `_go_to_page` (func, строка 24)
@@ -1393,10 +1448,14 @@
 - `_render_extra_fields` (func, строка 51)
 - `_render_env_variables_section` (func, строка 100)
 - `_render_models_table` (func, строка 149)
-- `_render_api_keys` (func, строка 185)
-- `_render_personal_memory` (func, строка 302)
-- `_render_folder_sync` (func, строка 345)
-- `page_settings` (func, строка 375)
+- `_provider_model_ids` (func, строка 185)
+- `_render_ready_models` (func, строка 196)
+- `_save_ready_models` (func, строка 222)
+- `_reset_ready_models` (func, строка 243)
+- `_render_api_keys` (func, строка 264)
+- `_render_personal_memory` (func, строка 395)
+- `_render_folder_sync` (func, строка 438)
+- `page_settings` (func, строка 468)
 
 ### `ui/pages/skills_library.py`
 - `page_skills_library` (func, строка 29)
@@ -1499,24 +1558,27 @@
 - `downgrade` (func, строка 42)
 
 ### `core/api_bearer.py`
-- `bearer_request_impl` (func, строка 23)
+- `bearer_request_impl` (func, строка 22)
 
 ### `core/api_chat.py`
 - `_merge_extra_payload` (func, строка 24)
-- `_to_chat_tools` (func, строка 40)
-- `_snapshot_block` (func, строка 81)
-- `collapse_system_messages` (func, строка 86)
-- `needs_single_system` (func, строка 128)
-- `extra_headers_for` (func, строка 158)
-- `report_chat_usage` (func, строка 197)
-- `build_chat_payload` (func, строка 227)
+- `bearer_reasoning_effort` (func, строка 40)
+- `_to_chat_tools` (func, строка 79)
+- `_snapshot_block` (func, строка 120)
+- `collapse_system_messages` (func, строка 125)
+- `needs_single_system` (func, строка 167)
+- `extra_headers_for` (func, строка 197)
+- `_service_catalog` (func, строка 236)
+- `_cache_exclusive` (func, строка 250)
+- `report_chat_usage` (func, строка 266)
+- `build_chat_payload` (func, строка 310)
 
 ### `core/api_deepseek.py`
-- `_deepseek_reasoning_effort` (func, строка 56)
-- `_deepseek_responses_request` (func, строка 73)
-- `_anthropic_web_search_used` (func, строка 172)
-- `_extract_anthropic_text` (func, строка 188)
-- `_deepseek_anthropic_web_search` (func, строка 212)
+- `_deepseek_reasoning_effort` (func, строка 57)
+- `_deepseek_responses_request` (func, строка 74)
+- `_anthropic_web_search_used` (func, строка 173)
+- `_extract_anthropic_text` (func, строка 189)
+- `_deepseek_anthropic_web_search` (func, строка 213)
 
 ### `core/api_errors.py`
 - `APIError` (class, строка 28)
@@ -1545,40 +1607,50 @@
 - `_protect_history` (func, строка 48)
 
 ### `core/api_http.py`
-- `_retry_params` (func, строка 40)
-- `retry_call` (func, строка 65)
-- `_extract_error_body` (func, строка 100)
+- `raise_http_error` (func, строка 46)
+- `_retry_params` (func, строка 61)
+- `retry_call` (func, строка 86)
+- `_extract_error_body` (func, строка 121)
 
 ### `core/api_layer.py`
-- `_bearer_request` (func, строка 122)
-- `_deepseek_responses_request` (func, строка 137)
-- `_deepseek_anthropic_web_search` (func, строка 154)
-- `_assistant_web_search_config` (func, строка 170)
-- `_yandex_responses_request` (func, строка 199)
-- `send_vision_request` (func, строка 235)
-- `send_image_generation_request` (func, строка 344)
-- `_assistant_rag_context` (func, строка 428)
-- `_resolve_chat_service` (func, строка 482)
-- `_resolve_generation_settings` (func, строка 497)
-- `_compose_user_content` (func, строка 515)
-- `_resolve_tool_options` (func, строка 563)
-- `_run_with_retry` (func, строка 590)
-- `_run_with_retry._send_once` (func, строка 599)
-- `_run_with_retry._call` (func, строка 617)
-- `send_request` (func, строка 639)
-- `_svc_key` (func, строка 714)
-- `_svc_folder` (func, строка 726)
-- `_request_bearer` (func, строка 737)
-- `_request_deepseek` (func, строка 785)
-- `_request_yandex` (func, строка 805)
-- `_do_request` (func, строка 855)
-- `_first_test_model` (func, строка 887)
-- `_probe_bearer` (func, строка 896)
-- `_probe_responses` (func, строка 921)
-- `_probe_deepseek` (func, строка 949)
-- `_probe_yandex` (func, строка 962)
-- `_probe_responses_yandex` (func, строка 978)
-- `test_connection` (func, строка 1011)
+- `_bearer_request` (func, строка 126)
+- `_deepseek_responses_request` (func, строка 141)
+- `_deepseek_anthropic_web_search` (func, строка 158)
+- `_assistant_web_search_config` (func, строка 174)
+- `_yandex_responses_request` (func, строка 203)
+- `send_vision_request` (func, строка 239)
+- `send_image_generation_request` (func, строка 348)
+- `_assistant_rag_context` (func, строка 432)
+- `_resolve_chat_service` (func, строка 486)
+- `_resolve_generation_settings` (func, строка 501)
+- `_compose_user_content` (func, строка 519)
+- `_resolve_tool_options` (func, строка 567)
+- `_run_with_retry` (func, строка 600)
+- `_run_with_retry._send_once` (func, строка 609)
+- `_run_with_retry._call` (func, строка 627)
+- `send_request` (func, строка 649)
+- `_svc_key` (func, строка 724)
+- `_svc_folder` (func, строка 736)
+- `_request_bearer` (func, строка 747)
+- `_request_deepseek` (func, строка 805)
+- `_request_yandex` (func, строка 825)
+- `_do_request` (func, строка 875)
+- `_first_test_model` (func, строка 907)
+- `_probe_bearer` (func, строка 916)
+- `_probe_responses` (func, строка 941)
+- `_probe_deepseek` (func, строка 969)
+- `_probe_yandex` (func, строка 982)
+- `_probe_responses_yandex` (func, строка 998)
+- `test_connection` (func, строка 1031)
+
+### `core/api_native_tools.py`
+- `native_tools_enabled` (func, строка 28)
+- `_parse_arguments` (func, строка 45)
+- `_call_name` (func, строка 65)
+- `_call_arguments` (func, строка 77)
+- `tool_calls_to_markup` (func, строка 87)
+- `merge_native_answer` (func, строка 106)
+- `build_native_tool_specs` (func, строка 122)
 
 ### `core/api_payload.py`
 - `_get_model_max_tokens` (func, строка 21)
@@ -1593,7 +1665,7 @@
 - `_estimate_tokens_in` (func, строка 197)
 
 ### `core/api_reasoning.py`
-- `strip_reasoning` (func, строка 33)
+- `strip_reasoning` (func, строка 36)
 
 ### `core/api_responses.py`
 - `_prepare_response_content` (func, строка 20)
@@ -1628,9 +1700,9 @@
 - `create_token` (func, строка 291)
 
 ### `core/api_yandex.py`
-- `yandex_reasoning_effort` (func, строка 36)
-- `yandex_web_search_config` (func, строка 63)
-- `yandex_responses_request_impl` (func, строка 93)
+- `yandex_reasoning_effort` (func, строка 35)
+- `yandex_web_search_config` (func, строка 62)
+- `yandex_responses_request_impl` (func, строка 92)
 
 ### `core/assistant_creator.py`
 - `_section_headers` (func, строка 22)
@@ -1680,20 +1752,20 @@
 - `_build_responses_input_items` (func, строка 59)
 - `_build_yandex_tool_payload` (func, строка 91)
 - `_post_yandex_responses` (func, строка 146)
-- `_post_yandex_responses._attempt` (func, строка 170)
-- `_extract_function_calls` (func, строка 190)
-- `_item_text` (func, строка 218)
-- `_assistant_allowed_rag_bases` (func, строка 224)
-- `execute_assistant_rag_search` (func, строка 249)
-- `execute_assistant_rag_chunks` (func, строка 311)
-- `_report_usage` (func, строка 381)
-- `_execute_assistant_tool` (func, строка 402)
-- `_post_chat_completions` (func, строка 418)
-- `_post_chat_completions._attempt` (func, строка 438)
-- `_chat_tool_call_arguments` (func, строка 461)
-- `_tools_rejected` (func, строка 475)
-- `run_bearer_tool_loop` (func, строка 483)
-- `run_yandex_responses_tool_loop` (func, строка 591)
+- `_post_yandex_responses._attempt` (func, строка 171)
+- `_extract_function_calls` (func, строка 191)
+- `_item_text` (func, строка 219)
+- `_assistant_allowed_rag_bases` (func, строка 225)
+- `execute_assistant_rag_search` (func, строка 250)
+- `execute_assistant_rag_chunks` (func, строка 312)
+- `_report_usage` (func, строка 382)
+- `_execute_assistant_tool` (func, строка 403)
+- `_post_chat_completions` (func, строка 419)
+- `_post_chat_completions._attempt` (func, строка 439)
+- `_chat_tool_call_arguments` (func, строка 462)
+- `_tools_rejected` (func, строка 476)
+- `run_bearer_tool_loop` (func, строка 484)
+- `run_yandex_responses_tool_loop` (func, строка 592)
 
 ### `core/assistants.py`
 - `_get_user_data_dir` (func, строка 60)
@@ -2505,27 +2577,32 @@
 - `sort_orchestrators` (func, строка 42)
 - `sort_orchestrators.key` (func, строка 51)
 
+### `core/orchestrator_payload.py`
+- `resolve_reasoning_effort` (func, строка 24)
+- `native_tool_specs` (func, строка 39)
+- `build_assistant_payload` (func, строка 67)
+
 ### `core/orchestrator_prompt.py`
-- `_extend_prompt_with_personal_card_impl` (func, строка 59)
-- `_extend_prompt_with_memory_impl` (func, строка 98)
-- `_extend_prompt_with_working_memory_impl` (func, строка 166)
-- `_extend_prompt_with_connections_impl` (func, строка 235)
-- `_extend_prompt_with_tools_impl` (func, строка 320)
-- `_extend_prompt_with_rag_bases_impl` (func, строка 341)
-- `_delegation_availability` (func, строка 392)
-- `_agent_delegation_lines` (func, строка 413)
-- `_assistant_delegation_lines` (func, строка 443)
-- `_verify_delegation_lines` (func, строка 459)
-- `_extend_prompt_with_delegation_impl` (func, строка 464)
-- `_extend_prompt_with_skills_impl` (func, строка 509)
-- `_extend_prompt_with_instructions_impl` (func, строка 530)
-- `_format_utc_offset` (func, строка 600)
-- `_current_date_line` (func, строка 605)
-- `_extend_prompt_with_current_date` (func, строка 610)
-- `_extend_prompt_with_sandbox` (func, строка 668)
-- `build_assistant_dicts_impl` (func, строка 687)
-- `_resolve_reasoning_effort` (func, строка 756)
-- `_assistant_payload` (func, строка 771)
+- `_extend_prompt_with_personal_card_impl` (func, строка 54)
+- `_extend_prompt_with_memory_impl` (func, строка 93)
+- `_extend_prompt_with_working_memory_impl` (func, строка 155)
+- `_extend_prompt_with_connections_impl` (func, строка 224)
+- `_extend_prompt_with_tools_impl` (func, строка 309)
+- `_extend_prompt_with_tool_format_reminder_impl` (func, строка 330)
+- `_extend_prompt_with_rag_bases_impl` (func, строка 347)
+- `_delegation_availability` (func, строка 398)
+- `_agent_delegation_lines` (func, строка 419)
+- `_assistant_delegation_lines` (func, строка 449)
+- `_verify_delegation_lines` (func, строка 465)
+- `_extend_prompt_with_delegation_impl` (func, строка 470)
+- `_extend_prompt_with_skills_impl` (func, строка 515)
+- `_extend_prompt_with_instructions_impl` (func, строка 536)
+- `_format_utc_offset` (func, строка 606)
+- `_current_date_line` (func, строка 611)
+- `_extend_prompt_with_current_date` (func, строка 616)
+- `_extend_prompt_with_sandbox` (func, строка 674)
+- `build_assistant_dicts_impl` (func, строка 693)
+- `_assistant_payload` (func, строка 766)
 
 ### `core/orchestrator_reload.py`
 - `_name_kwargs` (func, строка 37)
@@ -2614,9 +2691,10 @@
 - `reset_builtin_prompt` (func, строка 385)
 
 ### `core/paths.py`
-- `ensure_data_dirs` (func, строка 44)
-- `get_thread_dir` (func, строка 51)
-- `get_thread_file_path` (func, строка 56)
+- `ensure_apps_dir` (func, строка 60)
+- `ensure_data_dirs` (func, строка 89)
+- `get_thread_dir` (func, строка 101)
+- `get_thread_file_path` (func, строка 106)
 
 ### `core/personal_memory.py`
 - `_looks_like_base64_blob` (func, строка 103)
@@ -2650,8 +2728,8 @@
 - `rebuild_index` (func, строка 746)
 
 ### `core/prompt_blocks.py`
-- `format_utc_offset` (func, строка 198)
-- `current_date_line` (func, строка 209)
+- `format_utc_offset` (func, строка 220)
+- `current_date_line` (func, строка 231)
 
 ### `core/prompt_dialog.py`
 - `extend_prompt_with_dialog` (func, строка 13)
@@ -2845,18 +2923,29 @@
 - `discover_services` (func, строка 33)
 - `get_services` (func, строка 49)
 - `_cached_services` (func, строка 55)
-- `get_reasoning_effort_options` (func, строка 61)
-- `_model_entry` (func, строка 79)
-- `get_model_reasoning_effort_options` (func, строка 95)
-- `service_supports_reasoning_effort` (func, строка 116)
-- `default_reasoning_effort` (func, строка 121)
-- `get_embedding_models` (func, строка 155)
-- `get_rag_models` (func, строка 168)
-- `service_supports_embeddings` (func, строка 181)
-- `get_vision_models` (func, строка 193)
-- `get_image_models` (func, строка 206)
-- `svc_supports_fetch` (func, строка 219)
-- `get_fetch_models` (func, строка 229)
+- `is_hidden_service` (func, строка 59)
+- `visible_services` (func, строка 70)
+- `get_reasoning_effort_options` (func, строка 88)
+- `_model_entry` (func, строка 106)
+- `get_model_reasoning_effort_options` (func, строка 122)
+- `service_supports_reasoning_effort` (func, строка 147)
+- `default_reasoning_effort` (func, строка 152)
+- `get_embedding_models` (func, строка 201)
+- `get_rag_models` (func, строка 214)
+- `service_supports_embeddings` (func, строка 227)
+- `get_vision_models` (func, строка 239)
+- `get_image_models` (func, строка 252)
+- `svc_supports_fetch` (func, строка 265)
+- `get_fetch_models` (func, строка 275)
+- `_clean_ready_mapping` (func, строка 311)
+- `default_orchestrator_ready_models` (func, строка 333)
+- `get_orchestrator_ready_models` (func, строка 339)
+- `save_orchestrator_ready_models` (func, строка 357)
+- `reset_orchestrator_ready_models` (func, строка 368)
+- `ready_model_ids` (func, строка 381)
+- `has_ready_models_for` (func, строка 387)
+- `is_ready_model` (func, строка 399)
+- `orchestrator_model_ids` (func, строка 405)
 
 ### `core/signing.py`
 - `SigningError` (class, строка 63)
@@ -3897,35 +3986,35 @@
 - `build_child_task_text` (func, строка 50)
 
 ### `core/orchestration/contracts.py`
-- `Artifact` (class, строка 218)
-- `Artifact.to_dict` (func, строка 230)
-- `AgentQuestion` (class, строка 236)
-- `AgentQuestion.answered` (func, строка 257)
-- `AgentQuestion.to_dict` (func, строка 261)
-- `AgentQuestion.from_dict` (func, строка 276)
-- `AgentRunResult` (class, строка 297)
-- `AgentRunResult.to_dict` (func, строка 343)
-- `AgentRunResult.is_terminal` (func, строка 370)
-- `AgentBrief` (class, строка 376)
-- `SpawnRequest` (class, строка 391)
-- `InvokeRequest` (class, строка 440)
-- `CancelReport` (class, строка 459)
-- `CancelReport.to_dict` (func, строка 473)
-- `RunService` (class, строка 484)
-- `RunService.run` (func, строка 499)
-- `RunService.start` (func, строка 502)
-- `RunService.poll` (func, строка 505)
-- `RunService.wait` (func, строка 508)
-- `RunService.list_runs` (func, строка 512)
-- `RunService.take_notifications` (func, строка 516)
-- `RunService.cancel` (func, строка 519)
-- `RunService.subscribe` (func, строка 522)
-- `map_final_status` (func, строка 552)
-- `error_result` (func, строка 567)
-- `_artifacts_of` (func, строка 589)
-- `_int_of` (func, строка 612)
-- `_float_of` (func, строка 620)
-- `result_from_record` (func, строка 628)
+- `Artifact` (class, строка 227)
+- `Artifact.to_dict` (func, строка 239)
+- `AgentQuestion` (class, строка 245)
+- `AgentQuestion.answered` (func, строка 266)
+- `AgentQuestion.to_dict` (func, строка 270)
+- `AgentQuestion.from_dict` (func, строка 285)
+- `AgentRunResult` (class, строка 306)
+- `AgentRunResult.to_dict` (func, строка 352)
+- `AgentRunResult.is_terminal` (func, строка 379)
+- `AgentBrief` (class, строка 385)
+- `SpawnRequest` (class, строка 400)
+- `InvokeRequest` (class, строка 449)
+- `CancelReport` (class, строка 468)
+- `CancelReport.to_dict` (func, строка 482)
+- `RunService` (class, строка 493)
+- `RunService.run` (func, строка 508)
+- `RunService.start` (func, строка 511)
+- `RunService.poll` (func, строка 514)
+- `RunService.wait` (func, строка 517)
+- `RunService.list_runs` (func, строка 521)
+- `RunService.take_notifications` (func, строка 525)
+- `RunService.cancel` (func, строка 528)
+- `RunService.subscribe` (func, строка 531)
+- `map_final_status` (func, строка 561)
+- `error_result` (func, строка 576)
+- `_artifacts_of` (func, строка 598)
+- `_int_of` (func, строка 621)
+- `_float_of` (func, строка 629)
+- `result_from_record` (func, строка 637)
 
 ### `core/orchestration/dialog_runner.py`
 - `build_state` (func, строка 53)
@@ -4134,8 +4223,8 @@
 - `_validate_brief` (func, строка 94)
 
 ### `core/orchestration/tools_spawn.py`
-- `spawn_agent` (func, строка 34)
-- `invoke_assistant` (func, строка 128)
+- `spawn_agent` (func, строка 35)
+- `invoke_assistant` (func, строка 127)
 
 ### `core/orchestration/tools_status.py`
 - `subagent_status` (func, строка 44)
@@ -4437,28 +4526,28 @@
 - `StreamlitMock.chat_input` (func, строка 216)
 - `StreamlitMock.checkbox` (func, строка 223)
 - `StreamlitMock.multiselect` (func, строка 237)
-- `StreamlitMock.radio` (func, строка 245)
-- `StreamlitMock.error` (func, строка 256)
-- `StreamlitMock.warning` (func, строка 260)
-- `StreamlitMock.rerun` (func, строка 264)
-- `StreamlitMock.stop` (func, строка 268)
-- `StreamlitMock.sidebar` (func, строка 272)
-- `StreamlitMock.columns` (func, строка 275)
-- `StreamlitMock.tabs` (func, строка 280)
-- `StreamlitMock.expander` (func, строка 312)
-- `StreamlitMock.container` (func, строка 316)
-- `StreamlitMock.form` (func, строка 320)
-- `StreamlitMock.spinner` (func, строка 324)
-- `StreamlitMock.chat_message` (func, строка 328)
-- `StreamlitMock.empty` (func, строка 332)
-- `_NullCtx` (class, строка 337)
-- `_NullCtx.__init__` (func, строка 344)
-- `_NullCtx.__enter__` (func, строка 348)
-- `_NullCtx.__exit__` (func, строка 351)
-- `_NullCtx.__call__` (func, строка 354)
-- `_NullCtx.__getattr__` (func, строка 359)
-- `_NullCtx.__getattr__._stub` (func, строка 362)
-- `install_streamlit_mock` (func, строка 378)
+- `StreamlitMock.radio` (func, строка 251)
+- `StreamlitMock.error` (func, строка 262)
+- `StreamlitMock.warning` (func, строка 266)
+- `StreamlitMock.rerun` (func, строка 270)
+- `StreamlitMock.stop` (func, строка 274)
+- `StreamlitMock.sidebar` (func, строка 278)
+- `StreamlitMock.columns` (func, строка 281)
+- `StreamlitMock.tabs` (func, строка 286)
+- `StreamlitMock.expander` (func, строка 318)
+- `StreamlitMock.container` (func, строка 322)
+- `StreamlitMock.form` (func, строка 326)
+- `StreamlitMock.spinner` (func, строка 330)
+- `StreamlitMock.chat_message` (func, строка 334)
+- `StreamlitMock.empty` (func, строка 338)
+- `_NullCtx` (class, строка 343)
+- `_NullCtx.__init__` (func, строка 350)
+- `_NullCtx.__enter__` (func, строка 354)
+- `_NullCtx.__exit__` (func, строка 357)
+- `_NullCtx.__call__` (func, строка 360)
+- `_NullCtx.__getattr__` (func, строка 365)
+- `_NullCtx.__getattr__._stub` (func, строка 368)
+- `install_streamlit_mock` (func, строка 384)
 
 ### `tests/_test_isolation.py`
 - `is_app_module` (func, строка 17)
@@ -4673,7 +4762,12 @@
 - `test_identical_broken_call_stops_the_loop` (func, строка 209)
 - `_pf_payload` (func, строка 222)
 - `test_fallback_preserves_content_with_inner_quotes` (func, строка 232)
-- `test_fallback_preserves_content_with_fences_and_box_drawing` (func, строка 248)
+- `_fenced_call_with_quoted_fence` (func, строка 253)
+- `test_call_quoting_a_fence_is_parsed_not_cut` (func, строка 262)
+- `test_quoted_fence_does_not_look_truncated` (func, строка 270)
+- `test_unpaired_tail_block_is_not_a_block_to_execute` (func, строка 282)
+- `test_parse_tool_calls_runs_only_the_paired_block` (func, строка 294)
+- `test_fallback_preserves_content_with_fences_and_box_drawing` (func, строка 304)
 
 ### `tests/test_agent_loop_snapshot_chain.py`
 - `_state_with_history` (func, строка 36)
@@ -5051,6 +5145,42 @@
 - `test_verify_file_non_utf8_clean_error` (func, строка 534)
 - `test_verify_file_same_substring_in_both_lists` (func, строка 543)
 
+### `tests/test_apps_dir.py`
+- `_isolate` (func, строка 20)
+- `_seed_template` (func, строка 50)
+- `test_apps_dir_is_created_with_the_note` (func, строка 57)
+- `test_note_is_seeded_once_and_an_edit_survives` (func, строка 70)
+- `test_note_appears_in_a_folder_that_already_has_projects` (func, строка 82)
+- `test_missing_template_still_leaves_a_usable_folder` (func, строка 96)
+- `test_unwritable_install_does_not_raise` (func, строка 104)
+- `test_apps_dir_ignores_the_data_folder` (func, строка 113)
+- `test_ensure_data_dirs_seeds_the_apps_folder` (func, строка 125)
+- `test_install_apps_dir_matches_the_tool_contract` (func, строка 135)
+- `test_shipped_template_is_documented_and_english` (func, строка 147)
+- `_project_workspace` (func, строка 159)
+- `test_list_files_hints_the_install_apps_dir` (func, строка 180)
+- `test_list_files_keeps_a_plain_error_for_other_missing_dirs` (func, строка 200)
+
+### `tests/test_arg_envelope_normalization.py`
+- `sandbox` (func, строка 26)
+- `test_dispatched_apply_patch_with_envelope_is_applied` (func, строка 41)
+- `test_unknown_name_inside_envelope_is_still_reported` (func, строка 58)
+- `test_validation_accepts_enveloped_catalog_call` (func, строка 67)
+- `test_validation_rejects_envelope_with_unknown_inner_name` (func, строка 74)
+- `test_envelope_is_kept_when_the_tool_declares_that_parameter` (func, строка 84)
+- `test_envelope_is_kept_when_the_tool_declares_that_parameter.tool` (func, строка 87)
+- `test_envelope_is_flattened_without_a_known_signature` (func, строка 94)
+- `test_structured_parameter_sent_as_json_text_is_decoded` (func, строка 99)
+- `test_structured_parameter_sent_as_json_text_is_decoded.tool` (func, строка 100)
+- `test_list_parameter_sent_as_json_text_is_decoded` (func, строка 107)
+- `test_list_parameter_sent_as_json_text_is_decoded.tool` (func, строка 108)
+- `test_plain_string_parameter_is_never_decoded` (func, строка 115)
+- `test_plain_string_parameter_is_never_decoded.tool` (func, строка 118)
+- `test_write_project_map_accepts_json_text_responsibilities` (func, строка 126)
+- `test_write_project_map_reports_a_non_mapping_structurally` (func, строка 139)
+- `test_unparseable_text_is_left_for_the_tool_to_report` (func, строка 149)
+- `test_unparseable_text_is_left_for_the_tool_to_report.tool` (func, строка 150)
+
 ### `tests/test_assistant_folders.py`
 - `isolated_data_dir` (func, строка 22)
 - `TestAssistantFolders` (class, строка 62)
@@ -5194,6 +5324,31 @@
 - `test_stage_and_apply_full_rewrite` (func, строка 67)
 - `test_apply_without_draft_fails` (func, строка 86)
 - `test_path_traversal_blocked` (func, строка 92)
+
+### `tests/test_bearer_reasoning_effort.py`
+- `_service` (func, строка 42)
+- `_selector_field` (func, строка 47)
+- `_cloud_request` (func, строка 53)
+- `_ok_response` (func, строка 70)
+- `_posted_body` (func, строка 83)
+- `test_cloud_declares_the_reasoning_selector` (func, строка 95)
+- `test_cloud_marks_the_models_without_effort_control` (func, строка 105)
+- `test_ai_studio_selector_covers_every_model` (func, строка 117)
+- `test_both_catalog_copies_carry_the_same_content` (func, строка 128)
+- `test_empty_model_list_does_not_inherit_the_service_selector` (func, строка 137)
+- `test_declared_catalog_default_is_obeyed` (func, строка 144)
+- `test_an_explicitly_empty_default_is_obeyed` (func, строка 153)
+- `test_catalog_without_a_declared_default_keeps_the_previous_rule` (func, строка 163)
+- `test_resolver_prefers_the_per_request_level` (func, строка 171)
+- `test_resolver_falls_back_to_the_stored_level` (func, строка 178)
+- `test_resolver_drops_an_unknown_level` (func, строка 185)
+- `test_resolver_ignores_a_service_without_the_control` (func, строка 194)
+- `test_single_request_carries_the_resolved_level` (func, строка 201)
+- `test_single_request_omits_the_field_when_nothing_is_selected` (func, строка 206)
+- `test_tool_loop_carries_the_resolved_level` (func, строка 214)
+- `test_catalog_extra_payload_survives_the_merge` (func, строка 223)
+- `test_orchestrator_card_picks_up_the_catalog_default` (func, строка 233)
+- `test_settings_selector_opens_on_the_catalog_default` (func, строка 247)
 
 ### `tests/test_chat_db_archive.py`
 - `_make_db` (func, строка 22)
@@ -5421,6 +5576,13 @@
 - `test_help_works_with_the_http_stack_blocked` (func, строка 154)
 - `test_every_command_declares_the_exit_codes_in_its_help` (func, строка 159)
 - `test_the_top_level_help_lists_every_command` (func, строка 172)
+
+### `tests/test_cloud_cache_accounting.py`
+- `_usage` (func, строка 32)
+- `_report` (func, строка 43)
+- `test_cloud_catalog_declares_the_exclusive_convention` (func, строка 54)
+- `test_cloud_service_name_resolves_to_its_catalog` (func, строка 60)
+- `test_cloud_share_is_below_one_hundred` (func, строка 67)
 
 ### `tests/test_cold_start_deps.py`
 - `st_env` (func, строка 32)
@@ -5847,6 +6009,21 @@
 - `test_a_dialog_with_the_gate_on_spawns_a_protected_child` (func, строка 277)
 - `test_the_one_step_bypass_is_not_inherited` (func, строка 288)
 
+### `tests/test_delegation_markup_routing.py`
+- `RecordingDispatcher` (class, строка 33)
+- `RecordingDispatcher.__init__` (func, строка 36)
+- `RecordingDispatcher.dispatch_json` (func, строка 39)
+- `RecordingDispatcher.dispatch` (func, строка 43)
+- `_state` (func, строка 48)
+- `_spawn_args` (func, строка 55)
+- `_capture_fanout` (func, строка 60)
+- `_capture_fanout._fake` (func, строка 64)
+- `test_markup_delegation_call_reaches_the_fanout` (func, строка 76)
+- `test_json_delegation_call_still_reaches_the_fanout` (func, строка 87)
+- `test_markup_status_call_reaches_the_fanout` (func, строка 97)
+- `test_incomplete_markup_delegation_call_is_not_run` (func, строка 110)
+- `test_incomplete_markup_call_is_refused_with_guidance` (func, строка 121)
+
 ### `tests/test_dependency_check.py`
 - `test_parse_version_components` (func, строка 17)
 - `test_parse_version_truncates_suffixes` (func, строка 23)
@@ -6096,6 +6273,43 @@
 - `test_extract_text_never_raises_on_unknown_bytes` (func, строка 298)
 - `test_table_to_csv_skips_blank_rows_and_quotes` (func, строка 308)
 
+### `tests/test_dotjson_markup.py`
+- `test_json_prefixed_parameter_keeps_its_value` (func, строка 25)
+- `test_dot_json_prefixed_parameter_keeps_its_value` (func, строка 32)
+- `test_several_prefixed_parameters_are_all_kept` (func, строка 39)
+- `test_prefixed_parameters_inside_the_wrapper` (func, строка 49)
+- `test_two_prefixed_invokes_stay_separate` (func, строка 58)
+- `test_classic_parameter_still_parses` (func, строка 69)
+- `test_dot_json_wrapper_without_parameters_still_parses` (func, строка 75)
+- `test_foreign_closing_tag_does_not_break_the_call` (func, строка 81)
+- `test_fenced_json_still_wins_over_markup` (func, строка 88)
+
+### `tests/test_dsml_markup_precision.py`
+- `_calls` (func, строка 39)
+- `test_body_object_under_args_attribute_is_recovered` (func, строка 47)
+- `test_complete_invoke_inside_a_value_keeps_the_value` (func, строка 70)
+- `test_parameter_close_inside_a_value_keeps_the_value` (func, строка 93)
+- `test_json_dialect_without_parameter_tags_is_a_call` (func, строка 116)
+- `test_json_dialect_keeps_arguments_of_the_named_tool` (func, строка 132)
+- `test_invoke_without_a_name_does_not_lend_its_parameters` (func, строка 146)
+- `test_value_holding_the_text_of_the_next_call_keeps_two_calls` (func, строка 168)
+- `test_closing_invoke_tag_without_slash_still_ends_the_call` (func, строка 196)
+- `test_parameter_that_swallows_its_own_name_is_recovered` (func, строка 219)
+- `test_guard_marker_wrapper_still_unwraps` (func, строка 250)
+- `test_guard_per_parameter_tags_still_parse` (func, строка 264)
+- `test_guard_two_sequential_calls_keep_their_order` (func, строка 281)
+- `test_guard_fenced_json_is_unaffected` (func, строка 295)
+
+### `tests/test_dsml_param_tags.py`
+- `_call` (func, строка 31)
+- `test_closing_tag_with_tool_prefix_keeps_the_arguments` (func, строка 45)
+- `test_opening_tag_with_tool_prefix_keeps_the_arguments` (func, строка 57)
+- `test_opening_tool_prefix_with_plain_closing_keeps_the_arguments` (func, строка 65)
+- `test_json_object_argument_arrives_as_a_dictionary` (func, строка 76)
+- `test_json_array_argument_arrives_as_a_list` (func, строка 91)
+- `test_plain_text_typed_as_non_string_stays_text` (func, строка 99)
+- `test_numeric_and_boolean_values_keep_their_types` (func, строка 104)
+
 ### `tests/test_economy_history_budget.py`
 - `services_window` (func, строка 19)
 - `assistant` (func, строка 36)
@@ -6118,6 +6332,23 @@
 - `test_orchestrators_management_page_renders` (func, строка 54)
 - `test_orchestrator_settings_page_has_no_export_import_tab` (func, строка 74)
 - `test_no_export_import_employee_ui_in_code` (func, строка 106)
+
+### `tests/test_empty_answer_visibility.py`
+- `_FakeCore` (class, строка 32)
+- `_FakeCore.__init__` (func, строка 35)
+- `_FakeCore.set_history` (func, строка 38)
+- `_FakeCore.set_send_request` (func, строка 41)
+- `_FakeDispatcher` (class, строка 45)
+- `_FakeDispatcher.__init__` (func, строка 48)
+- `_FakeDispatcher.dispatch` (func, строка 51)
+- `_FakeDispatcher.dispatch_json` (func, строка 54)
+- `_run_to_terminal` (func, строка 58)
+- `_run_to_terminal.send` (func, строка 64)
+- `_open_page` (func, строка 81)
+- `test_exhausted_empty_answer_reports_a_reason` (func, строка 97)
+- `test_guard_recovered_answer_does_not_report_exhaustion` (func, строка 110)
+- `test_feed_keeps_an_empty_message_that_carries_events` (func, строка 120)
+- `test_feed_still_hides_an_empty_message_without_events` (func, строка 141)
 
 ### `tests/test_extra_headers.py`
 - `test_template_is_filled_with_the_session_id` (func, строка 24)
@@ -6166,6 +6397,16 @@
 - `test_availability_is_cached` (func, строка 111)
 - `test_availability_is_cached._Probe` (class, строка 115)
 - `test_availability_is_cached.fake_run` (func, строка 118)
+
+### `tests/test_gateway_5xx_retry.py`
+- `fast_retries` (func, строка 22)
+- `_assistant` (func, строка 39)
+- `_ok_resp` (func, строка 50)
+- `_gateway_resp` (func, строка 57)
+- `test_bearer_request_survives_a_504_after_retries` (func, строка 69)
+- `test_exhausted_504_raises_a_clean_network_error` (func, строка 89)
+- `test_definitive_500_stays_unretried` (func, строка 107)
+- `test_chat_tool_loop_resends_a_transient_502` (func, строка 122)
 
 ### `tests/test_gateway_dto.py`
 - `test_dialog_request_accepts_a_complete_request` (func, строка 33)
@@ -6232,6 +6473,71 @@
 - `test_release_root_survives_a_failing_service` (func, строка 217)
 - `test_release_root_survives_a_failing_service._Service` (class, строка 218)
 - `test_release_root_survives_a_failing_service._Service.release_tree` (func, строка 219)
+
+### `tests/test_gigachat_cache_session_step.py`
+- `_Runtime` (class, строка 23)
+- `_Runtime.__init__` (func, строка 26)
+- `_Runtime.emit` (func, строка 31)
+- `_Runtime.drain` (func, строка 34)
+- `_Runtime.require_send_request` (func, строка 37)
+- `_Runtime._send` (func, строка 40)
+- `_state` (func, строка 45)
+- `_call_model` (func, строка 53)
+- `test_step_passes_the_thread_as_session_id` (func, строка 66)
+- `test_step_without_a_thread_sends_no_session` (func, строка 72)
+- `test_empty_answer_retry_keeps_the_session_id` (func, строка 77)
+- `_usage` (func, строка 95)
+- `_report` (func, строка 101)
+- `test_precached_tokens_are_read_as_the_cache` (func, строка 107)
+- `test_exclusive_precached_tokens_are_added_to_the_prompt` (func, строка 112)
+- `test_precached_tokens_without_the_flag_stay_inclusive` (func, строка 117)
+- `test_openai_shaped_details_still_win_when_present` (func, строка 123)
+
+### `tests/test_gigachat_cache_zone.py`
+- `_svc` (func, строка 25)
+- `test_flagship_max_tokens_stays_inside_the_cache_zone` (func, строка 29)
+- `test_clamp_tames_an_oversized_request` (func, строка 38)
+
+### `tests/test_gigachat_native_tools.py`
+- `_catalog` (func, строка 19)
+- `test_ai_studio_declares_native_models` (func, строка 26)
+- `test_cloud_declares_native_models` (func, строка 37)
+- `test_defaults_catalogs_match_services` (func, строка 50)
+- `test_deepseek_catalog_declares_native_models` (func, строка 57)
+- `test_native_enabled_by_model_prefix` (func, строка 70)
+- `test_native_disabled_for_a_foreign_model` (func, строка 77)
+- `test_cloud_model_matches_its_prefix` (func, строка 85)
+- `test_single_tool_call_becomes_fenced_json` (func, строка 95)
+- `test_several_tool_calls_become_a_batch` (func, строка 107)
+- `test_markup_parses_back_into_the_same_calls` (func, строка 122)
+- `test_no_calls_give_empty_markup` (func, строка 134)
+- `test_passthrough_does_not_enter_the_platform_tool_loop` (func, строка 143)
+- `test_plain_native_tools_still_use_the_platform_loop` (func, строка 156)
+- `test_cloud_only_gigachat_receives_tool_specs` (func, строка 166)
+- `test_cloud_only_deepseek_receives_tool_specs` (func, строка 182)
+- `test_yandex_only_deepseek_receives_tool_specs` (func, строка 199)
+- `test_specs_carry_the_known_arguments` (func, строка 211)
+- `test_specs_fall_back_to_a_permissive_schema` (func, строка 224)
+
+### `tests/test_gigachat_session_header.py`
+- `test_catalog_declares_the_session_header` (func, строка 27)
+- `test_catalog_still_keeps_one_system_message` (func, строка 34)
+- `test_header_is_filled_from_the_dialogue` (func, строка 40)
+- `test_header_is_dropped_without_a_dialogue` (func, строка 48)
+
+### `tests/test_gigachat_usage_accounting.py`
+- `_usage` (func, строка 34)
+- `_report` (func, строка 45)
+- `test_exclusive_input_is_summed_into_the_full_prompt` (func, строка 58)
+- `test_exclusive_share_is_below_one_hundred` (func, строка 65)
+- `test_exclusive_without_any_cache_is_unchanged` (func, строка 73)
+- `test_inclusive_provider_is_not_summed` (func, строка 82)
+- `test_missing_flag_means_the_inclusive_convention` (func, строка 89)
+- `test_no_service_keeps_the_inclusive_convention` (func, строка 95)
+- `test_output_tokens_are_reported_as_sent` (func, строка 100)
+- `test_gigachat_catalog_declares_the_exclusive_convention` (func, строка 109)
+- `test_other_catalogs_do_not_claim_the_convention` (func, строка 116)
+- `test_service_name_resolves_to_its_catalog` (func, строка 121)
 
 ### `tests/test_github_connector_rest.py`
 - `isolated_connector` (func, строка 22)
@@ -6404,6 +6710,36 @@
 - `test_ghr_create_tag_missing_tag_and_repo` (func, строка 369)
 - `test_ghr_create_tag_wraps_connector_error` (func, строка 378)
 
+### `tests/test_hidden_services.py`
+- `_drop_ui_modules` (func, строка 59)
+- `_load_catalog` (func, строка 66)
+- `_selectbox_options` (func, строка 72)
+- `test_hidden_flag_declared_in_both_gigachat_ai_studio_copies` (func, строка 83)
+- `test_open_providers_stay_without_the_flag` (func, строка 91)
+- `test_is_hidden_service_reads_only_the_flag` (func, строка 99)
+- `test_visible_services_filters_hidden_entries` (func, строка 108)
+- `test_visible_services_reads_the_full_registry_by_default` (func, строка 120)
+- `test_assistant_form_omits_hidden_provider` (func, строка 131)
+- `test_orchestrator_model_settings_omit_hidden_provider` (func, строка 157)
+- `test_web_search_picker_skips_hidden_provider` (func, строка 180)
+- `test_auto_service_resolver_skips_hidden_provider` (func, строка 190)
+
+### `tests/test_history_without_cot.py`
+- `_FakeCore` (class, строка 21)
+- `_FakeCore.__init__` (func, строка 24)
+- `_FakeCore.set_history` (func, строка 27)
+- `_FakeCore.set_send_request` (func, строка 30)
+- `_FakeDispatcher` (class, строка 34)
+- `_FakeDispatcher.__init__` (func, строка 37)
+- `_FakeDispatcher.dispatch` (func, строка 40)
+- `_FakeDispatcher.dispatch_json` (func, строка 43)
+- `_run_answer` (func, строка 47)
+- `_assistant_entries` (func, строка 65)
+- `test_analysis_block_is_not_stored_in_history` (func, строка 69)
+- `test_reflection_block_is_not_emitted_to_the_chat` (func, строка 78)
+- `test_the_answer_itself_survives_the_cleanup` (func, строка 87)
+- `test_plain_answer_is_byte_identical` (func, строка 96)
+
 ### `tests/test_i18n_serialization.py`
 - `test_dumps_lang_preserves_insertion_order` (func, строка 20)
 - `test_dumps_lang_sort_keys_is_alphabetical` (func, строка 32)
@@ -6461,6 +6797,24 @@
 - `_workspace_root` (func, строка 335)
 - `test_loop_payload_snapshot` (func, строка 345)
 - `_first_difference` (func, строка 370)
+
+### `tests/test_loop_idle_guard.py`
+- `_Dispatcher` (class, строка 26)
+- `_Dispatcher.__init__` (func, строка 29)
+- `_Dispatcher.dispatch_json` (func, строка 32)
+- `_Dispatcher.dispatch` (func, строка 36)
+- `_skill` (func, строка 41)
+- `_sender` (func, строка 46)
+- `_sender._send` (func, строка 50)
+- `_tool_call` (func, строка 60)
+- `test_bare_continue_stops_before_burning_the_budget` (func, строка 66)
+- `test_bare_continue_reports_a_cause` (func, строка 74)
+- `test_empty_marker_variants_all_stop` (func, строка 81)
+- `test_bare_done_without_work_is_not_a_success` (func, строка 94)
+- `test_bare_done_does_not_claim_a_report` (func, строка 101)
+- `test_done_after_real_work_still_finishes` (func, строка 110)
+- `test_continue_with_progress_is_not_treated_as_idle` (func, строка 122)
+- `test_single_idle_turn_does_not_stop_a_working_run` (func, строка 136)
 
 ### `tests/test_marketplace_agent_installer.py`
 - `_agent_files` (func, строка 27)
@@ -7215,6 +7569,14 @@
 - `test_take_catalog_replaces_an_edited_base` (func, строка 259)
 - `test_the_generated_manifest_is_outside_the_hashing_area` (func, строка 282)
 - `_installed_folder` (func, строка 308)
+
+### `tests/test_markup_notice_neutral.py`
+- `test_stop_notice_does_not_name_the_dialect` (func, строка 20)
+- `test_stop_notice_asks_for_json` (func, строка 24)
+- `test_signature_hint_does_not_name_the_dialect` (func, строка 30)
+- `test_signature_hint_names_the_missing_parameters` (func, строка 35)
+- `test_signature_hint_shows_a_fenced_json_example` (func, строка 41)
+- `test_invalid_markup_result_key_is_neutral` (func, строка 47)
 
 ### `tests/test_mcp_catalog.py`
 - `isolated_data_dir` (func, строка 36)
@@ -8341,6 +8703,28 @@
 - `test_custom_orchestrator_has_no_reset` (func, строка 123)
 - `test_reset_button_calls_reset_builtin_prompt` (func, строка 128)
 
+### `tests/test_orchestrator_ready_models.py`
+- `isolated_db` (func, строка 30)
+- `test_defaults_list_the_measured_models` (func, строка 42)
+- `test_absent_value_falls_back_to_defaults` (func, строка 61)
+- `test_saved_mapping_round_trips` (func, строка 68)
+- `test_reset_restores_the_bundled_defaults` (func, строка 97)
+- `test_provider_without_entry_keeps_its_catalog` (func, строка 119)
+- `test_entry_limits_the_choice_to_its_models` (func, строка 128)
+- `test_empty_entry_hides_every_model` (func, строка 138)
+- `test_is_ready_model_answers_per_pair` (func, строка 148)
+- `test_shipped_catalogs_cover_the_default_models` (func, строка 161)
+
+### `tests/test_orchestrator_ready_models_ui.py`
+- `isolated_db` (func, строка 53)
+- `_drop_ui_modules` (func, строка 65)
+- `_render` (func, строка 72)
+- `test_main_model_picker_offers_only_ready_models` (func, строка 95)
+- `test_search_model_picker_offers_only_ready_models` (func, строка 110)
+- `test_provider_without_entry_keeps_its_catalog` (func, строка 122)
+- `test_optional_capability_models_stay_unfiltered` (func, строка 134)
+- `test_emptied_entry_explains_the_empty_picker` (func, строка 146)
+
 ### `tests/test_orchestrator_security_tab.py`
 - `st_env` (func, строка 29)
 - `_orch` (func, строка 39)
@@ -8569,122 +8953,122 @@
 - `TestDSML.test_marker_dialect_multiple_invokes_keep_all_arguments` (func, строка 530)
 - `TestDSML.test_marker_dialect_per_parameter_tags` (func, строка 537)
 - `TestDSML.test_marker_dialect_is_validated_as_complete` (func, строка 549)
-- `TestDSML.test_dsml_hint_does_not_deny_the_fallback` (func, строка 557)
-- `TestDSML.test_ui_strip_removes_marker_markup` (func, строка 564)
-- `TestDSML.test_marker_dialect_stray_attribute_fragment_before_json` (func, строка 572)
-- `TestDSML.test_marker_dialect_double_wrapped_json_string` (func, строка 586)
-- `TestDSML.test_marker_dialect_closing_tag_without_element_name` (func, строка 596)
-- `TestDSML.test_marker_dialect_nameless_close_keeps_calls_separate` (func, строка 616)
-- `TestDSML.test_parse_dsml_with_tool_calls_wrapper` (func, строка 636)
-- `TestManualMode` (class, строка 653)
-- `TestManualMode.test_manual_mode_rejects_self_apply_edit` (func, строка 654)
-- `TestManualMode.test_manual_mode_rejects_self_discard_edit` (func, строка 671)
-- `TestManualMode.test_autonomous_mode_apply_still_filtered_from_model` (func, строка 682)
-- `TestManualMode.test_loop_propose_file_awaits_approval_in_manual` (func, строка 694)
-- `TestManualMode.test_loop_propose_file_auto_apply` (func, строка 707)
-- `TestManualMode.test_loop_auto_continue_without_final_phrase` (func, строка 727)
-- `TestManualMode.test_loop_auto_stops_on_user_question` (func, строка 743)
-- `TestManualMode.test_loop_auto_stops_on_approve_question_english` (func, строка 758)
-- `TestLoopStatus` (class, строка 774)
-- `TestLoopStatus.test_parse_loop_status_continue` (func, строка 775)
-- `TestLoopStatus.test_parse_loop_status_awaiting_user` (func, строка 779)
-- `TestLoopStatus.test_parse_loop_status_missing` (func, строка 783)
-- `TestLoopStatus.test_parse_loop_status_case_insensitive` (func, строка 787)
-- `TestLoopStatus.test_loop_status_continue_trumps_heuristics` (func, строка 791)
-- `TestLoopStatus.test_loop_status_awaiting_user_stops_immediately` (func, строка 802)
-- `TestLoopStatus.test_loop_status_fallback_to_legacy_marker` (func, строка 814)
-- `TestLoopStatus.test_loop_status_takes_precedence_over_legacy` (func, строка 826)
-- `TestEconomyCacheMode` (class, строка 841)
-- `TestEconomyCacheMode._state` (func, строка 842)
-- `TestEconomyCacheMode._shown` (func, строка 855)
-- `TestEconomyCacheMode._patch_tail` (func, строка 859)
-- `TestEconomyCacheMode.test_cache_enabled_full_thread_when_within_window` (func, строка 863)
-- `TestEconomyCacheMode.test_cache_enabled_reaches_end_of_window` (func, строка 873)
-- `TestEconomyCacheMode.test_cache_enabled_exceeding_window_fixes_anchor` (func, строка 881)
-- `TestEconomyCacheMode.test_cache_enabled_anchor_stays_stable_across_requests` (func, строка 891)
-- `TestEconomyCacheMode.test_cache_enabled_anchor_shifts_after_window_overflow` (func, строка 904)
-- `TestEconomyCacheMode.test_cache_enabled_meta_change_resets_anchor` (func, строка 917)
-- `TestEconomyCacheMode.test_legacy_mode_still_returns_tail` (func, строка 929)
-- `TestEconomyCacheMode.test_multiplier_one_disables_cache_mode` (func, строка 937)
-- `TestEconomyCacheMode.test_carry_over_economy_cache_preserves_anchor` (func, строка 945)
-- `TestEconomyCacheMode.test_first_workspace_detection_does_not_reset_anchor` (func, строка 973)
-- `TestEconomyCacheMode.test_initial_workspace_info_does_not_reset_anchor` (func, строка 994)
-- `TestEconomyCacheMode.test_real_workspace_switch_resets_anchor` (func, строка 1003)
-- `TestEconomyCacheMode.test_per_state_tail_overrides_global_default` (func, строка 1026)
-- `TestEconomyCacheMode.test_carry_over_preserves_tail` (func, строка 1041)
-- `TestEconomyCacheMode.test_economy_cache_dict_roundtrip_through_cleared_state` (func, строка 1050)
-- `TestEconomyCacheMode.test_apply_economy_cache_ignores_empty_data` (func, строка 1068)
-- `TestEconomyCacheMode.test_full_accumulation_cycle_ui_style` (func, строка 1076)
-- `TestEconomyCacheMode.test_full_accumulation_cycle_ui_style.make_state` (func, строка 1091)
-- `TestEconomyCacheMode.test_full_accumulation_cycle_ui_style.turn` (func, строка 1104)
-- `TestPlanConfirmationStops` (class, строка 1148)
-- `TestPlanConfirmationStops.test_plan_after_tool_result_stops_even_without_loop_status` (func, строка 1149)
-- `TestPlanConfirmationStops.test_plan_without_question_mark_stops` (func, строка 1168)
-- `TestPlanConfirmationStops.test_confirmation_request_without_question_mark_stops` (func, строка 1183)
-- `TestPlanConfirmationStops.test_bullet_plan_stops` (func, строка 1197)
-- `TestPlanConfirmationStops.test_intermediate_report_without_plan_still_continues` (func, строка 1210)
-- `TestPlanConfirmationStops.test_confirmation_request_word_forms_positive` (func, строка 1224)
-- `TestPlanConfirmationStops.test_confirmation_request_negative` (func, строка 1237)
-- `TestUnparsedDiagnostics` (class, строка 1252)
-- `TestUnparsedDiagnostics.test_diagnostics_describes_parse_failure` (func, строка 1255)
-- `TestUnparsedDiagnostics.test_signature_stable_and_distinct` (func, строка 1266)
-- `TestUnparsedDiagnostics.test_parse_failure_feeds_diagnostics_to_model` (func, строка 1279)
-- `TestUnparsedDiagnostics.test_duplicate_failed_call_blocked` (func, строка 1288)
-- `TestUnparsedDiagnostics.test_failure_adds_guidance` (func, строка 1303)
-- `TestUnparsedDiagnostics.test_truncated_fenced_json_detected` (func, строка 1318)
-- `TestUnparsedDiagnostics.test_truncated_detection_negatives` (func, строка 1334)
-- `TestUnparsedDiagnostics.test_unbalanced_json_details_reports_unclosed_constructs` (func, строка 1345)
-- `TestUnparsedDiagnostics.test_truncated_diagnostic_names_unclosed_constructs` (func, строка 1360)
-- `TestUnparsedDiagnostics.test_multiple_valid_tool_call_blocks_are_legal_batch` (func, строка 1374)
-- `TestUnparsedDiagnostics.test_partially_parsed_batch_diagnoses_only_broken_block` (func, строка 1386)
-- `test_live_loop_history_entries_get_ts` (func, строка 1404)
-- `TestDsmlValidation` (class, строка 1424)
-- `TestDsmlValidation.test_dsml_read_file_requires_path` (func, строка 1425)
-- `TestDsmlValidation.test_dsml_search_in_files_requires_query` (func, строка 1431)
-- `TestDsmlValidation.test_dsml_run_code_requires_mode_param` (func, строка 1437)
-- `TestDsmlValidation.test_dsml_rag_search_requires_slug` (func, строка 1444)
-- `TestDsmlValidation.test_dsml_optional_args_tool_valid` (func, строка 1450)
-- `TestDsmlStepLoop` (class, строка 1455)
-- `TestDsmlStepLoop.test_invalid_dsml_not_dispatched_guides_json` (func, строка 1456)
-- `TestDsmlStepLoop.test_invalid_dsml_not_dispatched_guides_json.RecDispatcher` (class, строка 1459)
-- `TestDsmlStepLoop.test_invalid_dsml_not_dispatched_guides_json.RecDispatcher.dispatch_json` (func, строка 1460)
-- `TestDsmlStepLoop.test_invalid_dsml_not_dispatched_guides_json.RecDispatcher.dispatch` (func, строка 1464)
-- `TestDsmlStepLoop.test_valid_dsml_is_dispatched` (func, строка 1477)
-- `TestDsmlStepLoop.test_valid_dsml_is_dispatched.RecDispatcher` (class, строка 1480)
-- `TestDsmlStepLoop.test_valid_dsml_is_dispatched.RecDispatcher.dispatch_json` (func, строка 1481)
-- `TestDsmlStepLoop.test_valid_dsml_is_dispatched.RecDispatcher.dispatch` (func, строка 1485)
-- `TestDsmlStepLoop.test_valid_dsml_success_appends_json_notice` (func, строка 1501)
-- `TestDsmlStepLoop.test_valid_dsml_success_appends_json_notice.RecDispatcher` (class, строка 1504)
-- `TestDsmlStepLoop.test_valid_dsml_success_appends_json_notice.RecDispatcher.dispatch_json` (func, строка 1505)
-- `TestDsmlStepLoop.test_valid_dsml_success_appends_json_notice.RecDispatcher.dispatch` (func, строка 1508)
-- `TestDsmlStepLoop.test_plain_json_success_gets_no_dsml_notice` (func, строка 1518)
-- `TestDsmlStepLoop.test_plain_json_success_gets_no_dsml_notice.RecDispatcher` (class, строка 1521)
-- `TestDsmlStepLoop.test_plain_json_success_gets_no_dsml_notice.RecDispatcher.dispatch_json` (func, строка 1522)
-- `TestDsmlStepLoop.test_plain_json_success_gets_no_dsml_notice.RecDispatcher.dispatch` (func, строка 1525)
-- `TestDsmlStepLoop.test_mixed_json_with_dsml_tail_success_gets_notice` (func, строка 1534)
-- `TestDsmlStepLoop.test_mixed_json_with_dsml_tail_success_gets_notice.RecDispatcher` (class, строка 1537)
-- `TestDsmlStepLoop.test_mixed_json_with_dsml_tail_success_gets_notice.RecDispatcher.dispatch_json` (func, строка 1538)
-- `TestDsmlStepLoop.test_mixed_json_with_dsml_tail_success_gets_notice.RecDispatcher.dispatch` (func, строка 1541)
-- `TestToolFailCounts` (class, строка 1559)
-- `TestToolFailCounts._run_failing_patch` (func, строка 1564)
-- `TestToolFailCounts._last_result` (func, строка 1574)
-- `TestToolFailCounts.test_two_failures_no_switch_hint` (func, строка 1578)
-- `TestToolFailCounts.test_third_failure_adds_switch_hint` (func, строка 1586)
-- `TestToolFailCounts.test_success_resets_counter` (func, строка 1598)
-- `TestToolFailCounts.test_other_tool_success_resets` (func, строка 1608)
-- `TestToolFailCounts.test_helper_functions_directly` (func, строка 1618)
-- `_spiral_text` (func, строка 1642)
-- `TestDiagnosticsDedup` (class, строка 1649)
-- `TestDiagnosticsDedup.test_identical_block_count_same_blocks` (func, строка 1653)
-- `TestDiagnosticsDedup.test_identical_block_count_unclosed_tail` (func, строка 1661)
-- `TestDiagnosticsDedup.test_compact_response_on_spiral` (func, строка 1668)
-- `TestDiagnosticsDedup.test_dedupe_into_max_five` (func, строка 1684)
-- `test_spiral_never_grows_context` (func, строка 1694)
-- `TestSingleModelRouting` (class, строка 1712)
-- `TestSingleModelRouting.test_weak_step_still_calls_main_model` (func, строка 1716)
-- `TestSingleModelRouting.test_weak_step_still_calls_main_model.fake_send` (func, строка 1720)
-- `TestSingleModelRouting.test_run_agent_loop_uses_main_model_only` (func, строка 1747)
-- `TestSingleModelRouting.test_run_agent_loop_uses_main_model_only.fake_send` (func, строка 1751)
+- `TestDSML.test_dsml_hint_states_the_json_contract_only` (func, строка 557)
+- `TestDSML.test_ui_strip_removes_marker_markup` (func, строка 565)
+- `TestDSML.test_marker_dialect_stray_attribute_fragment_before_json` (func, строка 573)
+- `TestDSML.test_marker_dialect_double_wrapped_json_string` (func, строка 587)
+- `TestDSML.test_marker_dialect_closing_tag_without_element_name` (func, строка 597)
+- `TestDSML.test_marker_dialect_nameless_close_keeps_calls_separate` (func, строка 617)
+- `TestDSML.test_parse_dsml_with_tool_calls_wrapper` (func, строка 637)
+- `TestManualMode` (class, строка 654)
+- `TestManualMode.test_manual_mode_rejects_self_apply_edit` (func, строка 655)
+- `TestManualMode.test_manual_mode_rejects_self_discard_edit` (func, строка 672)
+- `TestManualMode.test_autonomous_mode_apply_still_filtered_from_model` (func, строка 683)
+- `TestManualMode.test_loop_propose_file_awaits_approval_in_manual` (func, строка 695)
+- `TestManualMode.test_loop_propose_file_auto_apply` (func, строка 708)
+- `TestManualMode.test_loop_auto_continue_without_final_phrase` (func, строка 728)
+- `TestManualMode.test_loop_auto_stops_on_user_question` (func, строка 744)
+- `TestManualMode.test_loop_auto_stops_on_approve_question_english` (func, строка 759)
+- `TestLoopStatus` (class, строка 775)
+- `TestLoopStatus.test_parse_loop_status_continue` (func, строка 776)
+- `TestLoopStatus.test_parse_loop_status_awaiting_user` (func, строка 780)
+- `TestLoopStatus.test_parse_loop_status_missing` (func, строка 784)
+- `TestLoopStatus.test_parse_loop_status_case_insensitive` (func, строка 788)
+- `TestLoopStatus.test_loop_status_continue_trumps_heuristics` (func, строка 792)
+- `TestLoopStatus.test_loop_status_awaiting_user_stops_immediately` (func, строка 803)
+- `TestLoopStatus.test_loop_status_fallback_to_legacy_marker` (func, строка 815)
+- `TestLoopStatus.test_loop_status_takes_precedence_over_legacy` (func, строка 827)
+- `TestEconomyCacheMode` (class, строка 842)
+- `TestEconomyCacheMode._state` (func, строка 843)
+- `TestEconomyCacheMode._shown` (func, строка 856)
+- `TestEconomyCacheMode._patch_tail` (func, строка 860)
+- `TestEconomyCacheMode.test_cache_enabled_full_thread_when_within_window` (func, строка 864)
+- `TestEconomyCacheMode.test_cache_enabled_reaches_end_of_window` (func, строка 874)
+- `TestEconomyCacheMode.test_cache_enabled_exceeding_window_fixes_anchor` (func, строка 882)
+- `TestEconomyCacheMode.test_cache_enabled_anchor_stays_stable_across_requests` (func, строка 892)
+- `TestEconomyCacheMode.test_cache_enabled_anchor_shifts_after_window_overflow` (func, строка 905)
+- `TestEconomyCacheMode.test_cache_enabled_meta_change_resets_anchor` (func, строка 918)
+- `TestEconomyCacheMode.test_legacy_mode_still_returns_tail` (func, строка 930)
+- `TestEconomyCacheMode.test_multiplier_one_disables_cache_mode` (func, строка 938)
+- `TestEconomyCacheMode.test_carry_over_economy_cache_preserves_anchor` (func, строка 946)
+- `TestEconomyCacheMode.test_first_workspace_detection_does_not_reset_anchor` (func, строка 974)
+- `TestEconomyCacheMode.test_initial_workspace_info_does_not_reset_anchor` (func, строка 995)
+- `TestEconomyCacheMode.test_real_workspace_switch_resets_anchor` (func, строка 1004)
+- `TestEconomyCacheMode.test_per_state_tail_overrides_global_default` (func, строка 1027)
+- `TestEconomyCacheMode.test_carry_over_preserves_tail` (func, строка 1042)
+- `TestEconomyCacheMode.test_economy_cache_dict_roundtrip_through_cleared_state` (func, строка 1051)
+- `TestEconomyCacheMode.test_apply_economy_cache_ignores_empty_data` (func, строка 1069)
+- `TestEconomyCacheMode.test_full_accumulation_cycle_ui_style` (func, строка 1077)
+- `TestEconomyCacheMode.test_full_accumulation_cycle_ui_style.make_state` (func, строка 1092)
+- `TestEconomyCacheMode.test_full_accumulation_cycle_ui_style.turn` (func, строка 1105)
+- `TestPlanConfirmationStops` (class, строка 1149)
+- `TestPlanConfirmationStops.test_plan_after_tool_result_stops_even_without_loop_status` (func, строка 1150)
+- `TestPlanConfirmationStops.test_plan_without_question_mark_stops` (func, строка 1169)
+- `TestPlanConfirmationStops.test_confirmation_request_without_question_mark_stops` (func, строка 1184)
+- `TestPlanConfirmationStops.test_bullet_plan_stops` (func, строка 1198)
+- `TestPlanConfirmationStops.test_intermediate_report_without_plan_still_continues` (func, строка 1211)
+- `TestPlanConfirmationStops.test_confirmation_request_word_forms_positive` (func, строка 1225)
+- `TestPlanConfirmationStops.test_confirmation_request_negative` (func, строка 1238)
+- `TestUnparsedDiagnostics` (class, строка 1253)
+- `TestUnparsedDiagnostics.test_diagnostics_describes_parse_failure` (func, строка 1256)
+- `TestUnparsedDiagnostics.test_signature_stable_and_distinct` (func, строка 1267)
+- `TestUnparsedDiagnostics.test_parse_failure_feeds_diagnostics_to_model` (func, строка 1280)
+- `TestUnparsedDiagnostics.test_duplicate_failed_call_blocked` (func, строка 1289)
+- `TestUnparsedDiagnostics.test_failure_adds_guidance` (func, строка 1304)
+- `TestUnparsedDiagnostics.test_truncated_fenced_json_detected` (func, строка 1319)
+- `TestUnparsedDiagnostics.test_truncated_detection_negatives` (func, строка 1335)
+- `TestUnparsedDiagnostics.test_unbalanced_json_details_reports_unclosed_constructs` (func, строка 1346)
+- `TestUnparsedDiagnostics.test_truncated_diagnostic_names_unclosed_constructs` (func, строка 1361)
+- `TestUnparsedDiagnostics.test_multiple_valid_tool_call_blocks_are_legal_batch` (func, строка 1375)
+- `TestUnparsedDiagnostics.test_partially_parsed_batch_diagnoses_only_broken_block` (func, строка 1387)
+- `test_live_loop_history_entries_get_ts` (func, строка 1405)
+- `TestDsmlValidation` (class, строка 1425)
+- `TestDsmlValidation.test_dsml_read_file_requires_path` (func, строка 1426)
+- `TestDsmlValidation.test_dsml_search_in_files_requires_query` (func, строка 1432)
+- `TestDsmlValidation.test_dsml_run_code_requires_mode_param` (func, строка 1438)
+- `TestDsmlValidation.test_dsml_rag_search_requires_slug` (func, строка 1445)
+- `TestDsmlValidation.test_dsml_optional_args_tool_valid` (func, строка 1451)
+- `TestDsmlStepLoop` (class, строка 1456)
+- `TestDsmlStepLoop.test_invalid_dsml_not_dispatched_guides_json` (func, строка 1457)
+- `TestDsmlStepLoop.test_invalid_dsml_not_dispatched_guides_json.RecDispatcher` (class, строка 1460)
+- `TestDsmlStepLoop.test_invalid_dsml_not_dispatched_guides_json.RecDispatcher.dispatch_json` (func, строка 1461)
+- `TestDsmlStepLoop.test_invalid_dsml_not_dispatched_guides_json.RecDispatcher.dispatch` (func, строка 1465)
+- `TestDsmlStepLoop.test_valid_dsml_is_dispatched` (func, строка 1478)
+- `TestDsmlStepLoop.test_valid_dsml_is_dispatched.RecDispatcher` (class, строка 1481)
+- `TestDsmlStepLoop.test_valid_dsml_is_dispatched.RecDispatcher.dispatch_json` (func, строка 1482)
+- `TestDsmlStepLoop.test_valid_dsml_is_dispatched.RecDispatcher.dispatch` (func, строка 1486)
+- `TestDsmlStepLoop.test_valid_dsml_success_appends_json_notice` (func, строка 1502)
+- `TestDsmlStepLoop.test_valid_dsml_success_appends_json_notice.RecDispatcher` (class, строка 1505)
+- `TestDsmlStepLoop.test_valid_dsml_success_appends_json_notice.RecDispatcher.dispatch_json` (func, строка 1506)
+- `TestDsmlStepLoop.test_valid_dsml_success_appends_json_notice.RecDispatcher.dispatch` (func, строка 1509)
+- `TestDsmlStepLoop.test_plain_json_success_gets_no_dsml_notice` (func, строка 1519)
+- `TestDsmlStepLoop.test_plain_json_success_gets_no_dsml_notice.RecDispatcher` (class, строка 1522)
+- `TestDsmlStepLoop.test_plain_json_success_gets_no_dsml_notice.RecDispatcher.dispatch_json` (func, строка 1523)
+- `TestDsmlStepLoop.test_plain_json_success_gets_no_dsml_notice.RecDispatcher.dispatch` (func, строка 1526)
+- `TestDsmlStepLoop.test_mixed_json_with_dsml_tail_success_gets_notice` (func, строка 1535)
+- `TestDsmlStepLoop.test_mixed_json_with_dsml_tail_success_gets_notice.RecDispatcher` (class, строка 1538)
+- `TestDsmlStepLoop.test_mixed_json_with_dsml_tail_success_gets_notice.RecDispatcher.dispatch_json` (func, строка 1539)
+- `TestDsmlStepLoop.test_mixed_json_with_dsml_tail_success_gets_notice.RecDispatcher.dispatch` (func, строка 1542)
+- `TestToolFailCounts` (class, строка 1560)
+- `TestToolFailCounts._run_failing_patch` (func, строка 1565)
+- `TestToolFailCounts._last_result` (func, строка 1575)
+- `TestToolFailCounts.test_two_failures_no_switch_hint` (func, строка 1579)
+- `TestToolFailCounts.test_third_failure_adds_switch_hint` (func, строка 1587)
+- `TestToolFailCounts.test_success_resets_counter` (func, строка 1599)
+- `TestToolFailCounts.test_other_tool_success_resets` (func, строка 1609)
+- `TestToolFailCounts.test_helper_functions_directly` (func, строка 1619)
+- `_spiral_text` (func, строка 1643)
+- `TestDiagnosticsDedup` (class, строка 1650)
+- `TestDiagnosticsDedup.test_identical_block_count_same_blocks` (func, строка 1654)
+- `TestDiagnosticsDedup.test_identical_block_count_unclosed_tail` (func, строка 1662)
+- `TestDiagnosticsDedup.test_compact_response_on_spiral` (func, строка 1669)
+- `TestDiagnosticsDedup.test_dedupe_into_max_five` (func, строка 1685)
+- `test_spiral_never_grows_context` (func, строка 1695)
+- `TestSingleModelRouting` (class, строка 1713)
+- `TestSingleModelRouting.test_weak_step_still_calls_main_model` (func, строка 1717)
+- `TestSingleModelRouting.test_weak_step_still_calls_main_model.fake_send` (func, строка 1721)
+- `TestSingleModelRouting.test_run_agent_loop_uses_main_model_only` (func, строка 1748)
+- `TestSingleModelRouting.test_run_agent_loop_uses_main_model_only.fake_send` (func, строка 1752)
 
 ### `tests/test_phase1_core_pure.py`
 - `test_py_compile` (func, строка 52)
@@ -8800,6 +9184,16 @@
 - `test_fingerprint_stable_sensitive_and_doc_excluded` (func, строка 126)
 - `test_write_project_map_renders_header_and_scope` (func, строка 142)
 
+### `tests/test_project_relative_root_echo.py`
+- `test_echoed_root_is_not_nested` (func, строка 24)
+- `test_plain_relative_path_is_untouched` (func, строка 33)
+- `test_a_real_subfolder_named_like_the_root_still_works` (func, строка 42)
+- `test_absolute_path_is_unchanged` (func, строка 51)
+- `test_echo_reports_the_reinterpretation` (func, строка 59)
+- `test_tool_answer_carries_the_note_about_the_echo` (func, строка 71)
+- `test_clean_call_adds_no_note` (func, строка 87)
+- `test_echo_forms_are_recognised` (func, строка 100)
+
 ### `tests/test_prompt_guard_strict.py`
 - `TestSanitizeToolResultStrict` (class, строка 7)
 - `TestSanitizeToolResultStrict.test_strict_true_replaces_injection` (func, строка 17)
@@ -8827,15 +9221,39 @@
 - `test_improve_empty_model_output_raises.fake_send_request` (func, строка 155)
 - `test_improve_empty_model_output_raises.fake_build_assistant_dicts` (func, строка 162)
 
+### `tests/test_prompt_prefix_stability.py`
+- `_stable_head` (func, строка 21)
+- `_assemble` (func, строка 26)
+- `test_memory_size_line_has_no_revision_or_timestamp` (func, строка 33)
+- `test_memory_block_points_to_the_tool_instead_of_reporting_state` (func, строка 41)
+- `test_two_builds_share_the_same_head` (func, строка 48)
+- `test_volatile_facts_sit_at_the_tail_of_the_prompt` (func, строка 56)
+- `test_rag_status_block_is_not_in_the_prompt_head` (func, строка 72)
+
+### `tests/test_prompt_single_format.py`
+- `test_prompt_never_names_a_second_format` (func, строка 34)
+- `test_prompt_states_the_fenced_json_contract` (func, строка 42)
+- `test_devagent_prompt_does_not_show_angle_bracket_tool_calls` (func, строка 49)
+- `test_available_tools_block_asks_for_json_only` (func, строка 56)
+- `test_ya_agent_prompt_does_not_enumerate_legacy_wrappers` (func, строка 67)
+
+### `tests/test_prompt_tail_reminder.py`
+- `_prompt_with_reminder` (func, строка 24)
+- `test_reminder_is_appended_to_a_prompt` (func, строка 29)
+- `test_reminder_states_the_fenced_json_contract` (func, строка 36)
+- `test_reminder_never_names_a_second_dialect` (func, строка 44)
+- `test_reminder_keeps_an_empty_prompt_empty` (func, строка 51)
+- `test_reminder_follows_the_tool_catalog_and_precedes_the_date` (func, строка 56)
+
 ### `tests/test_propose_file.py`
 - `sandbox` (func, строка 23)
 - `test_propose_file_auto_applies_full_content` (func, строка 41)
 - `test_propose_file_creates_new_file_on_disk` (func, строка 70)
 - `test_apply_edit_after_manual_staging` (func, строка 83)
 - `test_verify_file_finds_expected_and_unexpected` (func, строка 102)
-- `test_verify_file_unknown_path` (func, строка 130)
-- `test_propose_file_in_tool_catalog` (func, строка 137)
-- `test_dispatch_routes_propose_file` (func, строка 145)
+- `test_verify_file_unknown_path` (func, строка 133)
+- `test_propose_file_in_tool_catalog` (func, строка 140)
+- `test_dispatch_routes_propose_file` (func, строка 148)
 
 ### `tests/test_propose_file_scenarios.py`
 - `sandbox` (func, строка 27)
@@ -9103,6 +9521,13 @@
 - `test_docx_is_extracted_without_run_code` (func, строка 172)
 - `test_single_file_mode_blocks_other_files` (func, строка 184)
 - `test_unsupported_format_returns_a_warning` (func, строка 201)
+
+### `tests/test_reasoning_tag_dialects.py`
+- `test_closed_block_of_every_dialect_is_removed` (func, строка 29)
+- `test_unclosed_block_keeps_the_payload_after_it` (func, строка 36)
+- `test_unclosed_block_without_payload_leaves_clean_prose` (func, строка 44)
+- `test_a_word_merely_containing_a_tag_name_is_kept` (func, строка 50)
+- `test_uppercase_dialect_is_removed_too` (func, строка 56)
 
 ### `tests/test_recent_workspaces.py`
 - `isolated_db` (func, строка 17)
@@ -9464,14 +9889,16 @@
 - `test_a_script_outside_the_workspace_is_mounted_read_only` (func, строка 187)
 - `test_an_inline_snippet_is_written_where_the_child_can_open_it` (func, строка 202)
 - `test_an_inline_snippet_falls_back_to_the_system_tree` (func, строка 224)
-- `test_the_linux_provider_widens_the_shared_tree_only_on_request` (func, строка 235)
-- `test_the_linux_provider_mounts_the_child_home_for_writing` (func, строка 244)
-- `test_the_linux_provider_mounts_the_workspace_read_only_when_confined` (func, строка 260)
-- `test_a_secret_file_is_masked_without_creating_a_directory` (func, строка 274)
-- `test_a_secret_directory_is_masked_with_a_private_tree` (func, строка 287)
-- `test_a_mask_inside_a_replaced_tree_is_skipped` (func, строка 299)
-- `test_a_missing_path_gets_no_mask_at_all` (func, строка 311)
-- `test_the_generated_argv_masks_a_secret_file_without_refusing` (func, строка 321)
+- `test_a_pytest_run_leaves_no_cache_directory_behind` (func, строка 235)
+- `test_a_plain_script_run_keeps_its_argv` (func, строка 249)
+- `test_the_linux_provider_widens_the_shared_tree_only_on_request` (func, строка 258)
+- `test_the_linux_provider_mounts_the_child_home_for_writing` (func, строка 267)
+- `test_the_linux_provider_mounts_the_workspace_read_only_when_confined` (func, строка 283)
+- `test_a_secret_file_is_masked_without_creating_a_directory` (func, строка 297)
+- `test_a_secret_directory_is_masked_with_a_private_tree` (func, строка 310)
+- `test_a_mask_inside_a_replaced_tree_is_skipped` (func, строка 322)
+- `test_a_missing_path_gets_no_mask_at_all` (func, строка 334)
+- `test_the_generated_argv_masks_a_secret_file_without_refusing` (func, строка 344)
 
 ### `tests/test_sandbox_status.py`
 - `StubProvider` (class, строка 22)
@@ -9793,6 +10220,19 @@
 - `test_defaults_and_legacy_service_files_stay_in_sync` (func, строка 129)
 - `test_every_shipped_model_declares_an_output_limit` (func, строка 143)
 
+### `tests/test_set_workspace_path_hint.py`
+- `test_switch_answer_states_the_relative_base` (func, строка 15)
+
+### `tests/test_settings_ready_models_ui.py`
+- `isolated_db` (func, строка 34)
+- `_render` (func, строка 46)
+- `_multiselect_call` (func, строка 61)
+- `test_selector_offers_the_catalog_with_the_stored_default` (func, строка 69)
+- `test_save_persists_the_selected_models` (func, строка 84)
+- `test_unticking_every_model_persists_an_empty_entry` (func, строка 106)
+- `test_reset_returns_the_bundled_list` (func, строка 133)
+- `test_reset_of_an_unconfigured_provider_drops_its_entry` (func, строка 144)
+
 ### `tests/test_sidebar_employees_nav.py`
 - `isolated_data` (func, строка 25)
 - `_fresh_ui` (func, строка 33)
@@ -9973,6 +10413,14 @@
 - `TestOrchestratorIntegration.test_enabled_skills_persist_in_config` (func, строка 281)
 - `TestOrchestratorIntegration.test_build_skill_dicts_appends_skills_metadata` (func, строка 291)
 - `TestOrchestratorIntegration.test_foreign_skills_not_in_prompt` (func, строка 317)
+
+### `tests/test_spawn_reports_root_run_id.py`
+- `_started_answer` (func, строка 20)
+- `test_background_spawn_answer_carries_the_root_run_id` (func, строка 29)
+- `test_a_root_that_spawned_itself_reports_its_own_id` (func, строка 36)
+- `test_spawn_payload_keeps_the_root_for_the_model` (func, строка 42)
+- `test_started_run_record_carries_the_root_of_its_parent` (func, строка 52)
+- `test_start_answer_is_documented_for_the_model` (func, строка 59)
 
 ### `tests/test_ssh_connector.py`
 - `isolated_data_dir` (func, строка 16)
@@ -10168,20 +10616,22 @@
 ### `tests/test_system_prompt_subagents.py`
 - `_text` (func, строка 17)
 - `test_header_carries_the_version` (func, строка 22)
-- `test_a_child_has_no_confirmation_button` (func, строка 26)
-- `test_the_prompt_matches_the_command_rules` (func, строка 39)
-- `test_a_subagent_does_not_ask_for_plan_approval` (func, строка 52)
-- `test_the_exception_keeps_the_other_gates` (func, строка 61)
-- `test_a_subagent_never_waits_for_a_confirmation` (func, строка 72)
-- `test_the_tools_section_documents_background_runs` (func, строка 81)
-- `test_unfinished_states_are_named_and_resumed` (func, строка 91)
-- `test_the_resume_chain_is_capped` (func, строка 102)
-- `test_claims_about_earlier_dialogs_need_a_search` (func, строка 110)
-- `test_the_approval_gate_itself_is_unchanged_for_top_level_dialogs` (func, строка 120)
-- `test_a_nontrivial_change_starts_with_a_survey_and_a_spec` (func, строка 131)
-- `test_linters_run_before_the_test_tiers` (func, строка 146)
-- `test_an_approved_series_keeps_running` (func, строка 157)
-- `test_the_prompt_stays_one_managed_file` (func, строка 168)
+- `test_a_new_project_folder_is_created_by_set_workspace` (func, строка 26)
+- `test_a_child_has_no_confirmation_button` (func, строка 42)
+- `test_the_prompt_matches_the_command_rules` (func, строка 55)
+- `test_a_subagent_does_not_ask_for_plan_approval` (func, строка 68)
+- `test_the_exception_keeps_the_other_gates` (func, строка 77)
+- `test_a_subagent_never_waits_for_a_confirmation` (func, строка 88)
+- `test_the_tools_section_documents_background_runs` (func, строка 97)
+- `test_unfinished_states_are_named_and_resumed` (func, строка 107)
+- `test_the_resume_chain_is_capped` (func, строка 118)
+- `test_claims_about_earlier_dialogs_need_a_search` (func, строка 126)
+- `test_the_approval_gate_itself_is_unchanged_for_top_level_dialogs` (func, строка 136)
+- `test_a_nontrivial_change_starts_with_a_survey_and_a_spec` (func, строка 147)
+- `test_linters_run_before_the_test_tiers` (func, строка 162)
+- `test_every_step_lints_before_it_tests` (func, строка 173)
+- `test_an_approved_series_keeps_running` (func, строка 186)
+- `test_the_prompt_stays_one_managed_file` (func, строка 197)
 
 ### `tests/test_task_journal_rule.py`
 - `journal_enabled` (func, строка 19)
@@ -10468,6 +10918,32 @@
 - `test_reset_dialog_clears_token_line_cache` (func, строка 150)
 - `test_token_line_localized_and_recomputed_on_lang_switch` (func, строка 165)
 
+### `tests/test_tool_array_payload_display.py`
+- `strip` (func, строка 28)
+- `_array_payload` (func, строка 35)
+- `test_array_payload_renders_nothing` (func, строка 44)
+- `test_array_payload_keeps_prose_around_it` (func, строка 51)
+- `test_array_of_two_calls_leaves_no_brackets` (func, строка 58)
+- `test_bare_empty_array_on_its_own_line_is_removed` (func, строка 70)
+- `test_empty_brackets_inside_prose_are_kept` (func, строка 77)
+- `test_code_inside_a_fence_survives` (func, строка 84)
+- `test_array_payload_marks_message_as_having_calls` (func, строка 94)
+
+### `tests/test_tool_catalog_contracts.py`
+- `_core` (func, строка 27)
+- `_workspace` (func, строка 32)
+- `_delegation_names` (func, строка 37)
+- `_mentions` (func, строка 44)
+- `test_the_two_catalogs_do_not_overlap` (func, строка 55)
+- `test_every_workspace_tool_has_an_argument_spec` (func, строка 61)
+- `test_every_argument_spec_belongs_to_a_known_tool` (func, строка 67)
+- `test_every_accepted_workspace_argument_is_named_in_its_description` (func, строка 74)
+- `test_every_allowed_core_argument_is_named_in_its_description` (func, строка 87)
+- `test_no_description_claims_no_args_while_a_spec_requires_one` (func, строка 99)
+- `test_required_and_optional_names_never_overlap` (func, строка 112)
+- `test_apply_patch_documents_the_fuzzy_boundary` (func, строка 122)
+- `test_write_project_map_documents_the_mapping_type` (func, строка 129)
+
 ### `tests/test_tool_classes.py`
 - `test_a_read_tool_is_not_mutating` (func, строка 23)
 - `test_a_write_tool_is_mutating` (func, строка 28)
@@ -10509,6 +10985,29 @@
 - `test_the_tool_passes_the_isolated_default` (func, строка 128)
 - `test_the_tool_honours_the_grant` (func, строка 136)
 - `test_the_tool_reads_the_grant_at_call_time` (func, строка 149)
+
+### `tests/test_tool_markup_resilience.py`
+- `test_missing_brace_in_json_wrapper_keeps_the_call` (func, строка 63)
+- `test_missing_brace_does_not_promote_an_inner_object` (func, строка 80)
+- `test_guard_complete_json_wrapper_is_unchanged` (func, строка 95)
+- `test_diagnostic_counts_a_broken_json_wrapper` (func, строка 108)
+- `test_diagnostic_names_the_unclosed_construct` (func, строка 115)
+- `test_guard_valid_json_wrapper_is_not_diagnosed` (func, строка 125)
+- `test_question_mark_inside_a_call_argument_is_not_a_question` (func, строка 136)
+- `test_guard_question_outside_the_call_is_still_a_question` (func, строка 146)
+- `_FakeCore` (class, строка 159)
+- `_FakeCore.__init__` (func, строка 162)
+- `_FakeCore.set_history` (func, строка 165)
+- `_FakeCore.set_send_request` (func, строка 168)
+- `_FakeDispatcher` (class, строка 172)
+- `_FakeDispatcher.__init__` (func, строка 175)
+- `_FakeDispatcher.dispatch` (func, строка 178)
+- `_FakeDispatcher.dispatch_json` (func, строка 181)
+- `_run_to_terminal` (func, строка 185)
+- `_run_to_terminal.send` (func, строка 191)
+- `test_empty_answer_is_retried_before_the_step_ends` (func, строка 208)
+- `test_empty_answer_retry_is_bounded` (func, строка 220)
+- `test_guard_non_empty_answer_is_not_retried` (func, строка 229)
 
 ### `tests/test_tool_result_size_cap.py`
 - `sandbox` (func, строка 30)
@@ -11296,6 +11795,20 @@
 - `test_run_test_code_mode_uses_neutral_cwd` (func, строка 190)
 - `test_tools_work_after_set_workspace` (func, строка 200)
 
+### `tests/test_workspace_neutral_rejection.py`
+- `isolated_db` (func, строка 34)
+- `clean_config_state` (func, строка 47)
+- `neutral` (func, строка 61)
+- `test_set_workspace_rejects_the_neutral_root` (func, строка 79)
+- `test_set_workspace_rejects_a_path_inside_the_neutral_tree` (func, строка 90)
+- `test_set_workspace_error_names_a_usable_destination` (func, строка 102)
+- `test_set_target_file_rejects_a_file_in_the_neutral_tree` (func, строка 112)
+- `test_neutral_choice_never_reports_success_while_tools_stay_blocked` (func, строка 125)
+- `test_current_workspace_marks_the_placeholder_in_the_empty_state` (func, строка 141)
+- `test_current_workspace_has_no_placeholder_for_a_selected_folder` (func, строка 152)
+- `test_set_workspace_description_warns_about_the_placeholder` (func, строка 165)
+- `test_a_real_folder_still_selects_and_unblocks_the_file_tools` (func, строка 177)
+
 ### `tests/test_yandex_responses.py`
 - `_yandex_cfg` (func, строка 29)
 - `_responses_payload` (func, строка 35)
@@ -11668,6 +12181,20 @@
 - `test_scenario_the_loop_hands_the_dialog_mode_to_the_tool._Dispatcher` (class, строка 161)
 - `test_scenario_the_loop_hands_the_dialog_mode_to_the_tool._Dispatcher._current_orchestrator_slug` (func, строка 164)
 
+### `tests/scenarios/test_delegation_markup_scenario.py`
+- `_mixed_dialect_spawn` (func, строка 39)
+- `_make_skill` (func, строка 57)
+- `_scripted_send` (func, строка 62)
+- `_scripted_send._send` (func, строка 65)
+- `RecordingDispatcher` (class, строка 74)
+- `RecordingDispatcher.__init__` (func, строка 77)
+- `RecordingDispatcher.dispatch_json` (func, строка 80)
+- `RecordingDispatcher.dispatch` (func, строка 84)
+- `_capture_launches` (func, строка 89)
+- `_capture_launches._fake` (func, строка 93)
+- `test_scenario_markup_spawn_starts_the_child` (func, строка 103)
+- `test_scenario_incomplete_markup_spawn_is_refused_with_guidance` (func, строка 131)
+
 ### `tests/scenarios/test_delegation_run_scenario.py`
 - `service` (func, строка 34)
 - `service._runner` (func, строка 38)
@@ -11767,6 +12294,23 @@
 - `test_scenario_more_than_five_employees` (func, строка 190)
 - `test_scenario_five_or_fewer_no_collapsed_block` (func, строка 221)
 
+### `tests/scenarios/test_empty_answer_scenarios.py`
+- `_FakeCore` (class, строка 27)
+- `_FakeCore.__init__` (func, строка 30)
+- `_FakeCore.set_history` (func, строка 33)
+- `_FakeCore.set_send_request` (func, строка 36)
+- `_FakeDispatcher` (class, строка 40)
+- `_FakeDispatcher.__init__` (func, строка 43)
+- `_FakeDispatcher.dispatch` (func, строка 46)
+- `_FakeDispatcher.dispatch_json` (func, строка 49)
+- `_run_step` (func, строка 53)
+- `_run_step.send` (func, строка 59)
+- `_render_feed` (func, строка 76)
+- `test_scenario_1_silent_step_becomes_a_visible_error` (func, строка 93)
+- `test_scenario_2_recovered_answer_keeps_the_dialog_going` (func, строка 109)
+- `test_scenario_3_tool_only_step_stays_in_the_feed` (func, строка 118)
+- `test_scenario_4_array_payload_leaves_no_bracket_residue` (func, строка 129)
+
 ### `tests/scenarios/test_empty_state_artifacts_scenario.py`
 - `isolated_data_dir` (func, строка 36)
 - `clean_config_state` (func, строка 74)
@@ -11781,6 +12325,14 @@
 - `test_scenario_empty_state_attachment_never_touches_foreign_project._Upload` (class, строка 209)
 - `test_scenario_empty_state_attachment_never_touches_foreign_project._Upload.__init__` (func, строка 210)
 - `test_scenario_empty_state_attachment_never_touches_foreign_project._Upload.read` (func, строка 214)
+
+### `tests/scenarios/test_empty_state_workspace_choice_scenario.py`
+- `isolated_db` (func, строка 36)
+- `clean_config_state` (func, строка 49)
+- `fresh_dialog` (func, строка 63)
+- `test_scenario_placeholder_refusal_leads_to_a_working_project` (func, строка 73)
+- `test_scenario_empty_state_cannot_be_retried_into_success` (func, строка 120)
+- `test_scenario_new_project_folder_comes_from_the_selection` (func, строка 139)
 
 ### `tests/scenarios/test_execution_preferences_scenario.py`
 - `employee` (func, строка 41)
@@ -11851,6 +12403,19 @@
 - `test_scenario_the_printed_key_is_redacted_from_the_result` (func, строка 89)
 - `test_scenario_turning_the_grant_off_closes_the_environment_again` (func, строка 107)
 
+### `tests/scenarios/test_gateway_504_agent_loop_scenario.py`
+- `fast_retries` (func, строка 21)
+- `_gateway_resp` (func, строка 38)
+- `_ok_resp` (func, строка 47)
+- `test_scenario_tool_result_then_gateway_504_recovers` (func, строка 54)
+- `test_scenario_tool_result_then_gateway_504_recovers.production_send` (func, строка 72)
+- `test_scenario_tool_result_then_gateway_504_recovers._Core` (class, строка 83)
+- `test_scenario_tool_result_then_gateway_504_recovers._Core.set_history` (func, строка 84)
+- `test_scenario_tool_result_then_gateway_504_recovers._Core.set_send_request` (func, строка 87)
+- `test_scenario_tool_result_then_gateway_504_recovers._Dispatcher` (class, строка 90)
+- `test_scenario_tool_result_then_gateway_504_recovers._Dispatcher.dispatch` (func, строка 93)
+- `test_scenario_tool_result_then_gateway_504_recovers._Dispatcher.dispatch_json` (func, строка 96)
+
 ### `tests/scenarios/test_generated_image_feed_scenario.py`
 - `ui_env` (func, строка 37)
 - `_image_result` (func, строка 49)
@@ -11869,17 +12434,34 @@
 - `test_scenario_failed_generation_shows_error_no_controls` (func, строка 211)
 
 ### `tests/scenarios/test_gigachat_ai_studio_scenario.py`
-- `_json` (func, строка 48)
-- `_cfg` (func, строка 53)
-- `_ok_response` (func, строка 58)
-- `test_service_copies_offer_the_ai_studio_catalog` (func, строка 69)
-- `test_every_model_declares_its_limits` (func, строка 92)
-- `test_only_image_capable_models_are_offered_as_vision_models` (func, строка 115)
-- `test_sending_with_an_ai_studio_model_uses_the_bearer_endpoint` (func, строка 142)
-- `test_sending_without_a_key_reports_the_missing_credential` (func, строка 168)
-- `test_a_tool_call_runs_through_the_native_chat_loop` (func, строка 190)
-- `test_connection_test_probes_the_chat_endpoint` (func, строка 236)
-- `test_connection_test_reports_a_rejected_key` (func, строка 258)
+- `_json` (func, строка 49)
+- `_cfg` (func, строка 54)
+- `_ok_response` (func, строка 59)
+- `test_service_copies_offer_the_ai_studio_catalog` (func, строка 70)
+- `test_every_model_declares_its_limits` (func, строка 93)
+- `test_only_image_capable_models_are_offered_as_vision_models` (func, строка 121)
+- `test_sending_with_an_ai_studio_model_uses_the_bearer_endpoint` (func, строка 148)
+- `test_sending_without_a_key_reports_the_missing_credential` (func, строка 174)
+- `test_a_tool_call_runs_through_the_native_chat_loop` (func, строка 196)
+- `test_connection_test_probes_the_chat_endpoint` (func, строка 242)
+- `test_connection_test_reports_a_rejected_key` (func, строка 264)
+
+### `tests/scenarios/test_gigachat_cache_session_scenario.py`
+- `_catalog` (func, строка 31)
+- `_usage` (func, строка 36)
+- `_Captured` (class, строка 44)
+- `_Captured.__init__` (func, строка 47)
+- `_Captured.__call__` (func, строка 51)
+- `_Captured.__call__._Response` (class, строка 56)
+- `_Captured.__call__._Response.json` (func, строка 60)
+- `_request` (func, строка 70)
+- `captured` (func, строка 98)
+- `captured._make` (func, строка 100)
+- `test_step_carries_the_dialogue_identity` (func, строка 108)
+- `test_step_reports_the_full_prompt_and_an_honest_share` (func, строка 118)
+- `test_second_step_of_the_same_dialogue_reuses_the_cache_slot` (func, строка 134)
+- `test_step_without_a_dialogue_sends_no_identity_header` (func, строка 144)
+- `test_a_different_dialogue_gets_its_own_identity` (func, строка 154)
 
 ### `tests/scenarios/test_gigachat_single_system_scenario.py`
 - `_history` (func, строка 26)
@@ -11940,6 +12522,15 @@
 - `test_scenario_create_annotated_and_lightweight_tags` (func, строка 562)
 - `test_scenario_create_tag_resolves_default_branch_head` (func, строка 630)
 - `test_scenario_create_tag_with_abbreviated_sha` (func, строка 648)
+
+### `tests/scenarios/test_hidden_provider_scenarios.py`
+- `_assistant` (func, строка 43)
+- `_render_key_forms` (func, строка 48)
+- `test_assigned_hidden_provider_resolves` (func, строка 67)
+- `test_unassigned_hidden_provider_still_raises` (func, строка 79)
+- `test_hidden_provider_key_form_still_renders` (func, строка 95)
+- `test_catalog_and_copy_agree_on_the_hidden_flag` (func, строка 123)
+- `test_hidden_provider_still_offers_a_complete_transport` (func, строка 132)
 
 ### `tests/scenarios/test_incomplete_responses_recovery_scenario.py`
 - `_FakeCore` (class, строка 27)
@@ -12092,6 +12683,19 @@
 - `test_the_journal_offers_the_undo_of_a_finished_install` (func, строка 220)
 - `test_a_disabled_marketplace_paints_nothing_on_the_updates_page` (func, строка 252)
 
+### `tests/scenarios/test_markup_recovery_scenarios.py`
+- `_make_skill` (func, строка 25)
+- `_scripted_send` (func, строка 30)
+- `_scripted_send._send` (func, строка 33)
+- `RecordingDispatcher` (class, строка 42)
+- `RecordingDispatcher.__init__` (func, строка 43)
+- `RecordingDispatcher.dispatch_json` (func, строка 46)
+- `RecordingDispatcher.dispatch` (func, строка 50)
+- `test_scenario_wrapper_call_with_missing_brace_executes` (func, строка 55)
+- `test_scenario_question_inside_an_argument_does_not_stop_the_step` (func, строка 71)
+- `test_scenario_empty_answer_is_retried_and_the_task_proceeds` (func, строка 88)
+- `test_scenario_unrecoverable_call_is_reported_then_fixed` (func, строка 104)
+
 ### `tests/scenarios/test_mcp_e2e_scenario.py`
 - `isolated_data_dir` (func, строка 32)
 - `test_mcp_e2e_demo_scenario` (func, строка 81)
@@ -12205,7 +12809,7 @@
 - `test_scenario_project_scope_follows_the_workspace` (func, строка 242)
 - `test_scenario_deletion_archives_memory_instead_of_destroying` (func, строка 261)
 - `test_scenario_fresh_employee_learns_to_keep_notes` (func, строка 285)
-- `test_scenario_owner_profile_is_shared_and_guarded` (func, строка 313)
+- `test_scenario_owner_profile_is_shared_and_guarded` (func, строка 319)
 
 ### `tests/scenarios/test_platform_context_cache_scenario.py`
 - `_journal` (func, строка 25)
@@ -12291,6 +12895,21 @@
 - `test_natural_language_query_matches_keyword_form` (func, строка 114)
 - `test_previous_release_index_is_upgraded_on_first_search` (func, строка 139)
 - `test_multi_product_query_ranks_the_right_product` (func, строка 190)
+
+### `tests/scenarios/test_reasoning_effort_scenario.py`
+- `_service` (func, строка 44)
+- `_assistant` (func, строка 49)
+- `_answer` (func, строка 65)
+- `Wire` (class, строка 78)
+- `Wire.__init__` (func, строка 81)
+- `Wire.post` (func, строка 85)
+- `Wire.bodies` (func, строка 93)
+- `wire` (func, строка 98)
+- `test_scenario_cloud_assistant_sends_its_level` (func, строка 121)
+- `test_scenario_cloud_model_without_the_control_drops_the_level` (func, строка 147)
+- `test_scenario_ai_studio_assistant_sends_its_level` (func, строка 167)
+- `test_scenario_no_level_keeps_the_provider_default` (func, строка 190)
+- `test_scenario_unknown_level_is_never_sent` (func, строка 205)
 
 ### `tests/scenarios/test_recent_workspace_scopes_scenario.py`
 - `isolated_data_dir` (func, строка 31)
@@ -13270,11 +13889,15 @@
 - `thread_files_root` (func, строка 347)
 - `is_thread_files_path` (func, строка 364)
 - `is_memory_path` (func, строка 387)
-- `to_project_relative` (func, строка 407)
-- `_memory_relative` (func, строка 453)
-- `_thread_files_relative` (func, строка 467)
-- `is_protected` (func, строка 482)
-- `resolve_in_project` (func, строка 492)
+- `_record_path_note` (func, строка 413)
+- `pop_path_notes` (func, строка 419)
+- `_strip_root_echo` (func, строка 426)
+- `workspace_path_hint` (func, строка 460)
+- `to_project_relative` (func, строка 480)
+- `_memory_relative` (func, строка 536)
+- `_thread_files_relative` (func, строка 550)
+- `is_protected` (func, строка 565)
+- `resolve_in_project` (func, строка 575)
 
 ### `dev_agent/document_tools.py`
 - `select_source` (func, строка 17)
@@ -13429,7 +14052,7 @@
 - `ToolExecutor.set_send_request` (func, строка 123)
 - `ToolExecutor.set_orchestrator_slug` (func, строка 128)
 - `ToolExecutor.dispatch` (func, строка 144)
-- `ToolExecutor.dispatch_json` (func, строка 201)
+- `ToolExecutor.dispatch_json` (func, строка 198)
 
 ### `dev_agent/tool_registry.py`
 - `normalize_overwrite` (func, строка 16)
@@ -13490,66 +14113,67 @@
 - `sweep` (func, строка 982)
 
 ### `dev_agent/universal_agent.py`
-- `load_system_prompt` (func, строка 44)
-- `build_assistant_dict_from_config` (func, строка 72)
-- `build_assistant_dict_from_config._make_assistant` (func, строка 84)
-- `UniversalDevAgent` (class, строка 113)
-- `UniversalDevAgent.__init__` (func, строка 116)
-- `UniversalDevAgent.system_prompt` (func, строка 194)
-- `UniversalDevAgent.tool_catalog` (func, строка 199)
-- `UniversalDevAgent.dispatch` (func, строка 205)
-- `UniversalDevAgent._current_orchestrator_slug` (func, строка 217)
-- `UniversalDevAgent._is_disabled_for_orchestrator` (func, строка 226)
-- `UniversalDevAgent._disabled_tool_error` (func, строка 242)
-- `UniversalDevAgent._dispatch_impl` (func, строка 254)
-- `UniversalDevAgent.attach_orchestrator` (func, строка 307)
-- `UniversalDevAgent._pop_mcp_tools` (func, строка 363)
-- `UniversalDevAgent._attach_connection_tools` (func, строка 374)
-- `UniversalDevAgent._attach_service_family` (func, строка 405)
-- `UniversalDevAgent.attach_orchestrator_catalog` (func, строка 424)
-- `UniversalDevAgent.dispatch_json` (func, строка 443)
-- `UniversalDevAgent._recreate_core_preserving_history` (func, строка 455)
-- `UniversalDevAgent.set_thread_id` (func, строка 480)
-- `UniversalDevAgent._persist_thread_workspace` (func, строка 502)
-- `UniversalDevAgent._sync_binding_after_switch` (func, строка 523)
-- `UniversalDevAgent._set_workspace` (func, строка 529)
-- `UniversalDevAgent._set_target_file` (func, строка 538)
-- `UniversalDevAgent._write_project_map` (func, строка 547)
-- `UniversalDevAgent._write_doc` (func, строка 550)
-- `UniversalDevAgent._read_doc` (func, строка 553)
-- `UniversalDevAgent._snapshot_all` (func, строка 556)
-- `UniversalDevAgent._restore_all` (func, строка 559)
-- `UniversalDevAgent._active_thread_id` (func, строка 565)
-- `UniversalDevAgent._list_thread_files` (func, строка 570)
-- `UniversalDevAgent._read_thread_file` (func, строка 578)
-- `UniversalDevAgent._read_document` (func, строка 594)
-- `UniversalDevAgent._extract_document_images` (func, строка 630)
-- `UniversalDevAgent._vision_available` (func, строка 720)
-- `UniversalDevAgent._document_images_dir` (func, строка 728)
-- `UniversalDevAgent._resolve_document_path` (func, строка 744)
-- `UniversalDevAgent._thread_access_slugs` (func, строка 760)
-- `UniversalDevAgent._normalize_orchestrator_arg` (func, строка 778)
-- `UniversalDevAgent._as_bool` (func, строка 796)
-- `UniversalDevAgent._search_in_threads` (func, строка 809)
-- `UniversalDevAgent._list_threads` (func, строка 856)
-- `UniversalDevAgent._read_thread` (func, строка 878)
-- `UniversalDevAgent._list_connections` (func, строка 902)
-- `UniversalDevAgent._get_connection` (func, строка 907)
-- `UniversalDevAgent._list_connector_services` (func, строка 916)
-- `UniversalDevAgent._list_connection_presets` (func, строка 920)
-- `UniversalDevAgent._create_connection` (func, строка 932)
-- `UniversalDevAgent._update_connection` (func, строка 971)
-- `UniversalDevAgent._delete_connection` (func, строка 983)
-- `UniversalDevAgent._test_connection` (func, строка 992)
-- `UniversalDevAgent._get_enabled_connections` (func, строка 1014)
-- `UniversalDevAgent._set_enabled_connections` (func, строка 1019)
-- `UniversalDevAgent._personal_scope` (func, строка 1031)
-- `UniversalDevAgent._get_personal_memory` (func, строка 1054)
-- `UniversalDevAgent._set_personal_memory` (func, строка 1072)
-- `UniversalDevAgent._owner_profile_refusal` (func, строка 1120)
-- `UniversalDevAgent._list_personal_memory` (func, строка 1141)
-- `UniversalDevAgent._get_connection_memory` (func, строка 1150)
-- `UniversalDevAgent._set_connection_memory` (func, строка 1156)
+- `load_system_prompt` (func, строка 46)
+- `build_assistant_dict_from_config` (func, строка 74)
+- `build_assistant_dict_from_config._make_assistant` (func, строка 86)
+- `UniversalDevAgent` (class, строка 115)
+- `UniversalDevAgent.__init__` (func, строка 118)
+- `UniversalDevAgent.system_prompt` (func, строка 196)
+- `UniversalDevAgent.tool_catalog` (func, строка 201)
+- `UniversalDevAgent.dispatch` (func, строка 207)
+- `UniversalDevAgent._current_orchestrator_slug` (func, строка 219)
+- `UniversalDevAgent._is_disabled_for_orchestrator` (func, строка 228)
+- `UniversalDevAgent._disabled_tool_error` (func, строка 244)
+- `UniversalDevAgent._accepted_arg_names` (func, строка 256)
+- `UniversalDevAgent._dispatch_impl` (func, строка 271)
+- `UniversalDevAgent.attach_orchestrator` (func, строка 330)
+- `UniversalDevAgent._pop_mcp_tools` (func, строка 386)
+- `UniversalDevAgent._attach_connection_tools` (func, строка 397)
+- `UniversalDevAgent._attach_service_family` (func, строка 428)
+- `UniversalDevAgent.attach_orchestrator_catalog` (func, строка 447)
+- `UniversalDevAgent.dispatch_json` (func, строка 466)
+- `UniversalDevAgent._recreate_core_preserving_history` (func, строка 478)
+- `UniversalDevAgent.set_thread_id` (func, строка 503)
+- `UniversalDevAgent._persist_thread_workspace` (func, строка 525)
+- `UniversalDevAgent._sync_binding_after_switch` (func, строка 546)
+- `UniversalDevAgent._set_workspace` (func, строка 552)
+- `UniversalDevAgent._set_target_file` (func, строка 561)
+- `UniversalDevAgent._write_project_map` (func, строка 570)
+- `UniversalDevAgent._write_doc` (func, строка 607)
+- `UniversalDevAgent._read_doc` (func, строка 610)
+- `UniversalDevAgent._snapshot_all` (func, строка 613)
+- `UniversalDevAgent._restore_all` (func, строка 616)
+- `UniversalDevAgent._active_thread_id` (func, строка 622)
+- `UniversalDevAgent._list_thread_files` (func, строка 627)
+- `UniversalDevAgent._read_thread_file` (func, строка 635)
+- `UniversalDevAgent._read_document` (func, строка 651)
+- `UniversalDevAgent._extract_document_images` (func, строка 687)
+- `UniversalDevAgent._vision_available` (func, строка 777)
+- `UniversalDevAgent._document_images_dir` (func, строка 785)
+- `UniversalDevAgent._resolve_document_path` (func, строка 801)
+- `UniversalDevAgent._thread_access_slugs` (func, строка 817)
+- `UniversalDevAgent._normalize_orchestrator_arg` (func, строка 835)
+- `UniversalDevAgent._as_bool` (func, строка 853)
+- `UniversalDevAgent._search_in_threads` (func, строка 866)
+- `UniversalDevAgent._list_threads` (func, строка 913)
+- `UniversalDevAgent._read_thread` (func, строка 935)
+- `UniversalDevAgent._list_connections` (func, строка 959)
+- `UniversalDevAgent._get_connection` (func, строка 964)
+- `UniversalDevAgent._list_connector_services` (func, строка 973)
+- `UniversalDevAgent._list_connection_presets` (func, строка 977)
+- `UniversalDevAgent._create_connection` (func, строка 989)
+- `UniversalDevAgent._update_connection` (func, строка 1028)
+- `UniversalDevAgent._delete_connection` (func, строка 1040)
+- `UniversalDevAgent._test_connection` (func, строка 1049)
+- `UniversalDevAgent._get_enabled_connections` (func, строка 1071)
+- `UniversalDevAgent._set_enabled_connections` (func, строка 1076)
+- `UniversalDevAgent._personal_scope` (func, строка 1088)
+- `UniversalDevAgent._get_personal_memory` (func, строка 1111)
+- `UniversalDevAgent._set_personal_memory` (func, строка 1129)
+- `UniversalDevAgent._owner_profile_refusal` (func, строка 1177)
+- `UniversalDevAgent._list_personal_memory` (func, строка 1198)
+- `UniversalDevAgent._get_connection_memory` (func, строка 1207)
+- `UniversalDevAgent._set_connection_memory` (func, строка 1213)
 
 ### `dev_agent/workspace_binding.py`
 - `_norm_tid` (func, строка 55)
@@ -13576,13 +14200,20 @@
 - `thread_context.__exit__` (func, строка 427)
 - `without_binding_lock` (func, строка 446)
 
+### `dev_agent/workspace_selection.py`
+- `neutral_root` (func, строка 24)
+- `apps_dir` (func, строка 32)
+- `is_neutral_path` (func, строка 41)
+- `describe_empty_state` (func, строка 58)
+- `neutral_rejection` (func, строка 80)
+
 ### `dev_agent/workspace_tools.py`
-- `detect_language` (func, строка 59)
+- `detect_language` (func, строка 60)
 - `set_workspace` (func, строка 65)
 - `_set_workspace_impl` (func, строка 78)
-- `set_target_file` (func, строка 109)
-- `_set_target_file_impl` (func, строка 120)
-- `current_workspace` (func, строка 147)
+- `set_target_file` (func, строка 112)
+- `_set_target_file_impl` (func, строка 123)
+- `current_workspace` (func, строка 150)
 - `current_install` (func, строка 174)
 - `list_recent_workspaces` (func, строка 189)
 - `_iter_project_files` (func, строка 220)
@@ -13623,10 +14254,17 @@
 - `list_snapshots` (func, строка 1108)
 - `restore_all` (func, строка 1127)
 
+### `dev_agent/tools/arg_shapes.py`
+- `_signature_names` (func, строка 39)
+- `unwrap_arg_envelope` (func, строка 54)
+- `_is_structured_param` (func, строка 79)
+- `coerce_structured_args` (func, строка 93)
+- `normalize_tool_args` (func, строка 127)
+
 ### `dev_agent/tools/args.py`
-- `_unknown_args` (func, строка 35)
-- `_usage_string` (func, строка 60)
-- `_coerce_numeric_args` (func, строка 85)
+- `_unknown_args` (func, строка 31)
+- `_usage_string` (func, строка 56)
+- `_coerce_numeric_args` (func, строка 81)
 
 ### `dev_agent/tools/assistant_drafts.py`
 - `assistant_creation_schema` (func, строка 15)
@@ -13650,6 +14288,9 @@
 - `AssistantTools._create_assistant_with_auto_model` (func, строка 242)
 - `AssistantTools.create_assistant_for_task` (func, строка 279)
 
+### `dev_agent/tools/call_validation.py`
+- `reject_unknown_args` (func, строка 15)
+
 ### `dev_agent/tools/clock.py`
 - `ClockTools` (class, строка 9)
 - `ClockTools.current_datetime` (func, строка 12)
@@ -13660,6 +14301,10 @@
 - `build_deps` (func, строка 66)
 - `ToolMixin` (class, строка 78)
 - `ToolMixin.deps` (func, строка 81)
+
+### `dev_agent/tools/dir_hints.py`
+- `missing_dir_error` (func, строка 13)
+- `_apps_dir_hint` (func, строка 27)
 
 ### `dev_agent/tools/editing.py`
 - `EditingTools` (class, строка 12)
@@ -13682,9 +14327,9 @@
 - `confirmation_result` (func, строка 112)
 - `inline_command` (func, строка 131)
 - `script_command` (func, строка 149)
-- `subprocess_cwd` (func, строка 157)
-- `result_payload` (func, строка 172)
-- `script_log_path` (func, строка 199)
+- `subprocess_cwd` (func, строка 163)
+- `result_payload` (func, строка 178)
+- `script_log_path` (func, строка 205)
 
 ### `dev_agent/tools/file_tree.py`
 - `_sort_key` (func, строка 14)
@@ -13696,13 +14341,16 @@
 - `walk_tree._walk` (func, строка 92)
 
 ### `dev_agent/tools/files.py`
-- `FilesTools` (class, строка 16)
-- `FilesTools.read_file` (func, строка 19)
-- `FilesTools.list_files` (func, строка 93)
-- `FilesTools.verify_file` (func, строка 145)
-- `FilesTools.create_backup` (func, строка 197)
-- `FilesTools.restore_backup` (func, строка 205)
-- `FilesTools.show_history` (func, строка 213)
+- `FilesTools` (class, строка 18)
+- `FilesTools.read_file` (func, строка 21)
+- `FilesTools.list_files` (func, строка 95)
+- `FilesTools.verify_file` (func, строка 147)
+- `FilesTools.create_backup` (func, строка 166)
+- `FilesTools.restore_backup` (func, строка 174)
+- `FilesTools.show_history` (func, строка 182)
+
+### `dev_agent/tools/files_verify.py`
+- `verify_file_result` (func, строка 12)
 
 ### `dev_agent/tools/history.py`
 - `HistoryTools` (class, строка 11)
@@ -13796,9 +14444,9 @@
 - `WorkspaceTools` (class, строка 17)
 - `WorkspaceTools._addresses_memory` (func, строка 20)
 - `WorkspaceTools.list_recent_workspaces` (func, строка 24)
-- `_addresses_memory` (func, строка 68)
-- `_addresses_dialog_files` (func, строка 73)
-- `workspace_guard_error` (func, строка 78)
+- `_addresses_memory` (func, строка 71)
+- `_addresses_dialog_files` (func, строка 76)
+- `workspace_guard_error` (func, строка 81)
 
 ### `dev_agent/loop/context.py`
 - `_facade_attr` (func, строка 38)
@@ -13852,19 +14500,24 @@
 - `_unbalanced_json_details` (func, строка 55)
 - `_unclosed_summary` (func, строка 96)
 - `_repair_unclosed_braces` (func, строка 111)
-- `_escape_raw_newlines_in_strings` (func, строка 135)
-- `_repair_stray_bracket` (func, строка 170)
-- `_collapse_value_escapes` (func, строка 199)
-- `_unescape_json_string_body` (func, строка 225)
-- `_try_layer_parse_chain` (func, строка 260)
-- `_json_repair_cascade` (func, строка 282)
-- `_json_loads_lenient` (func, строка 336)
-- `_truncated_tool_json_segments` (func, строка 356)
-- `_unparsed_tool_json_blocks` (func, строка 381)
-- `_json_parse_cause` (func, строка 404)
-- `_unparsed_tool_json_diagnostics` (func, строка 427)
-- `_unparsed_block_signature` (func, строка 470)
-- `_normalize_call` (func, строка 497)
+- `split_fenced_blocks` (func, строка 135)
+- `_escape_raw_newlines_in_strings` (func, строка 215)
+- `_repair_stray_bracket` (func, строка 250)
+- `_collapse_value_escapes` (func, строка 279)
+- `_unescape_json_string_body` (func, строка 305)
+- `_try_layer_parse_chain` (func, строка 340)
+- `_json_repair_cascade` (func, строка 362)
+- `_json_loads_lenient` (func, строка 416)
+- `_fence_positions` (func, строка 436)
+- `_truncated_tool_json_segments` (func, строка 492)
+- `_json_wrapper_bodies` (func, строка 527)
+- `_wrapper_body_is_call` (func, строка 544)
+- `_wrapper_body_unparsed` (func, строка 557)
+- `_unparsed_tool_json_blocks` (func, строка 575)
+- `_json_parse_cause` (func, строка 603)
+- `_unparsed_tool_json_diagnostics` (func, строка 626)
+- `_unparsed_block_signature` (func, строка 673)
+- `_normalize_call` (func, строка 700)
 
 ### `dev_agent/loop/notices.py`
 - `_fence` (func, строка 29)
@@ -13872,20 +14525,24 @@
 - `drain_subagent_notices` (func, строка 114)
 
 ### `dev_agent/loop/parse.py`
-- `_call_signature` (func, строка 64)
-- `_coerce_dsml_param` (func, строка 73)
-- `_coerce_dsml_param._attr` (func, строка 83)
-- `_uses_dsml_markup` (func, строка 144)
-- `_parse_dsml_json_value` (func, строка 157)
-- `_unwrap_dsml_args` (func, строка 210)
-- `_extract_dsml_calls` (func, строка 240)
-- `_dsml_required_args` (func, строка 294)
-- `_dsml_json_hint` (func, строка 334)
-- `_dsml_validation_error` (func, строка 346)
-- `_fallback_parse_propose_file` (func, строка 370)
-- `_repair_unclosed_tool_json` (func, строка 419)
-- `_cascade_recover_tool_calls` (func, строка 457)
-- `parse_tool_calls` (func, строка 484)
+- `_call_signature` (func, строка 65)
+- `_coerce_dsml_param` (func, строка 74)
+- `_coerce_dsml_param._attr` (func, строка 84)
+- `_uses_dsml_markup` (func, строка 153)
+- `_parse_dsml_json_value` (func, строка 166)
+- `_unwrap_dsml_args` (func, строка 228)
+- `_find_parameter_close` (func, строка 313)
+- `_markup_parameters` (func, строка 335)
+- `_markup_invokes` (func, строка 374)
+- `_json_wrapper_calls` (func, строка 392)
+- `_extract_dsml_calls` (func, строка 435)
+- `_dsml_required_args` (func, строка 486)
+- `_dsml_json_hint` (func, строка 526)
+- `_dsml_validation_error` (func, строка 536)
+- `_fallback_parse_propose_file` (func, строка 560)
+- `_repair_unclosed_tool_json` (func, строка 609)
+- `_cascade_recover_tool_calls` (func, строка 658)
+- `parse_tool_calls` (func, строка 685)
 
 ### `dev_agent/loop/results.py`
 - `_facade_attr` (func, строка 76)
@@ -13894,20 +14551,25 @@
 - `spill_tool_result_doc` (func, строка 123)
 - `compact_result_fields` (func, строка 148)
 - `build_tool_result_preview` (func, строка 180)
-- `apply_tool_result_cap` (func, строка 216)
-- `summarize_single_tool_result_doc` (func, строка 270)
-- `summarize_tool_result_for_storage` (func, строка 293)
+- `_with_path_notes` (func, строка 216)
+- `apply_tool_result_cap` (func, строка 245)
+- `summarize_single_tool_result_doc` (func, строка 300)
+- `summarize_tool_result_for_storage` (func, строка 323)
 
 ### `dev_agent/loop/signals.py`
 - `_parse_loop_status` (func, строка 122)
 - `_parse_requires_user_response` (func, строка 132)
 - `_prose_contains_progress` (func, строка 152)
-- `_prose_looks_like_question` (func, строка 161)
-- `_looks_like_confirmation_request` (func, строка 181)
-- `_prose_looks_weak` (func, строка 189)
-- `_looks_like_plan` (func, строка 209)
-- `normalize_hyphens` (func, строка 247)
-- `classify_step_strength` (func, строка 252)
+- `_drop_fenced_blocks` (func, строка 161)
+- `_drop_markup_tags` (func, строка 180)
+- `_drop_balanced_json` (func, строка 201)
+- `_prose_without_calls` (func, строка 247)
+- `_prose_looks_like_question` (func, строка 260)
+- `_looks_like_confirmation_request` (func, строка 284)
+- `_prose_looks_weak` (func, строка 297)
+- `_looks_like_plan` (func, строка 317)
+- `normalize_hyphens` (func, строка 355)
+- `classify_step_strength` (func, строка 360)
 
 ### `dev_agent/loop/state.py`
 - `AgentResult` (class, строка 23)
@@ -13924,55 +14586,61 @@
 
 ### `dev_agent/loop/steps/executing.py`
 - `_summarise_result` (func, строка 62)
-- `_update_workspace_info` (func, строка 89)
-- `_record_tool_failure` (func, строка 101)
-- `_tool_fail_guidance` (func, строка 119)
-- `_mark_tool_failure` (func, строка 132)
-- `_reset_tool_failures` (func, строка 142)
-- `_Batch` (class, строка 149)
-- `_Batch.__init__` (func, строка 152)
-- `_Batch.append` (func, строка 159)
-- `_Batch.fail` (func, строка 163)
-- `_Batch.succeed` (func, строка 171)
-- `_Batch.emit_result` (func, строка 177)
-- `_duplicate_refusal` (func, строка 183)
-- `_run_delegation` (func, строка 195)
-- `_run_write_tool` (func, строка 218)
-- `_refuse_dangerous` (func, строка 275)
-- `_park_for_confirmation` (func, строка 303)
-- `_remaining_calls` (func, строка 352)
-- `_dispatch_result` (func, строка 365)
-- `_run_generic_tool` (func, строка 399)
-- `_execute_call` (func, строка 447)
-- `_finish_batch` (func, строка 496)
-- `execute_step` (func, строка 544)
+- `_update_workspace_info` (func, строка 90)
+- `_record_tool_failure` (func, строка 102)
+- `_tool_fail_guidance` (func, строка 120)
+- `_mark_tool_failure` (func, строка 133)
+- `_reset_tool_failures` (func, строка 143)
+- `_Batch` (class, строка 150)
+- `_Batch.__init__` (func, строка 153)
+- `_Batch.append` (func, строка 160)
+- `_Batch.fail` (func, строка 164)
+- `_Batch.succeed` (func, строка 172)
+- `_Batch.emit_result` (func, строка 178)
+- `_duplicate_refusal` (func, строка 184)
+- `_delegates_with_complete_args` (func, строка 196)
+- `_run_delegation` (func, строка 211)
+- `_run_write_tool` (func, строка 241)
+- `_refuse_dangerous` (func, строка 298)
+- `_park_for_confirmation` (func, строка 326)
+- `_remaining_calls` (func, строка 375)
+- `_dispatch_result` (func, строка 388)
+- `_run_generic_tool` (func, строка 422)
+- `_execute_call` (func, строка 470)
+- `_finish_batch` (func, строка 519)
+- `execute_step` (func, строка 567)
 
 ### `dev_agent/loop/steps/models.py`
-- `_persist_user_message` (func, строка 41)
-- `_deliver_notices` (func, строка 59)
-- `_outgoing_history` (func, строка 81)
-- `call_model` (func, строка 97)
-- `call_model._on_tokens` (func, строка 132)
-- `call_model._on_sanitized` (func, строка 141)
-- `call_model._on_retry` (func, строка 144)
-- `call_model._on_incomplete` (func, строка 156)
-- `_recover_truncated_answer` (func, строка 210)
-- `_append_assistant_message` (func, строка 256)
-- `dump_tool_result` (func, строка 268)
+- `_session_id` (func, строка 43)
+- `_persist_user_message` (func, строка 55)
+- `_deliver_notices` (func, строка 73)
+- `_outgoing_history` (func, строка 95)
+- `call_model` (func, строка 111)
+- `call_model._on_tokens` (func, строка 146)
+- `call_model._on_sanitized` (func, строка 155)
+- `call_model._on_retry` (func, строка 158)
+- `call_model._on_incomplete` (func, строка 170)
+- `_recover_truncated_answer` (func, строка 241)
+- `_retry_empty_answer` (func, строка 288)
+- `_append_assistant_message` (func, строка 340)
+- `dump_tool_result` (func, строка 352)
 
 ### `dev_agent/loop/steps/parsing.py`
-- `_identical_block_count` (func, строка 66)
-- `_dedupe_diagnostics` (func, строка 96)
-- `_dominant_duplicate_call` (func, строка 130)
-- `_continue_loop` (func, строка 157)
-- `_finish` (func, строка 167)
-- `_fail_json` (func, строка 176)
-- `parse_step` (func, строка 186)
-- `_handle_unparsed_blocks` (func, строка 228)
-- `_warn_partial_batch` (func, строка 282)
-- `_conclude_prose_step` (func, строка 309)
-- `_auto_apply_decision` (func, строка 352)
-- `_child_decision` (func, строка 374)
+- `_prose_residual` (func, строка 88)
+- `_is_idle_prose` (func, строка 95)
+- `_stop_idle_run` (func, строка 110)
+- `_identical_block_count` (func, строка 120)
+- `_dedupe_diagnostics` (func, строка 150)
+- `_dominant_duplicate_call` (func, строка 184)
+- `_continue_loop` (func, строка 211)
+- `_finish` (func, строка 221)
+- `_fail_json` (func, строка 230)
+- `parse_step` (func, строка 240)
+- `_handle_unparsed_blocks` (func, строка 309)
+- `_warn_partial_batch` (func, строка 363)
+- `_conclude_prose_step` (func, строка 390)
+- `_auto_apply_decision` (func, строка 456)
+- `_child_decision` (func, строка 478)
 
 ### `dev_agent/loop/steps/prepare.py`
 - `now_ts` (func, строка 29)

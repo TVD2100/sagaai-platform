@@ -21,7 +21,7 @@
    ]
   },
   {
-   "user_message": "{\"tool_result\": {\"ok\": true, \"tool\": \"read_file\", \"path\": \"dsml.py\", \"content\": \"w = 4\\n\"}}\n{\"tool_result\": {\"ok\": true, \"notice\": \"Don't use DSML anymore, use only JSON for tool calling\"}}",
+   "user_message": "{\"tool_result\": {\"ok\": true, \"tool\": \"read_file\", \"path\": \"dsml.py\", \"content\": \"w = 4\\n\"}}\n{\"tool_result\": {\"ok\": true, \"notice\": \"Emit tool calls as fenced JSON blocks only - that is the only format the runner reads\"}}",
    "assistant": {
     "text": "SYSTEM PROMPT: you are a test agent.",
     "service": "mock",
@@ -129,7 +129,7 @@
    "tool": "parse_tool_calls",
    "result": {
     "ok": true,
-    "notice": "Don't use DSML anymore, use only JSON for tool calling"
+    "notice": "Emit tool calls as fenced JSON blocks only - that is the only format the runner reads"
    },
    "step": 1
   },

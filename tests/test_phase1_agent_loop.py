@@ -554,12 +554,13 @@ class TestDSML:
         assert call.get("_dsml") is True
         assert _dsml_validation_error(call["tool"], call["args"]) is None
 
-    def test_dsml_hint_does_not_deny_the_fallback(self):
+    def test_dsml_hint_states_the_json_contract_only(self):
         from dev_agent.agent_loop import _dsml_json_hint
 
         hint = _dsml_json_hint("read_file", "path")
-        assert "never parsed" not in hint
-        assert "fallback" in hint
+        assert "fenced JSON" in hint
+        assert "DSML" not in hint
+        assert "fallback" not in hint
 
     def test_ui_strip_removes_marker_markup(self):
         from ui.pages.orchestrator import _strip_tool_calls

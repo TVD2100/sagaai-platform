@@ -9,7 +9,7 @@ providers depend on this module, never the other way round.
 import os as _os
 import time
 
-from core.api_errors import NetworkError, RequestTimeoutError
+from core.api_errors import NetworkError, ProviderHTTPError, RequestTimeoutError
 
 MODEL_REQUEST_TIMEOUT = (30, 600)
 # Backward-compatible alias (same tuple; requests accepts it directly).
@@ -30,11 +30,32 @@ _VERIFY_TLS = _os.environ.get("SAGAAI_VERIFY_TLS", "true").strip().lower() not i
 # quiet connections with ConnectionResetError. When a model request fails with
 # a network-level error, retry it transparently: wait NETWORK_RETRY_DELAY
 # seconds and re-send, up to NETWORK_RETRY_ATTEMPTS attempts in a row (3 by
-# default). Provider HTTP errors (4xx/5xx) are NOT retried - only genuine
-# transport failures.
+# default). Definitive provider answers (4xx and 500) are NOT retried - only
+# genuine transport failures - but a gateway 502/503/504 page means the
+# request never reached the model, so it is retried like a network failure.
 
 _DEFAULT_RETRY_DELAY = 30.0
 _DEFAULT_RETRY_ATTEMPTS = 3
+
+#: HTTP statuses a gateway answers before the request ever reaches the model.
+#: A page with these codes means nothing was generated, so the shared retry
+#: budget resends the request like it does for a network failure.
+_GATEWAY_RETRY_STATUSES = (502, 503, 504)
+
+
+def raise_http_error(status_code: int, body: str = "", *,
+                     service: str = "") -> None:
+    """Raise the API error for one non-200 response.
+
+    A definitive provider answer (4xx, 500, ...) keeps its status and body
+    in :class:`ProviderHTTPError`. A gateway 502/503/504 page raised as
+    :class:`NetworkError` instead: the body of such a page is usually a raw
+    HTML dump, so it is not copied into the message, and ``retry_call``
+    treats the error as retryable.
+    """
+    if status_code in _GATEWAY_RETRY_STATUSES:
+        raise NetworkError(f"Gateway HTTP {status_code}", service=service)
+    raise ProviderHTTPError(status_code, body, service=service)
 
 
 def _retry_params() -> tuple:

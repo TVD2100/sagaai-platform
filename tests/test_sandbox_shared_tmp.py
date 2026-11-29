@@ -232,6 +232,29 @@ def test_an_inline_snippet_falls_back_to_the_system_tree(tmp_path):
         Path(cleanup).unlink()
 
 
+def test_a_pytest_run_leaves_no_cache_directory_behind():
+    """The cache provider writes .pytest_cache into the project rootdir.
+
+    A test run is a check, not a change: leaving a new untracked directory
+    behind means every run dirties the working copy it was asked to inspect.
+    """
+    from dev_agent.tools.exec_support import script_command
+
+    argv = script_command("run_test", "tests/test_x.py")
+    assert "-p" in argv
+    assert argv[argv.index("-p") + 1] == "no:cacheprovider"
+    assert argv[-1] == "tests/test_x.py"
+
+
+def test_a_plain_script_run_keeps_its_argv():
+    """Only pytest needs the cache switch; a script gets no extra flags."""
+    from dev_agent.tools.exec_support import script_command
+
+    argv = script_command("run_code", "scripts/probe.py")
+    assert argv[-1] == "scripts/probe.py"
+    assert "-p" not in argv
+
+
 def test_the_linux_provider_widens_the_shared_tree_only_on_request(tmp_path):
     """A profile without the grant keeps the tree read-only."""
     confined = _mounts(_bwrap_argv(profiles.WORKSPACE_WRITE, tmp_path))

@@ -238,6 +238,12 @@ class StreamlitMock(types.ModuleType):
         if options is not None:
             kwargs = dict(kwargs, options=options)
         self._rec("multiselect", (label,), kwargs)
+        # A widget with a key is stateful: after the user picks values the
+        # mock must return them, not the declared default again. Tests seed
+        # the key in session_state to model that.
+        key = kwargs.get("key")
+        if key is not None and key in self.session_state:
+            return list(self.session_state[key] or [])
         opts = list(options or [])
         default = kwargs.get("default") or []
         return list(default) if default else (opts[:1] if opts else [])

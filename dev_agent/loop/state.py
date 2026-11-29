@@ -92,6 +92,13 @@ class AgentLoopState:
     # child that keeps asking cannot spin forever.
     child_mode: bool = False
     auto_continue_count: int = 0
+    # Turns that produced no work at all. A degraded model repeats a bare
+    # continue marker from its own history, and an unbounded run would spend
+    # the whole step budget on nothing; ``idle_steps`` counts them in a row
+    # and ``work_steps`` counts the turns that actually executed a tool,
+    # which is what a bare ``done`` without any work behind it lacks.
+    idle_steps: int = 0
+    work_steps: int = 0
 
     # ── Agent dialog (ask the parent / answer a child) ─────────────────────
     # ``dialog_limits`` carries the question/answer limits frozen at spawn

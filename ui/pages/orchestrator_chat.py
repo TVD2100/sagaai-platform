@@ -219,7 +219,9 @@ def _render_history_message(slug: str, lang: str, idx: int, msg: dict,
 
     if role == "user":
         _render_user_message(msg, content, fname, ts_display, lang)
-    elif role == "assistant":
+    elif role == "assistant" and (content or msg.get("_events")):
+        # A message without text still matters when it carries events:
+        # only a message with neither text nor events is skipped.
         _render_assistant_message(slug, lang, idx, msg, content, ts_display,
                                   last_assistant_idx, agent_is_active)
 
@@ -240,14 +242,12 @@ def _render_user_message(msg: dict, content: str, fname: str, ts_display: str, l
 def _render_assistant_message(slug: str, lang: str, idx: int, msg: dict, content: str,
                               ts_display: str, last_assistant_idx, agent_is_active: bool) -> None:
     """Render an assistant answer, its step events and its copy controls."""
-    if not content:
-        return
+    stored_events = msg.get("_events") or []
     display, has_tool_calls = _strip_tool_calls_for_message(content)
-    stored_events = msg.get("_events", [])
     with st.chat_message("assistant"):
         if display:
             st.markdown(display)
-        elif not stored_events:
+        else:
             st.caption(t("devagent_agent_step_compact", lang=lang))
         if stored_events:
             _render_events(stored_events, lang)

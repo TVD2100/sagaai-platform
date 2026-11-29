@@ -38,6 +38,29 @@ def _strip_html_details_tags(text: str) -> str:
     return text
 
 
+#: Punctuation a fenced block may still hold after its JSON payloads are gone.
+#: Anything else - a letter, a digit, a quote, a colon - means real content.
+_RESIDUE_CHARS = frozenset("[]{}, \t\n")
+_PUNCTUATION_MARKS = frozenset("[]{},")
+
+
+def _is_bracket_residue(text: str) -> bool:
+    """Return True when *text* holds only JSON container punctuation.
+
+    A tool call written as a JSON array loses its balanced ``{...}`` objects
+    during cleanup, which leaves the surrounding brackets and the separating
+    commas behind. A body made of nothing else carries no information for the
+    reader: it is residue of the removed call, not content. A line that still
+    holds a letter, a digit or any other character is kept.
+    """
+    body = str(text or "").strip()
+    if not body:
+        return False
+    if not any(ch in body for ch in _PUNCTUATION_MARKS):
+        return False
+    return all(ch in _RESIDUE_CHARS for ch in body)
+
+
 def _strip_empty_fenced_blocks(text: str) -> str:
     """Remove multi-line fenced code blocks whose body is empty or blank.
 
@@ -64,7 +87,8 @@ def _strip_empty_fenced_blocks(text: str) -> str:
         stripped = line.strip()
         if len(stripped) >= 3 and stripped.strip("`") == "":
             # Closing fence: a line consisting only of backticks.
-            body_blank = not "".join(body).strip()
+            body_text = "\n".join(body)
+            body_blank = not body_text.strip() or _is_bracket_residue(body_text)
             opener_lang = opener.strip()[3:].strip().lower() if len(opener.strip()) > 3 else ""
             # Tool-call residue: a block whose body repeats the declared
             # language tag (e.g. the legacy glued ``json`` lines).
@@ -155,8 +179,18 @@ def _strip_tool_calls(text: str) -> str:
         flags=re.MULTILINE,
     )
 
-    # Multi-line fenced blocks with empty/whitespace-only bodies.
+    # Multi-line fenced blocks with empty/whitespace-only bodies - including
+    # a block whose body is only the brackets an array payload left behind.
     text = _strip_empty_fenced_blocks(text)
+
+    # A bare array of tool calls outside any fence loses its objects above and
+    # leaves a line with nothing but brackets and commas. Such a line carries
+    # no prose: drop it instead of rendering the empty container.
+    lines = [
+        "" if _is_bracket_residue(line) else line
+        for line in text.split("\n")
+    ]
+    text = "\n".join(lines)
 
     # Collapse blank runs caused by removed blocks.
     text = re.sub(r"[ \t]+\n", "\n", text)
@@ -356,9 +390,19 @@ def _load_attachments_manifest(ws_root: str, tid: str) -> list:
         return []
 
 
-def _model_ids(svc_def: dict) -> list:
-    """Return the model ids of a service definition."""
-    return [m["id"] if isinstance(m, dict) else m for m in svc_def.get("models", [])]
+def _model_ids(svc_def: dict, svc_name: str = "") -> list:
+    """Return the model ids of a service definition.
+
+    With *svc_name* the list is narrowed to the models an orchestrator may be
+    assigned: a provider that has an orchestrator-ready entry offers only the
+    models listed there. Without it the full declared catalog is returned,
+    which is what the optional capability pickers (vision, image, fetch) read.
+    """
+    ids = [m["id"] if isinstance(m, dict) else m for m in svc_def.get("models", [])]
+    if not svc_name:
+        return ids
+    from core.services import orchestrator_model_ids
+    return orchestrator_model_ids(svc_name, svc_def)
 
 
 def _is_agent_active(loop_state) -> bool:

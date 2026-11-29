@@ -195,6 +195,28 @@ MONTH_NAMES = ("January", "February", "March", "April", "May", "June",
                "December")
 
 
+# ─── Tool-call format reminder ──────────────────────────────────────────────
+
+# Restated right after the tool catalog: a model trained on a chat-template
+# dialect follows the nearest text, not a rule stated far above. The text names
+# no other dialect on purpose - naming one invites it back - and carries no
+# tool names, so it stays stable between steps of the same dialog.
+TOOL_FORMAT_REMINDER = (
+    "## Tool-call format (restated)",
+    "",
+    "Every tool call is a fenced JSON block, in this exact shape:",
+    "",
+    "```json",
+    '{"tool": "<name>", "args": {...}}',
+    "```",
+    "",
+    "One short comment line before the block says what the call is for.",
+    "A call written in any other syntax is not read at all, so when the",
+    "model's own chat template suggests a different one, emit this block",
+    "anyway.",
+)
+
+
 def format_utc_offset(moment: datetime) -> str:
     """Return the UTC offset of *moment* as ``UTC+HH:MM``."""
     offset = moment.utcoffset()

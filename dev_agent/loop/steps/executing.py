@@ -82,7 +82,8 @@ def _summarise_result(tool: str, result: Dict[str, Any]) -> str:
     if tool == "current_workspace":
         return f"Current workspace: {result.get('root', '?')}"
     if tool == "verify_file":
-        return f"Verified {result.get('path', '?')}: {'OK' if result.get('ok', False) else 'FAILED'}"
+        verdict = result.get("verdict") or ("match" if result.get("ok") else "mismatch")
+        return f"Verified {result.get('path', '?')}: {verdict.upper()}"
     return f"{tool} completed"
 
 
@@ -192,14 +193,36 @@ def _duplicate_refusal(tool: str) -> Dict[str, Any]:
     }
 
 
+def _delegates_with_complete_args(call: Dict[str, Any]) -> bool:
+    """Return True when a tree call carries the arguments its tool requires.
+
+    A call written in a fallback markup dialect is checked against the real
+    signature here, before the fan-out takes it. One with missing arguments
+    stays in the ordinary path, where it is refused with the format guidance:
+    starting a child from an empty brief would lose the step silently, while
+    the refusal tells the model what to fix.
+    """
+    if not call.get("_dsml"):
+        return True
+    return _dsml_validation_error(call.get("tool") or "",
+                                  call.get("args") or {}) is None
+
+
 def _run_delegation(state: AgentLoopState, runtime: LoopRuntime) -> Dict[int, Dict[str, Any]]:
     """Run every delegation call of the batch as one parallel fan-out.
 
     The whole batch is validated first, then the valid calls run in parallel;
     handling them inside the per-call loop would serialise the children.
+
+    The dialect a call was written in does not decide its route: the
+    dispatcher refuses tree tools outright, because starting a child inside
+    it would wait for the workspace-binding lock the step holds. A complete
+    call therefore belongs to the fan-out whether the model wrote it as a
+    JSON block or as markup.
     """
     calls = [(index, call) for index, call in enumerate(state.parsed_calls)
-             if (call.get("tool") or "") in _TREE_CALL_NAMES and not call.get("_dsml")]
+             if (call.get("tool") or "") in _TREE_CALL_NAMES
+             and _delegates_with_complete_args(call)]
     if not calls:
         return {}
 
@@ -467,7 +490,7 @@ def _execute_call(batch: _Batch, index: int, call: Dict[str, Any],
         # dispatch; an invalid one is not executed and gets JSON guidance.
         dsml_error = _dsml_validation_error(tool, call.get("args") or {})
         if dsml_error is not None:
-            result = {"ok": False, "error": dsml_error, "dsml_invalid": True}
+            result = {"ok": False, "error": dsml_error, "markup_invalid": True}
             batch.all_ok = False
             batch.emit_result(tool, result)
             batch.append(result)

@@ -631,7 +631,7 @@
       "most_complex": "_restore_ui_reload_state"
     },
     "ui/pages/assistants.py": {
-      "file_lines": 582,
+      "file_lines": 583,
       "function_lines": 70,
       "max_cc": 9,
       "longest_function": "_render_model_fields",
@@ -652,7 +652,7 @@
       "most_complex": "_render_delete_all_controls"
     },
     "ui/pages/orchestrator.py": {
-      "file_lines": 665,
+      "file_lines": 667,
       "function_lines": 11,
       "longest_function": "page_orchestrator",
       "max_cc": 0,
@@ -666,7 +666,7 @@
       "most_complex": "_render_loop_status"
     },
     "ui/pages/orchestrator_chat_input.py": {
-      "file_lines": 438,
+      "file_lines": 439,
       "function_lines": 48,
       "longest_function": "_token_line_cache_key",
       "max_cc": 8,
@@ -708,7 +708,7 @@
       "most_complex": "_render_economy_settings"
     },
     "ui/pages/orchestrator_settings_models.py": {
-      "file_lines": 418,
+      "file_lines": 419,
       "function_lines": 49,
       "longest_function": "_render_strong_model_section",
       "max_cc": 8,

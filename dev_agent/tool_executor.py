@@ -144,32 +144,29 @@ class ToolExecutor(FilesTools, EditingTools, PatchTools, ExecTools, WebSearchToo
     def dispatch(self, tool_name: str, args: Any) -> Dict[str, Any]:
         """Route a tool call to the corresponding method.
 
-        Passes a flat argument dict to the matching method by keyword.
-        Unknown names and missing required arguments are rejected with a
-        structured error (``unknown_args`` / ``suggestion``) BEFORE the call,
-        so the agent fixes the call instead of guessing from a TypeError;
-        any other exception becomes an error dict and never crashes the loop.
+        Passes a flat argument dict to the matching method by keyword. An
+        extra argument level (``{"args": {...}}``) is flattened and a
+        structured parameter sent as JSON text is decoded BEFORE validation,
+        so a recoverable call is not refused as a naming mistake. Unknown
+        names are rejected with a structured error (``unknown_args`` /
+        ``suggestion``) BEFORE the call; any other exception becomes an error
+        dict and never crashes the loop.
         """
         if not isinstance(args, dict):
             return {"ok": False, "error": f"args must be a dict, got {type(args).__name__}"}
         if tool_name in _LEGACY_TOOL_ALIASES:
             tool_name = _LEGACY_TOOL_ALIASES[tool_name]
-        guard = workspace_guard_error(tool_name, args)
-        if guard is not None:
-            return guard
         method = getattr(self, tool_name, None)
         if method is None:
             return {"ok": False, "error": f"Unknown tool: {tool_name}"}
-        unknown = _unknown_args(method, args)
-        if unknown:
-            return {
-                "ok": False,
-                "error": _UNKNOWN_ARGS_ERROR.format(
-                    tool=tool_name, unknown=", ".join(sorted(unknown))
-                ),
-                "unknown_args": sorted(unknown),
-                "suggestion": _usage_string(tool_name, method),
-            }
+        args = unwrap_arg_envelope(args, _signature_names(method))
+        args = coerce_structured_args(method, args)
+        guard = workspace_guard_error(tool_name, args)
+        if guard is not None:
+            return guard
+        refused = reject_unknown_args(tool_name, method, args)
+        if refused is not None:
+            return refused
         try:
             args = _coerce_numeric_args(method, args)
             result = method(**args)
@@ -208,15 +205,18 @@ class ToolExecutor(FilesTools, EditingTools, PatchTools, ExecTools, WebSearchToo
         return self.dispatch(tool_name, args)
 
 
-# --- Re-exported helpers and constants ----------------------------------------
-# Kept importable from this module so callers and tests keep their old paths.
+# --- Re-exported helpers and constants (old import paths stay valid) ----------
 from .tools.args import (  # noqa: E402
     _LEGACY_TOOL_ALIASES,
     _UNKNOWN_ARGS_ERROR,
     _coerce_numeric_args,
+    _signature_names,
     _unknown_args,
     _usage_string,
+    coerce_structured_args,
+    unwrap_arg_envelope,
 )
+from .tools.call_validation import reject_unknown_args  # noqa: E402
 from .tools.catalog import TOOL_CATALOG  # noqa: E402
 from .tools.workspace import (  # noqa: E402,F401
     WORKSPACE_REQUIRED_TOOLS,

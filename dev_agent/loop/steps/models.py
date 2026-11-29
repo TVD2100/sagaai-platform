@@ -22,6 +22,8 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List
 
+from core.api_reasoning import strip_reasoning
+from core.i18n import t
 from dev_agent.loop.context import (
     _classify_message,
     _ensure_snapshot_visibility,
@@ -36,6 +38,18 @@ from dev_agent.loop.steps.runtime import LoopRuntime
 
 #: Prefix of the synthetic user message that keeps an autonomous run going.
 AUTO_CONTINUE_PREFIX = "AUTO_CONTINUE:"
+
+
+def _session_id(state: AgentLoopState) -> str:
+    """Return the cache identity of this dialogue.
+
+    A provider whose prefix cache is keyed by a session header reuses nothing
+    when the header is absent: every step of one dialogue opens a cold slot
+    and pays for the whole prompt again. The dialog thread IS that identity -
+    it is stable for the whole run and different for every dialogue - so the
+    step passes it on every call, recovery retries included.
+    """
+    return str(getattr(state, "thread_id", "") or "").strip()
 
 
 def _persist_user_message(state: AgentLoopState) -> None:
@@ -174,13 +188,30 @@ def call_model(state: AgentLoopState, runtime: LoopRuntime, assistant: Dict[str,
             sanitized_callback=_on_sanitized,
             sanitized_approved_paths=state.sanitized_approved_paths,
             retry_callback=_on_retry,
+            session_id=_session_id(state),
         )
         state.file_context = ""
 
+        had_incomplete = bool(incomplete_events)
         state.assistant_text = _recover_truncated_answer(
             state, runtime, assistant, incomplete_events, turn_file_context,
             effective_history, _on_tokens, _on_incomplete, _on_sanitized, _on_retry,
         )
+        if not had_incomplete:
+            # An empty body is not a deliberate stop: without this retry the
+            # step ends as if the model had finished while nothing was done.
+            state.assistant_text = _retry_empty_answer(
+                state, runtime, assistant, turn_file_context, effective_history,
+                _on_tokens, _on_incomplete, _on_sanitized, _on_retry,
+            )
+
+        # Chain-of-thought belongs to the model, not to the dialogue. A
+        # provider whose chat template echoes reasoning into ``content`` has
+        # already been stripped at the transport, but a native-tool payload
+        # merged after that step can carry a block of its own. Cleaning the
+        # step's answer here is the single seam through which the text reaches
+        # the history, the tool parser and the final report alike.
+        state.assistant_text = strip_reasoning(str(state.assistant_text or ""))
 
         if sanitized_events:
             state.sanitized_events = sanitized_events
@@ -250,7 +281,60 @@ def _recover_truncated_answer(
         sanitized_callback=on_sanitized,
         sanitized_approved_paths=state.sanitized_approved_paths,
         retry_callback=on_retry,
+        session_id=_session_id(state),
     )
+
+
+def _retry_empty_answer(
+    state: AgentLoopState,
+    runtime: LoopRuntime,
+    assistant: Dict[str, Any],
+    turn_file_context: str,
+    effective_history: List[Dict[str, Any]],
+    on_tokens: Any,
+    on_incomplete: Any,
+    on_sanitized: Any,
+    on_retry: Any,
+) -> str:
+    """Ask the model again ONCE when it answered with nothing at all.
+
+    An empty body carries no ``loop_status``, no call and no prose, so the
+    step reads it as a deliberate stop and the task never starts. The retry
+    lowers the reasoning effort the same way the truncated-answer recovery
+    does, then gives up: the second empty answer ends the step instead of
+    looping.
+    """
+    if str(state.assistant_text).strip():
+        return state.assistant_text
+
+    retry_assistant = dict(assistant)
+    current_effort = str(retry_assistant.get("reasoning_effort") or "").lower()
+    if current_effort not in ("", "none"):
+        retry_assistant["reasoning_effort"] = "none"
+    runtime.emit(state, {"type": "empty_answer_retry", "step": state.steps,
+                         "reasoning_effort": retry_assistant.get("reasoning_effort")})
+    send_request = runtime.require_send_request()
+    answer = send_request(
+        state.user_message, retry_assistant,
+        file_context=turn_file_context,
+        history=effective_history,
+        lang=runtime.lang,
+        usage_callback=on_tokens,
+        incomplete_callback=on_incomplete,
+        enable_injection_protection=state.enable_injection_protection,
+        sanitized_callback=on_sanitized,
+        sanitized_approved_paths=state.sanitized_approved_paths,
+        retry_callback=on_retry,
+        session_id=_session_id(state),
+    )
+    if str(answer or "").strip():
+        return answer
+    # Both the answer and its retry carry no visible text. Ending the step is
+    # correct - another call would repeat the empty turn - but the step must
+    # say so: an empty message without an event reads as an ignored request.
+    runtime.emit(state, {"type": "error", "step": state.steps, "error": t(
+        "orch_empty_answer_exhausted", lang=runtime.lang)})
+    return state.assistant_text
 
 
 def _append_assistant_message(state: AgentLoopState, runtime: LoopRuntime) -> None:

@@ -6,6 +6,9 @@
   "key2_label": "Folder ID",
   "base_url": "https://ai.api.cloud.yandex.net/v1",
   "auth_type": "yandex_iam",
+  "native_tools_models": [
+    "deepseek-v4"
+  ],
   "require_folder_id": true,
   "temp_min": 0.0,
   "temp_max": 1.0,

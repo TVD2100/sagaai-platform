@@ -19,6 +19,7 @@ from ui.pages.orchestrator_chat_input import (
     _services_with_web_search,
     _temp_slider,
 )
+from ui.pages.orchestrator_ready_models import warn_unavailable_pair, warn_when_no_ready_models
 from ui.pages.orchestrator_shared import late, st_proxy
 from ui.pages.orchestrator_text import (
     _get_max_tokens_limit,
@@ -29,6 +30,7 @@ st = st_proxy()
 flash_success = late("flash_success")
 get_orchestrator = late("get_orchestrator")
 get_services = late("get_services")
+visible_services = late("visible_services")
 get_web_search_config = late("get_web_search_config")
 pin_settings_section = late("pin_settings_section")
 reset_builtin_prompt = late("reset_builtin_prompt")
@@ -36,6 +38,9 @@ save_orchestrator = late("save_orchestrator")
 settings_save_button = late("settings_save_button")
 settings_save_failed = late("settings_save_failed")
 t = late("t")
+
+# The facade re-exports the guard under its former name.
+_warn_unavailable_pair = warn_unavailable_pair
 
 
 def _render_optional_model_section(slug: str, lang: str, cfg: dict, service_names: list,
@@ -118,7 +123,7 @@ def _render_models_settings(slug: str, lang: str) -> None:
         st.error(t("orch_not_found", lang=lang))
         return
     cfg = orch.get("config", {})
-    services = get_services()
+    services = visible_services(get_services())
     service_names = list(services.keys())
     if not service_names:
         st.info(t("orch_no_services", lang=lang))
@@ -134,24 +139,6 @@ def _render_models_settings(slug: str, lang: str) -> None:
         _save_models_settings(slug, lang, cfg, strong, optional, search)
 
 
-def _warn_unavailable_pair(lang: str, cfg: dict, svc_key: str, mdl_key: str,
-                           service_names: list, services: dict) -> None:
-    """Warn when the stored pair names a service or model that is gone.
-
-    A silently missing entry would look like an empty selection while the
-    stored value keeps its old pair, so the user never learns that the
-    assignment is dead.
-    """
-    saved_svc = cfg.get(svc_key, "")
-    saved_mdl = cfg.get(mdl_key, "")
-    if saved_svc and saved_svc not in service_names:
-        st.warning(t("orch_service_unavailable", lang=lang, service=saved_svc))
-    elif saved_svc in service_names:
-        if saved_mdl and saved_mdl not in _model_ids(services.get(saved_svc, {})):
-            st.warning(t("orch_model_unavailable", lang=lang,
-                         model=saved_mdl, service=saved_svc))
-
-
 def _render_reasoning_effort(slug: str, lang: str, svc_def: dict, model: str,
                              current: str, key_suffix: str, strong: bool) -> str:
     """Render the reasoning-effort selector when the service supports it."""
@@ -160,7 +147,9 @@ def _render_reasoning_effort(slug: str, lang: str, svc_def: dict, model: str,
     effort = str(current or "").strip()
     options = get_model_reasoning_effort_options(svc_def, model)
     if not effort or effort not in options:
-        effort = default_reasoning_effort(svc_def, strong=strong, model=model) or (options[0] if options else "")
+        # An empty default stated by the catalog is a real choice: the model
+        # keeps its own built-in level until the owner picks one.
+        effort = default_reasoning_effort(svc_def, strong=strong, model=model)
     if not options:
         return ""
     return st.selectbox(
@@ -183,8 +172,7 @@ def _render_strong_model_section(slug: str, lang: str, cfg: dict,
     cur_strong_mdl = cfg.get("strong_model", "")
     cur_strong_temp = float(cfg.get("strong_temperature", 0.4) or 0.4)
 
-    _warn_unavailable_pair(lang, cfg, "strong_service", "strong_model",
-                           service_names, services)
+    warn_unavailable_pair(lang, cfg, "strong_service", "strong_model", service_names, services)
 
     col_s1, col_s2 = st.columns(2)
     with col_s1:
@@ -193,7 +181,8 @@ def _render_strong_model_section(slug: str, lang: str, cfg: dict,
                                        key=f"orch_set_strong_svc_{slug}",
                                        help=t("orch_service_label_help", lang=lang))
     with col_s2:
-        model_ids = _model_ids(services.get(sel_strong_svc, {}))
+        model_ids = _model_ids(services.get(sel_strong_svc, {}), sel_strong_svc)
+        warn_when_no_ready_models(lang, sel_strong_svc, model_ids)
         if cur_strong_mdl not in model_ids and model_ids:
             cur_strong_mdl = model_ids[0]
         mdl_idx = model_ids.index(cur_strong_mdl) if cur_strong_mdl in model_ids else 0
@@ -294,8 +283,7 @@ def _render_search_pair(slug: str, lang: str, cfg: dict, search_services: dict,
     if cur_search_svc not in search_svc_names:
         cur_search_svc = search_svc_names[0] if search_svc_names else ""
 
-    _warn_unavailable_pair(lang, cfg, "search_service", "search_model",
-                           search_svc_names, search_services)
+    warn_unavailable_pair(lang, cfg, "search_service", "search_model", search_svc_names, search_services)
 
     col_wb1, col_wb2 = st.columns(2)
     with col_wb1:
@@ -304,7 +292,8 @@ def _render_search_pair(slug: str, lang: str, cfg: dict, search_services: dict,
                                        key=f"orch_set_search_svc_{slug}",
                                        help=t("orch_service_label_help", lang=lang))
     with col_wb2:
-        model_ids_search = _model_ids(search_services.get(sel_search_svc, {}))
+        model_ids_search = _model_ids(search_services.get(sel_search_svc, {}), sel_search_svc)
+        warn_when_no_ready_models(lang, sel_search_svc, model_ids_search)
         if not model_ids_search:
             model_ids_search = [cur_search_mdl] if cur_search_mdl else []
         if cur_search_mdl not in model_ids_search and model_ids_search:

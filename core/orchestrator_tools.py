@@ -371,7 +371,8 @@ def render_available_tools_block(
         "The following tools are available to you (system tools and custom",
         "functions of this orchestrator). Emit every call as a fenced JSON",
         'block: one short comment line, then {"tool": "<name>", "args": {...}}.',
-        "Use only the documented argument names - never invent parameters,",
+        "This is the only format a call is read in. Use only the documented",
+        "argument names - never invent parameters,",
         "and never call a tool that is not listed here.",
         "",
     ]

@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional
 
 from . import config
 from . import workspace_binding as wb
+from . import workspace_selection as ws
 from .backup_manager import BackupManager
 
 # ─── File-type filtering constants (formerly in dev_agent.constants) ──────────
@@ -61,7 +62,6 @@ def detect_language(path: str) -> str:
     return _LANG_BY_EXT.get(Path(path).suffix.lower(), "Other")
 
 
-# ─── Workspace selection ──────────────────────────────────────────────────────
 def set_workspace(path: str, slug: Optional[str] = None) -> Dict[str, Any]:
     """Point DevAgent at a target work folder. Creates it if missing.
 
@@ -82,6 +82,8 @@ def _set_workspace_impl(path: str, slug: Optional[str] = None) -> Dict[str, Any]
     raw = str(path or "").strip()
     if not raw:
         return {"ok": False, "error": "Empty workspace path."}
+    if ws.is_neutral_path(raw):
+        return ws.neutral_rejection(raw)
     root = Path(raw).expanduser()
     try:
         root.mkdir(parents=True, exist_ok=True)
@@ -103,6 +105,7 @@ def _set_workspace_impl(path: str, slug: Optional[str] = None) -> Dict[str, Any]
         "root": str(resolved),
         "working_on_install": config.WORKING_ON_INSTALL,
         "backups_dir": str(config.BACKUPS_DIR),
+        "path_hint": config.workspace_path_hint(resolved),
     }
 
 
@@ -159,10 +162,7 @@ def current_workspace() -> Dict[str, Any]:
         "workspace_selected": selected,
     }
     if not selected:
-        result["hint"] = ("No workspace selected yet. This dialog has no "
-                          "chosen folder: ask the user which project to "
-                          "work in (show list_recent_workspaces) before "
-                          "any file operations.")
+        ws.describe_empty_state(result)
     if config.TARGET_FILE:
         result["target_file"] = config.TARGET_FILE
         result["single_file_mode"] = True

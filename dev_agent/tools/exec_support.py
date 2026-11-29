@@ -147,10 +147,16 @@ def inline_command(code: str, encoding: str, env: Optional[Dict[str, str]] = Non
 
 
 def script_command(tool: str, target) -> list:
-    """Return the argv that runs a project script or a pytest file."""
+    """Return the argv that runs a project script or a pytest file.
+
+    The cache provider is switched off: pytest writes ``.pytest_cache`` next
+    to the rootdir, and a test run must not leave a new untracked directory
+    in the project it was only asked to check.
+    """
     executable = __import__("sys").executable
     if tool == "run_test":
-        return [executable, "-m", "pytest", "-q", str(target)]
+        return [executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                str(target)]
     return [executable, str(target)]
 
 

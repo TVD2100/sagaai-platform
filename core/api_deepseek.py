@@ -20,6 +20,7 @@ from core.api_http import (
     MODEL_REQUEST_TIMEOUT,
     MODEL_RESPONSE_TIMEOUT,
     _extract_error_body,
+    raise_http_error,
 )
 from core.api_payload import (
     _content_has_material,
@@ -140,7 +141,7 @@ def _deepseek_responses_request(base_url: str, api_key: str, model: str, sys_tex
     )
     if r.status_code != 200:
         body = _extract_error_body(r)
-        raise ProviderHTTPError(r.status_code, body, service=svc_name)
+        raise_http_error(r.status_code, body, service=svc_name)
 
     data = r.json()
     _raise_responses_failure(data, svc_name)

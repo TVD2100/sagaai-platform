@@ -15,8 +15,7 @@ from typing import Optional
 import requests
 
 from core.api_chat import build_chat_payload, report_chat_usage
-from core.api_errors import ProviderHTTPError
-from core.api_http import _VERIFY_TLS, MODEL_RESPONSE_TIMEOUT
+from core.api_http import _VERIFY_TLS, MODEL_RESPONSE_TIMEOUT, raise_http_error
 from core.api_responses import _prepare_response_content, _unwrap_json_text
 
 
@@ -68,13 +67,13 @@ def bearer_request_impl(url: str, api_key: str, model: str, messages: list, temp
             body = err_json.get("error", {}).get("message") or err_json.get("message") or str(err_json)
         except Exception:
             body = r.text[:300]
-        raise ProviderHTTPError(r.status_code, body, service=service)
+        raise_http_error(r.status_code, body, service=service)
 
     response_body = r.json()
     result_text = _prepare_response_content(response_body["choices"][0]["message"])
     if json_format and result_text.strip():
         result_text = _unwrap_json_text(result_text)
-    report_chat_usage(usage_callback, response_body, messages, result_text)
+    report_chat_usage(usage_callback, response_body, messages, result_text, service=service)
     return result_text
 
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.

@@ -132,6 +132,86 @@ def _repair_unclosed_braces(raw: str) -> Optional[str]:
     return repaired
 
 
+def split_fenced_blocks(text: str, paired_only: bool = False) -> List[str]:
+    """Return the bodies of fenced blocks, ignoring fences inside JSON strings.
+
+    A call that writes a file body may carry a fenced snippet INSIDE a string
+    value. Scanning for the first closing fence cuts the block at that inner
+    fence, and the call - often a long ``propose_file`` - is lost whole. The
+    scan therefore tracks the string/escape state of the body: only a fence
+    outside a string literal closes the block, and a fence opening a block
+    without the tool marker keeps the old first-fence behaviour so ordinary
+    markdown code samples are not merged.
+
+    A block whose closing fence never arrives (a truncated emission) runs to
+    the end of the text and is returned as one block, so the truncation
+    diagnostics still see it. The execution scan passes *paired_only*: a tail
+    without its closing fence is a cut-off emission, and running whatever JSON
+    survived inside it would execute a call the model never finished sending.
+    """
+    fence = "`" * 3
+    blocks: List[str] = []
+    if fence not in text:
+        return blocks
+    position = 0
+    length = len(text)
+    while position < length:
+        start = text.find(fence, position)
+        if start == -1:
+            break
+        body_start = start + len(fence)
+        cursor = body_start
+        while cursor < length and (text[cursor].isalnum() or text[cursor] in "_-+"):
+            cursor += 1
+        if cursor < length and text[cursor] == "\r":
+            cursor += 1
+        if cursor < length and text[cursor] == "\n":
+            cursor += 1
+        head = text[cursor:cursor + 400]
+        track_strings = '"tool"' in head
+        close = -1
+        in_string = False
+        escape = False
+        scan = cursor
+        while scan < length:
+            ch = text[scan]
+            if in_string:
+                if escape:
+                    escape = False
+                elif ch == "\\":
+                    escape = True
+                elif ch == '"':
+                    in_string = False
+                scan += 1
+                continue
+            if track_strings and ch == '"':
+                in_string = True
+                scan += 1
+                continue
+            if text.startswith(fence, scan):
+                close = scan
+                break
+            scan += 1
+        if close == -1:
+            if paired_only:
+                # A cut-off tail is not a block to execute: the model was still
+                # emitting it. Only the diagnostics read it, through the
+                # default mode of this scan.
+                break
+            # The block runs to the end of the message. A fence at the very end
+            # is still the closing one: leaving it in the body would append it
+            # to the last string argument and make the recovered call differ
+            # from the same block read by the truncated-tail scan.
+            body = text[cursor:]
+            if body.endswith(fence):
+                body = body[:-len(fence)]
+            blocks.append(body)
+            break
+        blocks.append(text[cursor:close])
+        position = close + len(fence)
+    return blocks
+
+
 def _escape_raw_newlines_in_strings(text: str) -> str:
     """Escape RAW newline characters inside JSON string literals.
 
@@ -353,30 +433,144 @@ def _json_loads_lenient(raw: str) -> Optional[Any]:
     return _json_repair_cascade(raw)
 
 
+def _fence_positions(text: str) -> List[int]:
+    """Return the offsets of fences that sit OUTSIDE a JSON string value.
+
+    A call whose argument is a file body may quote a fenced snippet inside a
+    string. Counting every fence mark then sees an odd number and reports the
+    call as truncated, even though the emission is complete. The scan follows
+    the string/escape state of a block that carries the tool marker and skips
+    the fences it finds inside a value.
+    """
+    fence = "`" * 3
+    positions: List[int] = []
+    length = len(text)
+    cursor = 0
+    while cursor < length:
+        found = text.find(fence, cursor)
+        if found == -1:
+            break
+        positions.append(found)
+        body_start = found + len(fence)
+        scan = body_start
+        while scan < length and (text[scan].isalnum() or text[scan] in "_-+"):
+            scan += 1
+        if scan < length and text[scan] == "\r":
+            scan += 1
+        if scan < length and text[scan] == "\n":
+            scan += 1
+        if '"tool"' not in text[scan:scan + 400]:
+            cursor = body_start
+            continue
+        in_string = False
+        escape = False
+        while scan < length:
+            ch = text[scan]
+            if in_string:
+                if escape:
+                    escape = False
+                elif ch == "\\":
+                    escape = True
+                elif ch == chr(34):
+                    in_string = False
+                scan += 1
+                continue
+            if ch == chr(34):
+                in_string = True
+                scan += 1
+                continue
+            if text.startswith(fence, scan):
+                positions.append(scan)
+                cursor = scan + len(fence)
+                break
+            scan += 1
+        else:
+            cursor = length
+    return positions
+
+
 def _truncated_tool_json_segments(text: str) -> List[str]:
     """Return tail segments that look like TRUNCATED fenced tool-call JSON.
 
-    The paired-fence regex used by _unparsed_tool_json_blocks cannot see a
-    block whose closing fence was cut off by a token-limited emission.
-    Detected by an odd number of fence marks after the last paired block,
-    combined with the double-quoted tool marker and a brace opener.
+    A block whose closing fence was cut off by a token-limited emission is
+    invisible to the paired-block scan. Detected here by an odd number of
+    STRUCTURAL fence marks (fences inside a string value do not count, since a
+    quoted snippet is not a block boundary) combined with the double-quoted
+    tool marker and a brace opener.
     """
     tool_marker = '"tool"'
-    brace = '{'
-    if tool_marker not in text or brace not in text:
+    brace = "{"
+    fence = "`" * 3
+    if tool_marker not in text or brace not in text or fence not in text:
         return []
-    pair_re = re.compile(r'```[a-zA-Z0-9_-]*(.*?)```', re.DOTALL)
-    last_pair_end = 0
-    for m in pair_re.finditer(text):
-        last_pair_end = m.end()
-    tail = text[last_pair_end:]
-    if tail.count('```') % 2 != 1:
+    positions = _fence_positions(text)
+    if len(positions) % 2 != 1:
         return []
-    fence_start = tail.find('```')
-    seg = tail[fence_start:]
+    seg = text[positions[-1]:]
+    if seg.endswith(fence):
+        # The closing fence of the block is structure, not part of the value:
+        # leaving it in would append it to the last string argument.
+        seg = seg[:-len(fence)]
     if tool_marker in seg and brace in seg:
         return [seg]
     return []
+
+
+#: Opening tag of the ``<json>{...}</json>`` call wrapper, with the optional
+#: reserved marker a model may put in front of the element name.
+_JSON_WRAPPER_OPEN_RE = re.compile(
+    r"<[\s\u2502\uFF5C|:]*json[\s\u2502\uFF5C|:]*>",
+    re.IGNORECASE,
+)
+
+
+def _json_wrapper_bodies(text: str) -> List[str]:
+    """Return the bodies of the ``<json>{...}</json>`` call wrappers.
+
+    The wrapper is a dialect of its own: it carries the whole call and no
+    parameter tags, so the fenced-block scanners never see it. Diagnostics
+    have to read the bodies directly, otherwise a broken wrapper is reported
+    as ordinary prose and the model is never asked to fix it.
+    """
+    bodies: List[str] = []
+    for match in _JSON_WRAPPER_OPEN_RE.finditer(text or ""):
+        rest = text[match.end():]
+        stop = re.search(r"<\s*/", rest)
+        limit = match.end() + (stop.start() if stop else len(rest))
+        bodies.append(text[match.end():limit])
+    return bodies
+
+
+def _wrapper_body_is_call(obj: Any) -> bool:
+    """Return True when *obj* carries a tool call in either wrapper shape."""
+    if not isinstance(obj, dict):
+        return False
+    if _normalize_call(obj) is not None:
+        return True
+    if len(obj) == 1:
+        tool, value = next(iter(obj.items()))
+        return (isinstance(value, dict)
+                and re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", str(tool)) is not None)
+    return False
+
+
+def _wrapper_body_unparsed(body: str) -> bool:
+    """Return True when a wrapper body holds a call that cannot be recovered.
+
+    A body that parses as-is, or that parses after closing its unbalanced
+    braces, is NOT reported: the parser has already recovered that call, and
+    a second complaint about it would tell the model to fix a solved problem.
+    """
+    if '"tool"' not in body and "{" not in body:
+        return False
+    obj = _json_loads_lenient(body.strip())
+    if _wrapper_body_is_call(obj):
+        return False
+    fixed = _repair_unclosed_braces(body.strip())
+    if fixed is not None and _wrapper_body_is_call(_json_loads_lenient(fixed)):
+        return False
+    return True
+
 
 def _unparsed_tool_json_blocks(text: str) -> int:
     """Count fenced JSON blocks that look like tool calls but cannot be
@@ -384,12 +578,17 @@ def _unparsed_tool_json_blocks(text: str) -> int:
     fence. Used to stop silent spins when the model emits malformed tool-call
     JSON."""
     count = 0
-    for block in re.findall(r"```[a-zA-Z0-9_-]*\s*(.*?)```", text, re.DOTALL):
+    for block in split_fenced_blocks(text):
         if '"tool"' not in block or "{" not in block:
             continue
         objs = _extract_balanced_json_objects(block)
         if objs and not any(_json_loads_lenient(o) is not None for o in objs):
             count += 1
+    # A call written in the <json> wrapper never reaches the fenced scan
+    # above: without this branch the loop reads a broken wrapper as ordinary
+    # prose and the model is never asked to fix it.
+    count += sum(1 for body in _json_wrapper_bodies(text)
+                 if _wrapper_body_unparsed(body))
     trunc = _truncated_tool_json_segments(text)
     if trunc:
         # A cut-off tail is a single failure; count it and stop, otherwise
@@ -436,11 +635,15 @@ def _unparsed_tool_json_diagnostics(text: str) -> List[Dict[str, str]]:
     the successful calls they were batched with.
     """
     diagnostics: List[Dict[str, str]] = []
-    blocks = re.findall(r"```[a-zA-Z0-9_-]*\s*(.*?)```", text, re.DOTALL)
+    blocks = split_fenced_blocks(text)
     # Batches are allowed: every fenced block is validated on its own and the
     # per-block diagnostics below name exactly WHICH blocks failed to parse,
     # whether the message was a single call or a (partially parsed) batch.
     tool_blocks = [b for b in blocks if '"tool"' in b and "{" in b]
+    # The <json> wrapper carries its call without any fence, so a broken one
+    # is invisible to the scanners above; its body is diagnosed as a block.
+    tool_blocks.extend(body for body in _json_wrapper_bodies(text)
+                       if _wrapper_body_unparsed(body))
     for seg in _truncated_tool_json_segments(text):
         seg_details = _unbalanced_json_details(seg)
         diagnostics.append({

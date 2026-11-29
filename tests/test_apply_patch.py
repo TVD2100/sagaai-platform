@@ -548,6 +548,7 @@ def test_verify_file_same_substring_in_both_lists(sandbox):
     res = te.verify_file(
         "src/v.txt", expected_substrings=["beta"], unexpected_substrings=["beta"]
     )
-    assert res["ok"] is False
+    assert res["ok"] is True
+    assert res["verdict"] == "mismatch"
     assert res["missing_expected"] == []
     assert res["present_unexpected"] == ["beta"]
