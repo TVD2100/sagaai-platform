@@ -6,14 +6,10 @@ installed, where its folder lives, and did the user edit a file the package
 declares. This module answers it and owns the conflict error type shared by
 the resolver and the fork paths.
 
-Two ideas keep the rules honest:
-
-  * identity is the catalog ``id`` in ``marketplace_installed``, never the
-    folder name and never the display name;
-  * "modified" means "a file the package declares has different content" -
-    a note the user drops next to ``SKILL.md`` is theirs and is invisible to
-    the detector, because the hashing area is the installed file manifest
-    (D-04).
+Identity is the catalog ``id`` in ``marketplace_installed``, never the folder
+name. "Modified" means "a declared file has different content": a note the
+user drops next to ``SKILL.md`` is theirs and stays invisible to the detector,
+because the hashing area is the installed file manifest (D-04).
 """
 from __future__ import annotations
 
@@ -50,11 +46,15 @@ def _slug_owner(type_: str, runtime_slug: str) -> Optional[dict]:
     This is the lookup that separates "the same entity, registry lost"
     (adopt) from "another entity already sits there" (suffix): matching by
     folder name alone cannot tell them apart.
+
+    The synthetic ``local/<folder>`` row of a pre-catalog folder describes
+    this very folder, so it is not a foreign owner.
     """
     if not runtime_slug:
         return None
     for row in registry.list_installed(type_):
-        if str(row.get("runtime_slug") or "") == runtime_slug:
+        orphan = str(row.get("id") or "") == f"local/{runtime_slug}"
+        if str(row.get("runtime_slug") or "") == runtime_slug and not orphan:
             return row
     return None
 

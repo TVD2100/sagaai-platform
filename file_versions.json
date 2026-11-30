@@ -1,18 +1,18 @@
 {
   "schema": 1,
-  "app_version": "3.6.0",
+  "app_version": "3.6.1",
   "channel": "https://raw.githubusercontent.com/TVD2100/sagaai-platform/main",
   "release_note": {
-    "ru": "Исправлен путь vision у моделей с рассуждением и распознавание текста на устройстве вынесено в навык. Модель с рассуждением могла израсходовать весь бюджет max_tokens на рассуждение и вернуть пустой ответ: теперь профиль несёт поле vision_reasoning_effort, и запрос на распознавание доходит до модели с бюджетом, оставленным для ответа. Ответ, обрезанный этим бюджетом, возвращается как ProviderTruncatedError с причиной остановки и раскладкой токенов вместо пустой строки. Распознавание текста через Apple Vision больше не является vision-сервисом платформы: оно поставляется стандартизированным навыком apple_vision_ocr, поэтому в слое транспорта нет ветки под конкретную платформу, в каталоге сервисов нет записи только для macOS, а возможность доступна на тех же условиях, что и любой другой навык.",
-    "en": "The vision path of reasoning models is fixed and on-device text recognition moved into a skill. A reasoning model could spend the whole max_tokens budget on its reasoning and return an empty answer: the profile now carries vision_reasoning_effort and a recognition request reaches the model with the budget left for the answer. An answer cut off by that budget returns ProviderTruncatedError with the finish reason and the token split instead of an empty string. Apple Vision text recognition is no longer a platform vision service: it ships as the apple_vision_ocr standardized skill, so the transport layer keeps no platform-specific branch, the service catalog carries no macOS-only entry, and the capability is available on the same terms as any other skill."
+    "ru": "Навык, который поставляется каталогом, больше не предустанавливается из встроенных defaults, и установка такого навыка не создаёт вторую папку. Навык apple_vision_ocr объявлен поставляемым каталогом: при включённом маркетплейсе его папку не создаёт предустановка, и он ставится только из каталога. Синтетическая запись local/<папка>, которую получает папка, найденная до появления каталога, больше не считается сторонним владельцем: установка принимает существующую папку (adopt) вместо создания копии с суффиксом _2, а уникальность (type, runtime_slug) оставляет на одну папку ровно одну запись реестра.",
+    "en": "A catalog-shipped skill is no longer preinstalled from the bundled defaults, and installing it does not create a second folder. The apple_vision_ocr skill is declared catalog-shipped: with the marketplace on, nothing seeds its folder and it installs from the catalog only. The synthetic local/<folder> row that a folder found before the catalog receives no longer counts as a foreign owner: the install adopts the existing folder instead of creating a suffixed _2 copy, and the UNIQUE (type, runtime_slug) constraint keeps exactly one registry row per folder."
   },
-  "updated": "2026-11-30T16:47:58Z",
+  "updated": "2026-11-30T18:20:22+00:00",
   "units": {
     "core": {
-      "version": "3.6.0",
+      "version": "3.6.1",
       "note": {
-        "ru": "Пакет кода 3.6.0: исправлен путь vision у моделей с рассуждением (vision_reasoning_effort, ProviderTruncatedError вместо пустого ответа) и распознавание текста на устройстве вынесено из ядра в навык apple_vision_ocr - в слое транспорта и каталоге сервисов не осталось ветки под конкретную платформу.",
-        "en": "Code package 3.6.0: the vision path of reasoning models is fixed (vision_reasoning_effort, ProviderTruncatedError instead of an empty answer) and on-device text recognition moved out of the core into the apple_vision_ocr skill - no platform-specific branch is left in the transport layer or the service catalog."
+        "ru": "Пакет кода 3.6.1: навык, поставляемый каталогом, больше не предустанавливается из встроенных defaults при включённом маркетплейсе, а установка навыка с уже существующей папкой принимает её вместо создания копии с суффиксом - один навык занимает одну папку.",
+        "en": "Code package 3.6.1: a catalog-shipped skill is no longer preinstalled from the bundled defaults while the marketplace is on, and installing a skill whose folder already exists adopts it instead of creating a suffixed copy - one skill occupies one folder."
       },
       "files": {
         "__init__.py": {
@@ -92,11 +92,11 @@
           "sha256": "7c6539f8290c8792a39a395d7a4d59ee270ec13b45d6af294cd12a8885260354"
         },
         "core/default_imports.py": {
-          "version": "1.6.1",
-          "sha256": "30db6575167c23146f715e53c1b20853a4b6392d1e64593d99f135784c1859c1",
+          "version": "1.7.0",
+          "sha256": "67c3657f4f73ea7ffa4ee6d6377add93eac145876f1bf953a95c1c6556270102",
           "note": {
-            "ru": "Встроенный навык Rag Base Creator сеется в папку со своим именем и потому усыновляется каталогом; сидинг пропускается, если каталог уже поставил навык (маркер source=marketplace/<id> или занятая папка).",
-            "en": "The bundled Rag Base Creator is seeded into the folder named after its preset, so the catalog adopts it; the seed is skipped when the catalog already installed the skill (a marketplace/<id> source marker or a taken folder)."
+            "ru": "Навык, который поставляется каталогом, объявляется в CATALOG_ONLY_SKILLS и при включённом маркетплейсе не предустанавливается из встроенных defaults - установка идёт только из каталога, поэтому один навык не занимает две папки.",
+            "en": "A skill shipped by the catalog is declared in CATALOG_ONLY_SKILLS and is not preinstalled from the bundled defaults while the marketplace is on - it installs from the catalog only, so one skill never occupies two folders."
           }
         },
         "core/defaults.py": {
@@ -272,11 +272,11 @@
           "sha256": "9ae8ea5d08921be75d8146deb2d01ecdb20401544fa5cc5279266b544b6b445e"
         },
         "core/version.py": {
-          "version": "3.6.0",
-          "sha256": "5e1cd478f2697733e3e9ebab35f94101a340d1c58594fefc56e23a77e8e2c080",
+          "version": "3.6.1",
+          "sha256": "d9ac0d309494886b24eee39dd7cc17f4535d2d24a36986c9296ec1e41cf97f7a",
           "note": {
-            "ru": "Версия платформы 3.6.0: исправление vision у моделей с рассуждением и перенос распознавания текста на устройстве в навык.",
-            "en": "Platform version 3.6.0: the vision fix for reasoning models and on-device text recognition moved into a skill."
+            "ru": "Версия платформы 3.6.1: навык каталога не предустанавливается из defaults, а существующая папка навыка принимается вместо создания копии с суффиксом.",
+            "en": "Platform version 3.6.1: a catalog skill is no longer preinstalled from the defaults, and an existing skill folder is adopted instead of duplicated with a suffix."
           }
         },
         "dev_agent/__init__.py": {
@@ -372,11 +372,11 @@
           "sha256": "1cfa1d0cedbf4a75ea5435d566b1d00a145252bc374cd9445eac4bda5bc44103"
         },
         "scripts/regenerate_project_map.py": {
-          "version": "1.15.0",
-          "sha256": "5f7db6c929a1c96a0f19c314e2339bd8c6faad135e4d8e34d95c80237b551a61",
+          "version": "1.16.0",
+          "sha256": "9b09cfedb83283f68d35d237d7511e285ff4343e9ef168d10c7bb3f802092c52",
           "note": {
-            "ru": "Роли файлов навыка apple_vision_ocr в карте проекта; описания распознавания изображений на DeepSeek без файлов локального OCR-бэкенда.",
-            "en": "Roles of the apple_vision_ocr skill files in the project map; the DeepSeek image-analysis wording without the local OCR backend files."
+            "ru": "Описания в карте: сценарий установки поверх уже существующей папки навыка, правило CATALOG_ONLY_SKILLS в сидинге defaults и синтетическая запись local/<папка> как описание той же папки, а не стороннего владельца.",
+            "en": "Map descriptions: the scenario of installing over an existing skill folder, the CATALOG_ONLY_SKILLS rule in the defaults seeding and the synthetic local/<folder> row as a description of that same folder rather than a foreign owner."
           }
         },
         "scripts/verify_manifest.py": {
@@ -1708,11 +1708,11 @@
           }
         },
         "core/marketplace/conflicts.py": {
-          "version": "1.1.0",
-          "sha256": "d697bfae95087af7fbe4b1976dcc04fa927b8a43fb6d3e87b08d5512fbac73d2",
+          "version": "1.1.1",
+          "sha256": "328370f75d1833434052819f79bdba9066874d32bede15259772481eae70f683",
           "note": {
-            "ru": "Матрица конфликтов: план установки, локальные правки, три пути, удаление.",
-            "en": "Conflict matrix: install plan, local edits, three resolutions and uninstall."
+            "ru": "Зафиксирован инвариант adopt: уникальность (type, runtime_slug) в marketplace_installed заменяет синтетическую запись local/<папка>, поэтому одной папке соответствует ровно одна запись без отдельного шага очистки.",
+            "en": "Records the adopt invariant: the UNIQUE (type, runtime_slug) constraint on marketplace_installed replaces the synthetic local/<folder> row, so one folder keeps exactly one row without a separate cleanup step."
           }
         },
         "core/marketplace/installer.py": {
@@ -1808,8 +1808,8 @@
           "sha256": "3ca5daf909067d89e3a6d1920ded7a7ade64d96bf7a646dda4e34a46dbef58e9"
         },
         "tests/test_marketplace_conflicts.py": {
-          "version": "1.0.0",
-          "sha256": "c996be3bc9d8f6d102c22ded7a678088ecbd4afae59de2ef9416e941661c6394"
+          "version": "1.1.0",
+          "sha256": "d49f3b988d9197e6256490cd537eafa02f6893691fbe366976348d3b8e33c6a3"
         },
         "tests/test_marketplace_flag.py": {
           "version": "1.0.1",
@@ -1960,8 +1960,8 @@
           "sha256": "45f9718278f57b0aefe48a49b833590a8717a7c86a0c6933922660f6268fa876"
         },
         "tests/test_default_skills_seeding.py": {
-          "version": "1.0.0",
-          "sha256": "5d05f26273b443413dd50f2b7305b6375ec329a754636be0d93637a2a93264d9",
+          "version": "1.1.0",
+          "sha256": "b531677d0250e2179309c577ddf7536a9c54002e3170e24d7d3af17be7527c29",
           "note": {
             "ru": "Тесты сидинга встроенного навыка: установка по умолчанию при включённом маркетплейсе, отсутствие дубля с каталожной установкой, усыновление каталогом.",
             "en": "Tests for seeding the bundled skill: installed by default with the marketplace on, no duplicate next to a catalog installation, adopted by the catalog."
@@ -2956,8 +2956,12 @@
           "sha256": "4d319b6ff49350a6b2d31440012de455f42118f6afa66ee4ef1518abfb2ff3e6"
         },
         "core/marketplace/conflict_state.py": {
-          "version": "1.0.0",
-          "sha256": "3fdf84876cf402bf9f577b26ba9fabc220c48cee7e8529073178f80bc19f20c4"
+          "version": "1.0.1",
+          "sha256": "6a0efd81dc5e7e675d8f9e82d57b7da65298cf89544012a03eb5923587e57b25",
+          "note": {
+            "ru": "Синтетическая запись local/<папка>, которую seed_local_orphans пишет для папки, появившейся до каталога, больше не считается сторонним владельцем: установка навыка с уже существующей папкой переходит в adopt, а не создаёт копию с суффиксом.",
+            "en": "The synthetic local/<folder> row seed_local_orphans writes for a folder that predates the catalog no longer counts as a foreign owner: installing a skill whose folder already exists takes the adopt branch instead of creating a suffixed copy."
+          }
         },
         "core/marketplace/rag_area.py": {
           "version": "1.0.0",
@@ -3850,17 +3854,21 @@
         "tests/scenarios/test_service_display_name_scenario.py": {
           "version": "1.0.0",
           "sha256": "cca05354bbd10c0ccb7a776013fecc1ae50529a43355da910c8ce7b5a37e3837"
+        },
+        "tests/scenarios/test_marketplace_preseed_duplicate_scenario.py": {
+          "version": "1.0.0",
+          "sha256": "ffba59dfc90bd6cc5cb02d3e7d7a354b2ef2bc5b5aced836ae80c0c46be61d48"
         }
       }
     }
   },
   "selectable": {
     "ARCHITECTURE.md": {
-      "version": "1.88.0",
-      "sha256": "4b60a5adb06b6226d77f1060614f064a2cb9412126ad943abc6d944f25d5fea7",
+      "version": "1.89.0",
+      "sha256": "505df7e5632227d4b0bbf06e36b0d250542fb0547c546c9489e671fed637477c",
       "note": {
-        "ru": "Распознавание изображений: закрепление глубины рассуждений вижн-запроса, ошибка provider_truncated вместо пустого ответа и навык локального OCR на macOS вместо провайдера каталога.",
-        "en": "Image analysis: the vision request pins its reasoning effort, a token-limit stop reports provider_truncated instead of an empty answer, and the on-device OCR lives in a skill rather than in the service catalog."
+        "ru": "Библиотека навыков и маркетплейс: правило CATALOG_ONLY_SKILLS против двойной папки и матрица конфликтов, где синтетическая запись local/<папка> не считается сторонним владельцем, поэтому установка идёт веткой adopt.",
+        "en": "Skills library and marketplace: the CATALOG_ONLY_SKILLS rule against a duplicate folder, and the conflict matrix where the synthetic local/<folder> row is not a foreign owner, so the install takes the adopt branch."
       }
     },
     "LICENSE": {
@@ -3872,19 +3880,19 @@
       }
     },
     "PROJECT_MAP.md": {
-      "version": "1.87.0",
-      "sha256": "25912b0d2ee9fcebe08f7841fea29d4d50e2c756d74e167e1676f03b6e1ed0ab",
+      "version": "1.88.0",
+      "sha256": "9ae168f3c8023fc7f4c2623725f0c41e6c41ca3d6220a16f5fefe467a77bfaa1",
       "note": {
-        "ru": "Карта пересобрана: роли файлов навыка apple_vision_ocr, описания распознавания изображений на DeepSeek и удалённых файлов локального OCR-бэкенда.",
-        "en": "The map is regenerated: roles of the apple_vision_ocr skill files, the DeepSeek image-analysis wording and the removed local OCR backend files."
+        "ru": "Карта пересобрана после изменения сидинга навыков и матрицы конфликтов: роли затронутых модулей и новый сценарный тест установки поверх существующей папки.",
+        "en": "The map is regenerated after the skill-seeding and conflict-matrix change: the roles of the affected modules and the new scenario test for installing over an existing folder."
       }
     },
     "README.md": {
-      "version": "1.64.14",
-      "sha256": "702c255f7fdd42cc5fe2c9308ab61405a738ae57e52a6cc55ce9d1f0ed09783b",
+      "version": "1.64.15",
+      "sha256": "9b0a29050fe32c176255689070d70ceb0b79ab88f925504b92bc3dbdabffd475",
       "note": {
-        "ru": "Строка статуса версии приведена к текущей версии платформы 3.6.0.",
-        "en": "The version status line is brought in line with the current platform version 3.6.0."
+        "ru": "Строка статуса версии приведена к текущей версии платформы 3.6.1.",
+        "en": "The version status line is brought in line with the current platform version 3.6.1."
       }
     },
     "defaults/README.md": {
@@ -4280,11 +4288,11 @@
       }
     },
     "AGENT.md": {
-      "version": "1.68.0",
-      "sha256": "2b9e216eff5e214fc0136f114cf5be3e226c60b31b1fac4fde19dffe70067e7a",
+      "version": "1.69.0",
+      "sha256": "6739863f3f11b89401057543865b82b633ab23eae8dbe2b695b41425d5abff9e",
       "note": {
-        "ru": "Распознавание изображений на DeepSeek и навык локального распознавания текста apple_vision_ocr: Swift-помощник компилируется один раз, результат помечается как расшифровка, ключ и сеть не нужны.",
-        "en": "DeepSeek image analysis and the apple_vision_ocr on-device skill: the Swift helper is compiled once, the result is marked as a transcription, and no key or network is needed."
+        "ru": "Предустановка навыка: навык, поставляемый каталогом, объявляется в CATALOG_ONLY_SKILLS и при включённом маркетплейсе не сеется из defaults/skills; папка, найденная до каталога, принимается установкой вместо создания копии с суффиксом.",
+        "en": "Skill preinstall: a catalog-shipped skill is declared in CATALOG_ONLY_SKILLS and is not seeded from defaults/skills while the marketplace is on; a folder that predates the catalog is adopted by the install instead of gaining a suffixed copy."
       }
     },
     "defaults/orchestrators/dev_agent/instructions/connector_creator.md": {

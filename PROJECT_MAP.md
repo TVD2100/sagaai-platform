@@ -2,12 +2,12 @@
 
 Автоматически поддерживается DevAgent. Структура - детерминированная, описания назначения файлов - генерируются моделью. Файл генерируемый: не правьте его вручную - для обновления выполните регенерацию (генератор проекта или write_project_map с полным словарём описаний).
 
-- Обновлено: `2026-11-30T15:53:55+00:00`
-- Файлов: **928**
+- Обновлено: `2026-11-30T17:52:28+00:00`
+- Файлов: **929**
 - Состав: только файлы, публикуемые на GitHub (units + selectable из file_versions.json)
-- Python-символов: **12164**
-- Отпечаток содержимого: `sha256:c65f5b83d9245d3d0404da1404b52d3aaef1596765088488ff0acd34d11b1804` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
-- Языки: Config: 2, JSON: 39, Markdown: 44, PEM certificate: 1, Python: 842, TOML: 2, Text: 2
+- Python-символов: **12178**
+- Отпечаток содержимого: `sha256:c1245cd31d5f326d74d104090fd76ad588ffd9c8d1f878851f840b84a5410742` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
+- Языки: Config: 2, JSON: 39, Markdown: 44, PEM certificate: 1, Python: 843, TOML: 2, Text: 2
 
 ## Файлы и назначение
 
@@ -111,7 +111,7 @@
 | `core/context_guard.py` | Python | Pre-flight context guard (M4/M5/B4): unified input budget input_ceiling=window-max_out and input_budget=0.75*ceiling-prompt, soft trim at 0.75 window, hard cap 0.9, capped output reserve min(max_out, max(4096, 0.25*window)), economy head protection, history_cap() delegates to input_budget | - |
 | `core/crypto.py` | Python | Encryption key handling and Fernet helpers | - |
 | `core/dangerous.py` | Python | Dangerous-code assessment for run_code/run_test | - |
-| `core/default_imports.py` | Python | Bundled defaults import on first boot: orchestrators, assistants, instructions and skills are seeded idempotently; a bundled skill keeps its preset name as its folder, is skipped when the catalog already owns that folder or wrote its source marker, and honors both removal registries | storage |
+| `core/default_imports.py` | Python | Bundled defaults import on first boot: orchestrators, assistants, instructions and skills are seeded idempotently; a bundled skill keeps its preset name as its folder, is skipped when the catalog already owns that folder or wrote its source marker, honors both removal registries and is not seeded at all when it is declared catalog-shipped in CATALOG_ONLY_SKILLS while the marketplace is on | storage |
 | `core/defaults.py` | Python | Defaults layout helpers: paths of the shipped defaults tree, incl. connector_presets_dir() for the bundled connector presets (defaults/connectors) | storage |
 | `core/dependency_check.py` | Python | Cold-start dependency audit: DEPENDENCIES registry (import name -> pip name, minimum version, required flag) kept in sync with requirements.txt; parse_version/version_lt; check_dependencies() probes importlib.metadata and reports missing/outdated packages | - |
 | `core/devagent_db_archive.py` | Python | One-time switch of devagent.db to the transcript file store: stamps the layout in PRAGMA user_version, detects a legacy file by its thread rows, archives it into a verified zip (temporary file plus replace, member present, size equal, zip test), reuses an existing byte-identical archive instead of writing a second copy, runs the copy-and-replace under an SQLite write lock and a standalone WAL checkpoint, and leaves a one-shot notice naming the archive and the preserved dialogues | - |
@@ -205,7 +205,7 @@
 | `core/marketplace/catalog.py` | Python | Catalog view for the showcase: index entries, entity cards with licence, required tools and platform range, plus the installed-version lookup | - |
 | `core/marketplace/config.py` | Python | Marketplace settings: the enabled switch, the catalog base URL, allow_code, require_signature, the channel and the history limits | - |
 | `core/marketplace/conflict_fork.py` | Python | The fork resolution and its reverse action: the edited folder is copied to a new id and folder name while the original is brought to the catalog, and restore_user_version puts the backed-up files of a take_catalog run back in place | - |
-| `core/marketplace/conflict_state.py` | Python | What an installation looks like right now: the registry row of a catalog id, the folder it occupies, whether another entity took the folder and which declared files the user edited; comparison goes by content hash, never by modification time | - |
+| `core/marketplace/conflict_state.py` | Python | What an installation looks like right now: the registry row of a catalog id, the folder it occupies, whether another entity took the folder and which declared files the user edited; the synthetic local/<folder> row written for a folder that predates the catalog describes that same folder and never counts as another entity, and comparison goes by content hash, never by modification time | - |
 | `core/marketplace/conflicts.py` | Python | Conflict matrix: resolve_plan answers what to do with an installed entity and the three resolutions (keep_mine, take_catalog with a backup of every replaced file, fork) sit next to adopt, reset_to_catalog and uninstall; the state it reads lives in conflict_state.py, the fork path in conflict_fork.py and the MCP preset/connection cleanup on uninstall in mcp_removal.py | - |
 | `core/marketplace/install_seed.py` | Python | What an installed agent starts with: the platform model basis filling only the keys a package left out, so an employee shipped without model settings runs like a bundled one, and the catalog card translations reaching the name slots of a package that merely repeats the card's English name; an author's own wording is never replaced | - |
 | `core/marketplace/installer.py` | Python | Skill installer: run journal written before any file changes, the signature gate before the package download, package copied to a temporary folder and verified by sha256, atomic move into place and the single transaction over marketplace_installed and skills.json | - |
@@ -683,6 +683,7 @@
 | `tests/scenarios/test_marketplace_agent_install_scenario.py` | Python | Installation scenario: an agent from the catalog opens its chat page, shows the name in the interface language, keeps an author own name and leaves the agent unchanged when the page is opened twice | ui |
 | `tests/scenarios/test_marketplace_conflict_scenario.py` | Python | Scenario tests for the conflict paths: a locally edited skill offers the three resolutions, keep_mine keeps the edit, take_catalog backs up and replaces, fork creates a new entity | ui |
 | `tests/scenarios/test_marketplace_mcp_preset_scenario.py` | Python | Scenario: a catalog MCP server becomes a tile, not a connection - the showcase card, the install that stores the preset and leaves Connections empty, the tile next to the bundled ones, two connections made from that one tile against a local fake HTTP MCP server (each call carries its own token) and the uninstall that removes the tile and keeps the connections | - |
+| `tests/scenarios/test_marketplace_preseed_duplicate_scenario.py` | Python | Scenario: a skill folder that predates the catalog (a bundled preinstall or a leftover copy) is adopted when the entity is installed from the showcase instead of gaining a suffixed twin, and one folder ends up with exactly one registry row | - |
 | `tests/scenarios/test_marketplace_signing_scenario.py` | Python | Signed marketplace scenario: a release published with the release key is read by the catalog transport and installed, while an edited manifest, a catalog without an index signature, a foreign keyring and a rotated key each end in the documented outcome | - |
 | `tests/scenarios/test_marketplace_skill_scenario.py` | Python | Scenario tests for installing a skill from the showcase: the card renders, install writes the files and the registry row, a refusal is shown instead of a broken install | - |
 | `tests/scenarios/test_marketplace_updates_scenario.py` | Python | Scenario tests for the Updates page: a check lists the available version, an edited installation is marked and updated with keep_mine, a platform refusal is reported instead of offering the button, the journal offers the undo of a finished install | - |
@@ -1994,17 +1995,17 @@
 
 ### `core/default_imports.py`
 - `_full_devagent_toolset` (func, строка 49)
-- `_marketplace_active` (func, строка 83)
-- `_marketplace_removed_slugs` (func, строка 98)
-- `ensure_default_orchestrators` (func, строка 125)
-- `ensure_default_rag_bases` (func, строка 252)
-- `_stamp_manifest_source` (func, строка 314)
-- `_merge_preset_rag_bases` (func, строка 342)
-- `_backfill_assistant_names` (func, строка 353)
-- `ensure_default_assistants` (func, строка 398)
-- `ensure_default_instructions` (func, строка 529)
-- `ensure_default_skills` (func, строка 593)
-- `ensure_all_defaults` (func, строка 729)
+- `_marketplace_active` (func, строка 85)
+- `_marketplace_removed_slugs` (func, строка 100)
+- `ensure_default_orchestrators` (func, строка 127)
+- `ensure_default_rag_bases` (func, строка 254)
+- `_stamp_manifest_source` (func, строка 316)
+- `_merge_preset_rag_bases` (func, строка 344)
+- `_backfill_assistant_names` (func, строка 355)
+- `ensure_default_assistants` (func, строка 400)
+- `ensure_default_instructions` (func, строка 531)
+- `ensure_default_skills` (func, строка 595)
+- `ensure_all_defaults` (func, строка 731)
 
 ### `core/defaults.py`
 - `defaults_root` (func, строка 51)
@@ -3364,9 +3365,9 @@
 - `restore_user_version` (func, строка 154)
 
 ### `core/marketplace/conflict_state.py`
-- `ConflictError` (class, строка 26)
-- `entity_folder` (func, строка 30)
-- `_slug_owner` (func, строка 47)
+- `ConflictError` (class, строка 22)
+- `entity_folder` (func, строка 26)
+- `_slug_owner` (func, строка 43)
 - `detect_local_modifications` (func, строка 62)
 - `local_state` (func, строка 97)
 
@@ -3375,12 +3376,12 @@
 - `_plan` (func, строка 166)
 - `_adoptable` (func, строка 181)
 - `adopt` (func, строка 201)
-- `_skill_id_of` (func, строка 258)
-- `resolve_three_way` (func, строка 273)
-- `_apply_choice` (func, строка 315)
-- `_fail` (func, строка 505)
-- `reset_to_catalog` (func, строка 530)
-- `uninstall` (func, строка 692)
+- `_skill_id_of` (func, строка 262)
+- `resolve_three_way` (func, строка 277)
+- `_apply_choice` (func, строка 319)
+- `_fail` (func, строка 509)
+- `reset_to_catalog` (func, строка 534)
+- `uninstall` (func, строка 696)
 
 ### `core/marketplace/install_seed.py`
 - `_truthy` (func, строка 28)
@@ -5976,18 +5977,23 @@
 - `TestPresetRagAssignment.test_flag_can_be_removed_by_user` (func, строка 309)
 
 ### `tests/test_default_skills_seeding.py`
-- `preset_root` (func, строка 33)
-- `_records_for` (func, строка 45)
-- `_install_as_catalog_skill` (func, строка 56)
-- `TestBundledSkillIsSeeded` (class, строка 72)
-- `TestBundledSkillIsSeeded.test_rag_base_creator_moved_out_of_the_catalog_only_list` (func, строка 73)
-- `TestBundledSkillIsSeeded.test_bundled_skill_is_seeded_with_the_marketplace_on` (func, строка 79)
-- `TestBundledSkillIsSeeded.test_seeding_is_idempotent` (func, строка 96)
-- `TestNoDuplicateWithACatalogInstall` (class, строка 107)
-- `TestNoDuplicateWithACatalogInstall.test_catalog_installation_owns_the_folder` (func, строка 108)
-- `TestNoDuplicateWithACatalogInstall.test_catalog_source_marker_suppresses_the_seed` (func, строка 126)
-- `TestCatalogAdoptsTheSeededSkill` (class, строка 153)
-- `TestCatalogAdoptsTheSeededSkill.test_seeded_skill_becomes_an_installed_catalog_entity` (func, строка 154)
+- `preset_root` (func, строка 37)
+- `_records_for` (func, строка 49)
+- `_install_as_catalog_skill` (func, строка 60)
+- `TestBundledSkillIsSeeded` (class, строка 76)
+- `TestBundledSkillIsSeeded.test_rag_base_creator_moved_out_of_the_catalog_only_list` (func, строка 77)
+- `TestBundledSkillIsSeeded.test_bundled_skill_is_seeded_with_the_marketplace_on` (func, строка 83)
+- `TestBundledSkillIsSeeded.test_seeding_is_idempotent` (func, строка 100)
+- `TestNoDuplicateWithACatalogInstall` (class, строка 111)
+- `TestNoDuplicateWithACatalogInstall.test_catalog_installation_owns_the_folder` (func, строка 112)
+- `TestNoDuplicateWithACatalogInstall.test_catalog_source_marker_suppresses_the_seed` (func, строка 130)
+- `TestCatalogAdoptsTheSeededSkill` (class, строка 157)
+- `TestCatalogAdoptsTheSeededSkill.test_seeded_skill_becomes_an_installed_catalog_entity` (func, строка 158)
+- `TestCatalogOnlySkillsAreNotSeeded` (class, строка 176)
+- `TestCatalogOnlySkillsAreNotSeeded.two_presets_root` (func, строка 184)
+- `TestCatalogOnlySkillsAreNotSeeded.test_the_set_holds_only_the_catalog_only_skill` (func, строка 196)
+- `TestCatalogOnlySkillsAreNotSeeded.test_marketplace_on_leaves_the_skill_to_the_catalog` (func, строка 203)
+- `TestCatalogOnlySkillsAreNotSeeded.test_marketplace_off_keeps_the_bundled_copy_as_the_only_source` (func, строка 219)
 
 ### `tests/test_delegation_fanout.py`
 - `FakeDispatcher` (class, строка 24)
@@ -7047,20 +7053,22 @@
 - `TestMatrix.test_row5_newer_installed_blocks_downgrade` (func, строка 94)
 - `TestMatrix.test_row6_modified_and_newer` (func, строка 108)
 - `TestMatrix.test_row7_slug_taken_by_another_entity` (func, строка 123)
-- `TestMatrix.test_row8_registry_lost_is_adopted` (func, строка 139)
-- `TestMatrix.test_row10_failure_rolls_the_whole_run_back` (func, строка 156)
-- `TestMatrix.test_row10_failure_rolls_the_whole_run_back._boom` (func, строка 172)
-- `_source` (func, строка 190)
-- `TestThreePaths` (class, строка 196)
-- `TestThreePaths._installed_with_edit` (func, строка 197)
-- `TestThreePaths.test_keep_mine_updates_only_untouched_files` (func, строка 209)
-- `TestThreePaths.test_take_catalog_replaces_and_backs_up_user_bytes` (func, строка 230)
-- `TestThreePaths.test_fork_keeps_both_copies` (func, строка 252)
-- `TestThreePaths.test_unknown_choice_is_refused` (func, строка 275)
-- `_row` (func, строка 283)
-- `TestReset` (class, строка 289)
-- `TestReset.test_reset_restores_catalog_files_from_cache` (func, строка 290)
-- `TestReset.test_reset_without_cached_package_is_refused` (func, строка 313)
+- `TestMatrix.test_orphan_row_is_not_a_foreign_owner` (func, строка 139)
+- `TestMatrix.test_a_real_other_entity_still_owns_the_folder` (func, строка 201)
+- `TestMatrix.test_row8_registry_lost_is_adopted` (func, строка 222)
+- `TestMatrix.test_row10_failure_rolls_the_whole_run_back` (func, строка 239)
+- `TestMatrix.test_row10_failure_rolls_the_whole_run_back._boom` (func, строка 255)
+- `_source` (func, строка 273)
+- `TestThreePaths` (class, строка 279)
+- `TestThreePaths._installed_with_edit` (func, строка 280)
+- `TestThreePaths.test_keep_mine_updates_only_untouched_files` (func, строка 292)
+- `TestThreePaths.test_take_catalog_replaces_and_backs_up_user_bytes` (func, строка 313)
+- `TestThreePaths.test_fork_keeps_both_copies` (func, строка 335)
+- `TestThreePaths.test_unknown_choice_is_refused` (func, строка 358)
+- `_row` (func, строка 366)
+- `TestReset` (class, строка 372)
+- `TestReset.test_reset_restores_catalog_files_from_cache` (func, строка 373)
+- `TestReset.test_reset_without_cached_package_is_refused` (func, строка 396)
 
 ### `tests/test_marketplace_flag.py`
 - `_settings` (func, строка 27)
@@ -12706,6 +12714,15 @@
 - `_preset_block` (func, строка 177)
 - `_catalog_view` (func, строка 205)
 - `test_a_catalog_mcp_server_becomes_a_tile_and_serves_many_connections` (func, строка 228)
+
+### `tests/scenarios/test_marketplace_preseed_duplicate_scenario.py`
+- `_seed_pre_catalog_folder` (func, строка 49)
+- `_catalog_for` (func, строка 78)
+- `_press_install` (func, строка 90)
+- `TestPreCatalogFolderIsAdoptedNotDuplicated` (class, строка 109)
+- `TestPreCatalogFolderIsAdoptedNotDuplicated.test_the_card_promises_an_adoption` (func, строка 110)
+- `TestPreCatalogFolderIsAdoptedNotDuplicated.test_pressing_install_keeps_a_single_folder` (func, строка 128)
+- `TestPreCatalogFolderIsAdoptedNotDuplicated.test_the_bundled_content_is_preserved` (func, строка 165)
 
 ### `tests/scenarios/test_marketplace_signing_scenario.py`
 - `_release_pair` (func, строка 26)

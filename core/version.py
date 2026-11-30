@@ -1068,7 +1068,16 @@
 # platform-specific branch, the service catalog carries no macOS-only entry, and
 # the capability is available on the same terms as every other skill.
 #
-__version__ = "3.6.0"
+# 3.6.1 stops a catalog skill from being preinstalled from the bundled
+# defaults. A skill that ships in the catalog declares that in
+# ``CATALOG_ONLY_SKILLS``: with the marketplace switched on nothing seeds its
+# folder, and the skill is installed from the catalog only. The synthetic
+# ``local/<folder>`` row that ``seed_local_orphans`` writes for a folder found
+# before the catalog stopped counting as a foreign owner, so installing a skill
+# whose folder already exists adopts that folder instead of creating a suffixed
+# copy next to it.
+#
+__version__ = "3.6.1"
 
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0

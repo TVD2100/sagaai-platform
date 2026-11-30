@@ -28,6 +28,10 @@ from tests.marketplace_fixtures import marketplace_data_dir  # noqa: E402,F401 -
 
 BUNDLED_SKILL = "rag_base_creator"
 
+#: A skill whose bundled copy must not be preinstalled: it arrives from the
+#: catalog, and the bundled folder only serves an installation without one.
+CATALOG_ONLY_SKILL = "apple_vision_ocr"
+
 
 @pytest.fixture
 def preset_root(tmp_path, monkeypatch):
@@ -167,3 +171,65 @@ class TestCatalogAdoptsTheSeededSkill:
         assert row is not None
         assert row["runtime_slug"] == BUNDLED_SKILL
         assert row["channel"] == "legacy"
+
+
+class TestCatalogOnlySkillsAreNotSeeded:
+    """A skill listed in ``CATALOG_ONLY_SKILLS`` is installed from the catalog.
+
+    Seeding it as well would put one skill into two folders: the bundled copy
+    first, then a suffixed copy when the catalog install finds the name taken.
+    """
+
+    @pytest.fixture
+    def two_presets_root(self, tmp_path, monkeypatch):
+        """Point ``defaults/skills`` at a folder holding both bundled presets."""
+        import core.defaults as defaults_mod
+
+        root = tmp_path / "defaults_skills"
+        for name in (BUNDLED_SKILL, CATALOG_ONLY_SKILL):
+            preset = root / name
+            preset.mkdir(parents=True)
+            (preset / "SKILL.md").write_text(f"# {name}\n", encoding="utf-8")
+        monkeypatch.setattr(defaults_mod, "skills_dir", lambda: str(root))
+        return root
+
+    def test_the_set_holds_only_the_catalog_only_skill(self):
+        """The exclusion is per skill: it cannot swallow another bundled one."""
+        from core import default_imports
+
+        assert default_imports.CATALOG_ONLY_SKILLS == frozenset({CATALOG_ONLY_SKILL})
+        assert BUNDLED_SKILL not in default_imports.CATALOG_ONLY_SKILLS
+
+    def test_marketplace_on_leaves_the_skill_to_the_catalog(
+        self, marketplace_data_dir, two_presets_root
+    ):
+        """With the catalog available no bundled copy is created at all."""
+        from core import default_imports, skills_library
+
+        assert default_imports._marketplace_active() is True
+
+        results = default_imports.ensure_default_skills()
+
+        assert results.get(CATALOG_ONLY_SKILL) is None
+        folders = [record["folder"] for record in skills_library.list_skills()]
+        assert CATALOG_ONLY_SKILL not in folders
+        # The other bundled skill keeps its preinstall.
+        assert BUNDLED_SKILL in folders
+
+    def test_marketplace_off_keeps_the_bundled_copy_as_the_only_source(
+        self, marketplace_data_dir, two_presets_root, monkeypatch
+    ):
+        """Without a catalog the bundled folder is the only way to get the skill."""
+        from core import default_imports, skills_library
+
+        monkeypatch.setattr(default_imports, "_marketplace_active", lambda: False)
+
+        results = default_imports.ensure_default_skills()
+
+        skill_id = results.get(CATALOG_ONLY_SKILL)
+        assert skill_id and skill_id != "exists"
+        record = skills_library.get_skill(skill_id)
+        assert record is not None
+        assert record["folder"] == CATALOG_ONLY_SKILL
+        folders = [entry["folder"] for entry in skills_library.list_skills()]
+        assert BUNDLED_SKILL in folders

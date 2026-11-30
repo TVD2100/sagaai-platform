@@ -249,6 +249,10 @@ def adopt(entity: dict, *, channel: str, type_: str = "skill") -> dict:
         # The adopted installation must remember which kind it is: an update
         # and a removal then find its folder without probing both roots.
         record["agent_kind"] = str(entity.get("agent_kind") or "orchestrator")
+    # ``marketplace_installed`` is UNIQUE on (type, runtime_slug), so this
+    # upsert also replaces the synthetic ``local/<folder>`` row that
+    # ``seed_local_orphans`` wrote for the same folder: one folder keeps
+    # exactly one row without an explicit cleanup step.
     registry.upsert_installed(record)
     registry.unmark_removed(type_, state["id"])
     registry.export_registry_cache()

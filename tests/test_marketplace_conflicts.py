@@ -136,6 +136,89 @@ class TestMatrix:
         plan = conflicts.resolve_plan(second)
         assert plan["action"] == "suffix_install"
 
+    def test_orphan_row_is_not_a_foreign_owner(self, marketplace_data_dir, serve_catalog, tmp_path):
+        """A folder's own pre-catalog row must not push the install to a suffix.
+
+        ``seed_local_orphans`` writes ``local/<folder>`` for a folder that
+        arrived before the catalog. That row names the same folder, so the
+        catalog install has to recognise the existing copy instead of
+        creating ``<folder>_2`` next to it.
+        """
+        from core.marketplace import conflicts, registry
+
+        entity, package = make_entity()
+        catalog_root = make_catalog(tmp_path / "catalog", [(entity, package)])
+        base_url = serve_catalog(catalog_root)
+        installed = _install(base_url, entity)
+
+        # Replace the catalog row with the synthetic orphan row: this is the
+        # state a pre-catalog installation has after seed_local_orphans.
+        registry.remove_installed("skill", "demo_skill")
+        registry.upsert_installed(
+            {
+                "type": "skill",
+                "id": f"local/{installed['runtime_slug']}",
+                "runtime_slug": installed["runtime_slug"],
+                "runtime_db_id": None,
+                "runtime_skill_id": None,
+                "fork_of": None,
+                "version": "0.0.0",
+                "channel": "legacy",
+                "source_url": "legacy",
+                "package_sha256": None,
+                "tree_sha256": None,
+                "index_sha256": None,
+                "files_json": {},
+                "skipped_code_files_json": [],
+                "installed_at": "2026-01-01T00:00:00Z",
+                "updated_at": "2026-01-01T00:00:00Z",
+                "installed_by": "legacy_defaults",
+                "user_modified": False,
+                "user_modified_files_json": [],
+                "install_id": None,
+                "bundle_id": None,
+                "pinned": False,
+                "license_accepted_at": None,
+            }
+        )
+
+        plan = conflicts.resolve_plan(entity)
+        assert plan["action"] == "adopt"
+        assert plan["state"]["slug_taken_by_other"] is False
+
+        adopted = conflicts.adopt(entity, channel="main")
+        assert adopted["adopted"] is True
+
+        # One folder, one row: the synthetic row is retired by the adoption.
+        rows = [
+            row for row in registry.list_installed("skill")
+            if str(row.get("runtime_slug") or "") == installed["runtime_slug"]
+        ]
+        assert len(rows) == 1
+        assert rows[0]["id"] == "demo_skill"
+        assert registry.get_installed("skill", f"local/{installed['runtime_slug']}") is None
+
+    def test_a_real_other_entity_still_owns_the_folder(
+        self, marketplace_data_dir, serve_catalog, tmp_path
+    ):
+        """Only the synthetic row is ignored - a genuine catalog row still wins."""
+        from core.marketplace import conflicts, registry
+
+        entity, package = make_entity()
+        catalog_root = make_catalog(tmp_path / "catalog", [(entity, package)])
+        base_url = serve_catalog(catalog_root)
+        installed = _install(base_url, entity)
+
+        other, other_package = make_entity(
+            entity_id="other_entity",
+            runtime_slug=installed["runtime_slug"],
+        )
+        plan = conflicts.resolve_plan(other)
+
+        assert plan["action"] == "suffix_install"
+        assert plan["state"]["slug_taken_by_other"] is True
+        assert registry.get_installed("skill", "other_entity") is None
+
     def test_row8_registry_lost_is_adopted(self, marketplace_data_dir, serve_catalog, tmp_path):
         from core.marketplace import conflicts, registry
 

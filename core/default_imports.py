@@ -65,15 +65,17 @@ CATALOG_ONLY_ORCHESTRATORS = frozenset({"ya_agent"})
 #: RAG bases that moved into the catalog (same rule as the orchestrators).
 CATALOG_ONLY_RAG_BASES = frozenset({"yaagentai_2020"})
 
-#: Skills that moved into the catalog. The bundled folder stays in the
-#: distribution: an installation without the catalog keeps seeding it, and a
-#: platform rollback finds it exactly where it was.
+#: Skills that arrive from the catalog instead of the bundled defaults. The
+#: bundled folder stays in the distribution: an installation without the
+#: catalog keeps seeding it, and a platform rollback finds it exactly where it
+#: was. With the marketplace switched on such a skill is seeded by nothing and
+#: is installed from the catalog only, so one skill never occupies two folders.
 #:
-#: Empty today: every bundled skill is seeded again on a fresh installation,
-#: and the catalog recognises the seeded copy as an existing installation
-#: instead of offering a second one. The hook stays in place for a skill whose
-#: bundled copy must not be seeded at all.
-CATALOG_ONLY_SKILLS: frozenset = frozenset()
+#: Add a skill here when its bundled copy must NOT be preinstalled. The decision
+#: is per skill and explicit: a skill left out of this set keeps being seeded on
+#: every fresh installation, and the catalog then recognises the seeded copy as
+#: an existing installation instead of offering a second one.
+CATALOG_ONLY_SKILLS = frozenset({"apple_vision_ocr"})
 
 #: Prefix of the ``source`` marker the marketplace writes into the record of
 #: a skill it installed (``marketplace/<catalog id>``).
