@@ -83,6 +83,63 @@ def visible_services(services=None) -> dict:
     }
 
 
+# ─── Display names ─────────────────────────────────────────────────────────
+
+def service_label(service_name: str, svc=None, lang: str = "") -> str:
+    """Return the human-readable name of a service.
+
+    The registry key (the catalog's ``name``) is an identifier, not a title:
+    orchestrator configs, environment key names and the ready-model table all
+    refer to it, so it is never renamed for display. A catalog may carry a
+    ``label`` with the title to show, either as a plain string or as a
+    ``{"en": ..., "ru": ..., "zh-CN": ...}`` mapping - the same shape
+    ``key_help`` and ``extra_fields[].label`` already use.
+
+    :param service_name: registry key of the service.
+    :param svc: catalog entry; when omitted the live registry is consulted.
+    :param lang: UI language of the caller.
+    :return: the declared label, or the registry key when none is declared,
+        so a catalog without a label renders exactly as before.
+    """
+    if svc is None:
+        registry = get_services()
+        svc = registry.get(service_name) if isinstance(registry, dict) else None
+    if not isinstance(svc, dict):
+        return str(service_name or "")
+    label = svc.get("label")
+    if isinstance(label, dict):
+        for key in (lang, "en"):
+            value = label.get(key) if key else None
+            if isinstance(value, str) and value.strip():
+                return value
+        return str(service_name or "")
+    if isinstance(label, str) and label.strip():
+        return label
+    return str(service_name or "")
+
+
+def service_formatter(services=None, lang: str = ""):
+    """Return a ``format_func`` that titles service keys for display.
+
+    Service pickers keep registry keys as their option VALUES: that value is
+    written into a config and read back by the transport, so renaming it for
+    display would break a saved assignment. Only the rendered text comes from
+    the catalog ``label``. A key without a label renders as itself, and an
+    option that is not a registry key at all (a translated "not assigned"
+    entry) passes through unchanged.
+
+    :param services: mapping of registry key to catalog entry; when omitted
+        the live registry is consulted for every option.
+    :param lang: UI language of the caller.
+    :return: a one-argument callable suitable for ``format_func``.
+    """
+    def _format(name: str) -> str:
+        svc = (services or {}).get(name) if services is not None else None
+        return service_label(name, svc, lang)
+
+    return _format
+
+
 # ─── Reasoning-effort helpers ──────────────────────────────────────────────
 
 def get_reasoning_effort_options(svc: dict) -> list:

@@ -36,6 +36,7 @@ from core.services import (
     default_reasoning_effort,
     get_model_reasoning_effort_options,
     get_services,
+    service_formatter,
     service_supports_reasoning_effort,
     visible_services,
 )
@@ -282,9 +283,8 @@ def _render_model_fields(lang: str, defaults: dict, available_services: dict,
     svc_idx = 0
     if defaults["service"] in service_names:
         svc_idx = service_names.index(defaults["service"])
-    service = st.selectbox(
-        t("service", lang=lang), service_names, index=svc_idx,
-        key="assistant_service", help=t("service_help", lang=lang))
+    service = st.selectbox(t("service", lang=lang), service_names, index=svc_idx, key="assistant_service",
+        format_func=service_formatter(available_services, lang), help=t("service_help", lang=lang))
 
     svc_info = available_services.get(service, {})
     model_list, model_ids, model_display = _model_choice_lists(svc_info)

@@ -15,7 +15,7 @@ module stays a rendering layer:
 - a provider that has an entry offers no model at all - an empty drop-down
   looks like a defect unless the page says why it is empty.
 """
-from core.services import has_ready_models_for, is_ready_model
+from core.services import has_ready_models_for, is_ready_model, service_label
 from ui.pages.orchestrator_shared import late, st_proxy
 from ui.pages.orchestrator_text import _model_ids
 
@@ -41,10 +41,11 @@ def warn_unavailable_pair(lang: str, cfg: dict, svc_key: str, mdl_key: str,
         return
     if not saved_svc or saved_svc not in service_names or not saved_mdl:
         return
+    shown_svc = service_label(saved_svc, services.get(saved_svc), lang)
     if saved_mdl not in _model_ids(services.get(saved_svc, {})):
-        st.warning(t("orch_model_unavailable", lang=lang, model=saved_mdl, service=saved_svc))
+        st.warning(t("orch_model_unavailable", lang=lang, model=saved_mdl, service=shown_svc))
     elif has_ready_models_for(saved_svc) and not is_ready_model(saved_svc, saved_mdl):
-        st.warning(t("orch_model_not_ready", lang=lang, model=saved_mdl, service=saved_svc))
+        st.warning(t("orch_model_not_ready", lang=lang, model=saved_mdl, service=shown_svc))
 
 
 def warn_when_no_ready_models(lang: str, svc_name: str, model_ids: list) -> None:
@@ -56,7 +57,7 @@ def warn_when_no_ready_models(lang: str, svc_name: str, model_ids: list) -> None
     """
     if model_ids or not svc_name or not has_ready_models_for(svc_name):
         return
-    st.warning(t("orch_no_ready_models", lang=lang, service=svc_name))
+    st.warning(t("orch_no_ready_models", lang=lang, service=service_label(svc_name, None, lang)))
 
 
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.

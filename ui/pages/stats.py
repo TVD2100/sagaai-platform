@@ -20,6 +20,7 @@ import streamlit as st
 
 from core import statistics
 from core.i18n import t
+from core.services import service_label
 
 
 def page_stats() -> None:
@@ -85,11 +86,20 @@ def page_stats() -> None:
 
     # Per-provider filter (all providers pre-selected by default).
     view = summary
-    if summary["provider_names"]:
+    provider_names = list(summary["provider_names"])
+    if provider_names:
+        # The options stay registry keys (the records carry them) and only the
+        # rendered text is the catalog label. ``unknown`` is a bucket for
+        # records without a provider and has no catalog entry, so it renders
+        # as itself.
+        def _label_of(name: str) -> str:
+            return service_label(name, None, lang)
+
         selected = st.multiselect(
             t("stats_filter_provider", lang=lang),
-            options=summary["provider_names"],
-            default=list(summary["provider_names"]),
+            options=provider_names,
+            default=provider_names,
+            format_func=_label_of,
             key="stats_provider_filter",
         )
         if not selected:
@@ -136,7 +146,7 @@ def page_stats() -> None:
     st.markdown(f"**{t('stats_provider_title', lang=lang)}**")
     provider_rows = [
         {
-            t("stats_col_provider", lang=lang): p["provider"],
+            t("stats_col_provider", lang=lang): service_label(p["provider"], None, lang),
             t("stats_col_total", lang=lang): p["total"],
             t("stats_col_in", lang=lang): p["in"],
             t("stats_col_out", lang=lang): p["out"],

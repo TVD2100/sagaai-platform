@@ -1,18 +1,18 @@
 {
   "schema": 1,
-  "app_version": "3.5.0",
+  "app_version": "3.5.1",
   "channel": "https://raw.githubusercontent.com/TVD2100/sagaai-platform/main",
   "release_note": {
-    "ru": "Нативный вызов инструментов и проверенные модели для оркестраторов. Модели DeepSeek всех трёх провайдеров (DeepSeek, Cloud.ru, Yandex AI Studio) вызывают инструменты нативно - ответ приходит с готовыми аргументами вызова вместо текстовой имитации, и цикл исполняет его так же, как обычный. Выбор основной модели и модели веб-поиска сотрудника показывает только модели из списка «Модели, доступные оркестраторам» на странице «Провайдеры»: список отмечает модели, которые надёжно проходят цикл с инструментами, правится без выпуска новой версии и сбрасывается кнопкой к встроенному набору. Сохранённая модель, выпавшая из списка, остаётся в настройках с предупреждением, а не подменяется молча. Папка проектов установки создаётся сразу при запуске: в <установка>/apps/ появляется пояснительная записка для агента, а не пустое место, из-за которого первый новый проект начинался с выяснения, куда его класть. Глубина рассуждений у Cloud.ru и GigaChat AI Studio: уровень выбирается на карточке ассистента или в настройках провайдера и уходит полем reasoning_effort в теле запроса; модель без такого управления поля не получает, а недопустимый уровень отбрасывается до отправки.",
-    "en": "Native tool calling and orchestrator-ready models. Every DeepSeek model of all three providers (DeepSeek, Cloud.ru, Yandex AI Studio) calls tools natively: the answer carries ready call arguments instead of a text imitation, and the cycle executes it like any other call. The main-model and web-search model pickers of an employee offer only the models listed as orchestrator-ready on the Providers page: the list marks the models that complete a tool loop reliably, is edited without a release and resets to the bundled set with one button. A saved model that dropped out of the list stays configured under an advisory warning instead of being replaced silently. The projects folder of an installation now exists from the first start: <install>/apps/ carries a note for the agent instead of an empty spot that made the first new project begin by working out where it belongs. Reasoning depth on Cloud.ru and GigaChat AI Studio: the level is chosen on the assistant card or in the provider settings and travels as a reasoning_effort field of the request body; a model without such a control receives no field, and a level the gateway rejects is dropped before the request."
+    "ru": "Отображаемые имена провайдеров. Провайдер в списках выбора называется так, как его называет вендор: YandexAI показывается как «Yandex AI Studio», служебный ключ gigachat_ai_studio - как «GigaChat AI Studio». Ключ реестра при этом не меняется: на него ссылаются сохранённые настройки оркестраторов, имена переменных окружения и список моделей, доступных оркестраторам, поэтому обновление ничего не переключает и не сбрасывает. GigaChat AI Studio снова предлагается для новых назначений - в помощниках, на вкладке моделей оркестратора, в паре веб-поиска и в автоподборе модели; карантин снят в обоих каталогах, обслуживание провайдера завершено. Каталог без поля label по-прежнему показывается своим ключом.",
+    "en": "Readable provider names. A provider is called in the pickers the way its vendor calls it: YandexAI reads as \"Yandex AI Studio\" and the service key gigachat_ai_studio as \"GigaChat AI Studio\". The registry key itself does not change: saved orchestrator settings, environment variable names and the orchestrator-ready model list all refer to it, so the update neither switches nor resets anything. GigaChat AI Studio is offered for new assignments again - in assistants, on the orchestrator's models tab, in the web-search pair and in model auto-selection; the quarantine is lifted in both catalogs now that the provider's maintenance is over. A catalog without a label field still renders its key."
   },
   "updated": "2026-11-29T14:06:57Z",
   "units": {
     "core": {
-      "version": "3.5.0",
+      "version": "3.5.1",
       "note": {
-        "ru": "Пакет кода 3.5.0: нативный вызов инструментов у моделей DeepSeek трёх провайдеров, проверенные модели для оркестраторов с отдельным хранилищем настройки, папка проектов установки с пояснительной запиской, глубина рассуждений для Cloud.ru и GigaChat AI Studio. Вызов инструмента, записанный разметкой вместо фенс-JSON, исполняется с восстановленными аргументами, границы вызовов читаются по структуре; пустой ответ провайдера повторяется один раз, шлюзовые 5xx ретраятся, учёт токенов восстанавливает полный размер промпта при cache_exclusive_input, а рассуждения думающих моделей не попадают в чат и историю.",
-        "en": "Code package 3.5.0: native tool calling for DeepSeek models of all three providers, orchestrator-ready model lists with their own settings store, the projects folder of an installation with an agent note, and reasoning depth for Cloud.ru and GigaChat AI Studio. A tool call written in markup instead of fenced JSON executes with recovered arguments, call boundaries are read from structure; an empty provider answer is retried once, gateway 5xx responses are retried, token accounting restores the full prompt size under cache_exclusive_input, and the reasoning of thinking models reaches neither the chat nor the history."
+        "ru": "Пакет кода 3.5.1: отображаемые имена провайдеров отделены от ключа реестра. У каталога появилось необязательное поле label (строка или отображение en/ru/zh-CN), его разрешает core.services.service_label, а service_formatter отдаёт готовый format_func для виджетов; значения списков остаются ключами, поэтому сохранённые конфигурации не меняются. Подписи проведены через настройки провайдеров, вкладку моделей оркестратора, форму помощника, статистику и список моделей, доступных оркестраторам. Карантин GigaChat AI Studio снят в обоих каталогах.",
+        "en": "Code package 3.5.1: provider display names are separated from the registry key. A catalog gained the optional label field (a string or an en/ru/zh-CN mapping) resolved by core.services.service_label, with service_formatter returning a ready format_func for widgets; option values stay keys, so saved configurations are unchanged. The titles flow through provider settings, the orchestrator models tab, the assistant form, statistics and the orchestrator-ready model list. The GigaChat AI Studio quarantine is lifted in both catalogs."
       },
       "files": {
         "__init__.py": {
@@ -228,8 +228,8 @@
           "sha256": "f3ea88106ca454e0d54a8e048e97fbb3234579e0f9bf8d19a5df32c4030786c5"
         },
         "core/services.py": {
-          "version": "1.4.0",
-          "sha256": "d988c6e8304b4d938f78e063e6e23f7ac07801cddedba067c00c13814b0a59da"
+          "version": "1.5.0",
+          "sha256": "34f37709336523b765c9de5dcd087a5148f482448a52fb25bbab6a5e12ed3c21"
         },
         "core/skills.py": {
           "version": "1.0.2",
@@ -272,11 +272,11 @@
           "sha256": "9ae8ea5d08921be75d8146deb2d01ecdb20401544fa5cc5279266b544b6b445e"
         },
         "core/version.py": {
-          "version": "3.5.0",
-          "sha256": "dbe6cc3a3b0c8beb17fd93ecbcdd9dc77c9422972561340cf570217a89b5bb27",
+          "version": "3.5.1",
+          "sha256": "435ef328779c8efccf286f7b5b201ab0b93fec818d75d2a5f5c9a905b16c069e",
           "note": {
-            "ru": "Версия платформы 3.4.5: кеш промпта, привязанный к диалогу, работает на каждом шаге; ответ фонового запуска несёт root_run_id; относительный путь не повторяет корень папки; рассуждения не попадают в историю.",
-            "en": "Platform version 3.4.5: a dialogue-bound prompt cache works on every step; a background launch answer carries root_run_id; a relative path no longer repeats the folder root; reasoning never reaches the history."
+            "ru": "Версия платформы 3.5.1: подписи сервисов через label, возврат GigaChat AI Studio в списки выбора и лимит вывода флагмана GigaChat 4 в AI Studio, равный десятой части окна.",
+            "en": "Platform version 3.5.1: service titles through label, GigaChat AI Studio back in the pickers, and the GigaChat 4 flagship output limit in AI Studio set to a tenth of its window."
           }
         },
         "dev_agent/__init__.py": {
@@ -372,11 +372,11 @@
           "sha256": "1cfa1d0cedbf4a75ea5435d566b1d00a145252bc374cd9445eac4bda5bc44103"
         },
         "scripts/regenerate_project_map.py": {
-          "version": "1.14.0",
-          "sha256": "0d6c8d2ca251a5a4b6e103b4c193a0ba820320f5f71f5e885be0e878f40a374d",
+          "version": "1.14.2",
+          "sha256": "426617992227798ad0a5462118948c9a699b5170ebe08b1c559b6710cc62fd7f",
           "note": {
-            "ru": "Описания тестов скрытого провайдера (страж и сценарий), роль core/services.py с visible_services и описания четырёх сборщиков выбора с фильтром hidden.",
-            "en": "The hidden-provider test descriptions (guard and scenario), the core/services.py role with visible_services and the four selection-picker descriptions with the hidden filter."
+            "ru": "Описание теста лимита флагмана GigaChat 4 приведено к новой роли стража - правило десятой части окна и совпадение копий каталога.",
+            "en": "The description of the GigaChat 4 flagship limit test matches its new role - the tenth-of-window rule and identical catalog copies."
           }
         },
         "scripts/verify_manifest.py": {
@@ -1236,8 +1236,8 @@
           "sha256": "fe5378469f8d14923e1093c42286f6443d114c791e1792546692b847bf41fbd2"
         },
         "ui/pages/assistants.py": {
-          "version": "1.4.2",
-          "sha256": "8878b4a78a50e6a112fcca71d7b36b29d2ed432512cce7c0162689d68c90e3e1"
+          "version": "1.5.0",
+          "sha256": "4557285ac8b597a5b44ccce4bdcb071d6a0e77b0ccdbc580d59646850b5d0444"
         },
         "ui/pages/chat.py": {
           "version": "1.1.0",
@@ -1280,8 +1280,8 @@
           "sha256": "080919a279fa6f051f25d97f0bcb9db03f769aee6680eacdd100443002230fcf"
         },
         "ui/pages/settings.py": {
-          "version": "1.4.0",
-          "sha256": "383f13ec3f52b93e661f6ff9d12cca1596f3b2bcf175360aa34895c1b2d5e8dd"
+          "version": "1.5.0",
+          "sha256": "e78ff0092aa3793b08198e0698a7099c18ec48623d589c7fb7f10a3c15285114"
         },
         "ui/pages/skills.py": {
           "version": "1.0.2",
@@ -1292,8 +1292,8 @@
           "sha256": "403b5ddd5aa42e9319a8db7e325a103818cae889554ba5589b084a236d4700f6"
         },
         "ui/pages/stats.py": {
-          "version": "1.0.2",
-          "sha256": "764433bc169b03bf0ca255e8115fc6fab49ad56d6896df2e5bf800890a29f94c"
+          "version": "1.1.0",
+          "sha256": "eb9e868de35397ab023b5726df671273411d33de2c3fa73209dbbf3d5872d3ea"
         },
         "ui/pages/storage.py": {
           "version": "1.1.3",
@@ -3064,8 +3064,8 @@
           }
         },
         "ui/pages/orchestrator_settings_models.py": {
-          "version": "1.1.2",
-          "sha256": "fac09fd5e4c5ebd2902b9318cf9fc2ffbb7ae8d19e86fff41e24907ea6d72b8f"
+          "version": "1.2.0",
+          "sha256": "68811fc341a29b0fb79dbbb1230ee41b52b21e75f59a3b8205688a58e545c27a"
         },
         "ui/pages/orchestrator_settings_orch.py": {
           "version": "1.1.0",
@@ -3608,8 +3608,8 @@
           "sha256": "d2de5918ad8250fe5adf80dc98ac0fe49e535008426aebf77ccc71f615b71293"
         },
         "tests/scenarios/test_gigachat_ai_studio_scenario.py": {
-          "version": "1.0.2",
-          "sha256": "8e4e3012f4ab98fb5a36ce0c064302bf3b7be2f6785b8a52d5fe150530dab6ff",
+          "version": "1.0.3",
+          "sha256": "64581761e97601cd60b0424d46bc72e4a61fba4506946096a774639b53f7429f",
           "note": {
             "ru": "Сценарии GigaChat AI Studio: каталог, измеренные окна, vision-набор, bearer-отправка, цикл вызовов инструментов, проверка подключения.",
             "en": "GigaChat AI Studio scenarios: the catalog, the measured windows, the vision set, bearer sending, the tool-call loop, the connection test."
@@ -3764,8 +3764,12 @@
           "sha256": "be29ef170ed586d9263d1484b8f63ec85d619ee8cd83aaf425035dead7a17fe8"
         },
         "tests/test_gigachat_cache_zone.py": {
-          "version": "1.0.0",
-          "sha256": "379979847238bc3f653bab39258c08d4abd84c20a7e8b9eb8c7c9df7851213a3"
+          "version": "1.1.0",
+          "sha256": "fa031603bae7750a7dad8665380d993971c63a495ca41c3fc9608445dd9bf222",
+          "note": {
+            "ru": "Страж лимита вывода флагмана GigaChat 4: обе копии каталога объявляют десятую часть окна, копии совпадают, кламп срезает завышенное значение конфига.",
+            "en": "Guard for the GigaChat 4 flagship output limit: both catalog copies declare a tenth of the window, the copies match, and the clamp tames an oversized config value."
+          }
         },
         "tests/test_gateway_5xx_retry.py": {
           "version": "1.0.0",
@@ -3780,16 +3784,16 @@
           "sha256": "bf30e6855e1ebb456321ea3dabc8b61133d99376deab2e119801c7579ff98bc1"
         },
         "tests/test_hidden_services.py": {
-          "version": "1.0.0",
-          "sha256": "e9e2dcbdf101f7a1f8203348f96d845a2c0fb464db31c2952a12516770e547a0"
+          "version": "1.0.1",
+          "sha256": "ed5457b5eaae4680ed6e4787aba3e6f0709405ff72c677b9d85b66a91a7480ee"
         },
         "tests/scenarios/test_hidden_provider_scenarios.py": {
-          "version": "1.0.0",
-          "sha256": "97740f509e7f43ab15915713d4e7d8018e0e8efd3738748e897a6a49a39373f2"
+          "version": "1.0.1",
+          "sha256": "87af8258feab800e1140fed2734596c8f60b3e301fcb8fca00d34535b176628a"
         },
         "ui/pages/orchestrator_ready_models.py": {
-          "version": "1.0.0",
-          "sha256": "bd70219d9e1812112c183b0c83d86b3cac59afa8a66a97380dc76a83b7433df8"
+          "version": "1.1.0",
+          "sha256": "a4f32b815bb3c58287938945c6925e5304e3ae0c3d63111c8d4d101f80367d82"
         },
         "tests/test_orchestrator_ready_models.py": {
           "version": "1.0.0",
@@ -3838,17 +3842,25 @@
         "tests/scenarios/test_reasoning_effort_scenario.py": {
           "version": "1.0.0",
           "sha256": "00795aa5a44c9a3c31130326d41494dde339f0bf6f6c714eb34c0dcc02cbccc8"
+        },
+        "tests/test_service_labels.py": {
+          "version": "1.0.0",
+          "sha256": "8411d3af111e6f7fbf02b1cdcf4b7fc5f1b0d63065d307e30b0d684a17db8adb"
+        },
+        "tests/scenarios/test_service_display_name_scenario.py": {
+          "version": "1.0.0",
+          "sha256": "cca05354bbd10c0ccb7a776013fecc1ae50529a43355da910c8ce7b5a37e3837"
         }
       }
     }
   },
   "selectable": {
     "ARCHITECTURE.md": {
-      "version": "1.86.0",
-      "sha256": "76249fa56d9fd05cce66a868904992be37fd146c38000cfc1b2d61c1e7f44eec",
+      "version": "1.86.1",
+      "sha256": "94f3d7001984df3bd86e49a7a041bca648e1e5b6477f13a55e1e9cd86ebae4cb",
       "note": {
-        "ru": "Раздел о пакете инструментов называет новые модули: нормализация формы аргументов, отказ на необъявленное имя, вердикт verify_file и подсказки о каталогах.",
-        "en": "The tool-package section names the new modules: argument-shape normalisation, the undeclared-name refusal, the verify_file verdict and the directory hints."
+        "ru": "Раздел о лимите вывода флагмана: замеры 30.11.2026 показали, что кеш держится при 24000-384000, поэтому каталог снова следует правилу «десятая часть окна».",
+        "en": "The flagship output-limit section: the 2026-11-30 probes showed the cache holding from 24000 to 384000, so the catalog follows the tenth-of-window rule again."
       }
     },
     "LICENSE": {
@@ -3860,16 +3872,16 @@
       }
     },
     "PROJECT_MAP.md": {
-      "version": "1.85.4",
-      "sha256": "a353ae95c2b9f08a805c329112986ae60b69f8437d8deb8759788c528284b6af",
+      "version": "1.85.6",
+      "sha256": "6934fe3cec0a83c5ad925d986408fc16e4afd047ee565cbea520a34479001388",
       "note": {
-        "ru": "Карта пересобрана: роли новых модулей пакета инструментов и уточнённая роль dev_agent/tools/files.py.",
-        "en": "The map is regenerated: roles of the new modules of the tool package and a refined role of dev_agent/tools/files.py."
+        "ru": "Карта пересобрана: описание теста лимита вывода флагмана GigaChat 4.",
+        "en": "The map is regenerated: the description of the GigaChat 4 flagship output-limit test."
       }
     },
     "README.md": {
-      "version": "1.64.12",
-      "sha256": "0aa01c9a58d1465e83d5746a26fe1f6930fd3ea308f0f104064f879e82f7616e",
+      "version": "1.64.13",
+      "sha256": "611e90ba2fcee3a124d69575c1aa549729569ff41dd8184e2ef5b666783fdf84",
       "note": {
         "ru": "Строка статуса версии приведена к текущей версии платформы 3.4.5.",
         "en": "The version status line is brought in line with the current platform version 3.4.5."
@@ -4156,11 +4168,11 @@
       }
     },
     "defaults/services/yandex.json": {
-      "version": "1.5.0",
-      "sha256": "b7b75657456d96624b47855f143fafee2a0c80f2cf574db0129be4c1924af00d",
+      "version": "1.6.0",
+      "sha256": "e64b3713d18b76cf5561e474cab0b86e9326dc07d47e5357ddedaaf95f8619d2",
       "note": {
-        "ru": "У deepseek-v4.1-flash убраны неподдерживаемые значения reasoning effort (minimal, xhigh) - проверено на живом API.",
-        "en": "Unsupported reasoning-effort values (minimal, xhigh) removed for deepseek-v4.1-flash - verified against the live API."
+        "ru": "Каталог YandexAI: подпись «Yandex AI Studio» в поле label. Ключ реестра остаётся YandexAI - на него ссылаются сохранённые настройки и код эмбеддингов.",
+        "en": "YandexAI catalog: the label field carries \"Yandex AI Studio\". The registry key stays YandexAI, which saved settings and the embedding code refer to."
       }
     },
     "defaults/settings/global.json": {
@@ -4260,19 +4272,19 @@
       }
     },
     "services/yandex.json": {
-      "version": "1.5.0",
-      "sha256": "b7b75657456d96624b47855f143fafee2a0c80f2cf574db0129be4c1924af00d",
+      "version": "1.6.0",
+      "sha256": "e64b3713d18b76cf5561e474cab0b86e9326dc07d47e5357ddedaaf95f8619d2",
       "note": {
-        "ru": "У deepseek-v4.1-flash убраны неподдерживаемые значения reasoning effort (minimal, xhigh) - проверено на живом API.",
-        "en": "Unsupported reasoning-effort values (minimal, xhigh) removed for deepseek-v4.1-flash - verified against the live API."
+        "ru": "Каталог YandexAI: подпись «Yandex AI Studio» в поле label. Ключ реестра остаётся YandexAI - на него ссылаются сохранённые настройки и код эмбеддингов.",
+        "en": "YandexAI catalog: the label field carries \"Yandex AI Studio\". The registry key stays YandexAI, which saved settings and the embedding code refer to."
       }
     },
     "AGENT.md": {
-      "version": "1.65.0",
-      "sha256": "2ef4a95016ef091a13adf39ea42b1e3b24e632cce6c6784427e2c49d5e29d831",
+      "version": "1.66.1",
+      "sha256": "c07d68d9512786d8f6734527e326c6fce9e022d9d64b5a17783b904e59455e99",
       "note": {
-        "ru": "Кеш промпта и диалога: третье поле precached_prompt_tokens и обязательный session_id на каждом вызове шага; относительный путь не повторяет корень папки, исправление приходит полем path_note, set_workspace отвечает path_hint; рассуждения analysis и reflection не попадают ни в чат, ни в историю; ответ фонового запуска несёт root_run_id; флаг hidden каталога прячет провайдера из списков выбора, не ломая назначенные конфигурации.",
-        "en": "Prompt and dialogue cache: the third counter precached_prompt_tokens and a mandatory session_id on every step call; a relative path no longer repeats the root folder, the correction arrives in path_note and set_workspace answers with path_hint; analysis and reflection reasoning reach neither the chat nor the history; a background launch answer carries root_run_id; the catalog hidden flag keeps a provider out of the pickers without breaking its assigned configurations."
+        "ru": "Лимит вывода флагмана GigaChat 4 в AI Studio поднят до 100000 (десятая часть окна): ограничение шлюза на кеш префикса снято живой перепроверкой.",
+        "en": "The GigaChat 4 flagship output limit in AI Studio is raised to 100000 (a tenth of the window): the gateway cache constraint was lifted by a live re-probe."
       }
     },
     "defaults/orchestrators/dev_agent/instructions/connector_creator.md": {
@@ -4532,19 +4544,19 @@
       }
     },
     "services/gigachat_ai_studio.json": {
-      "version": "1.4.0",
-      "sha256": "329a3e72f8d58b561b0697ff84d725a848ce15a77aa22360d6e960afe2f86f67",
+      "version": "1.6.0",
+      "sha256": "12969b4554103dfff4c32709b90e4aa66aa3e8cb50ac997bfcf6384cc2482cbc",
       "note": {
-        "ru": "Каталог GigaChat AI Studio: контекстные окна из каталога провайдера, привязка кеша промпта к диалогу заголовком X-Session-ID, признак cache_exclusive_input (провайдер считает prompt_tokens без кешированной доли), предел вывода флагмана 24000 токенов, удерживающий запрос в зоне префикс-кеша шлюза, и флаг hidden - провайдер на обслуживании: вызовы работают, но новые назначения в списках выбора не предлагаются. Глубина рассуждений reasoning_effort уходит в теле запроса - по умолчанию high, модели с рассуждениями принимают none/low/medium/high.",
-        "en": "GigaChat AI Studio catalog: provider-published context windows, the prompt cache bound to the dialog through the X-Session-ID header, the cache_exclusive_input flag (the provider counts prompt_tokens without the cached share), the flagship output limit of 24000 tokens that keeps requests inside the gateway prefix-cache zone, and the hidden flag - the provider is in maintenance: calls keep working, but new assignments are no longer offered in the selection pickers. The reasoning_effort depth is sent in the request body - high by default, and the reasoning models accept none/low/medium/high."
+        "ru": "Каталог GigaChat AI Studio: label «GigaChat AI Studio», флаг hidden снят, флагман GigaChat 4 объявляет max_tokens 100000 - десятую часть окна в 1M, как и остальные модели.",
+        "en": "GigaChat AI Studio catalog: the label field carries \"GigaChat AI Studio\", the hidden flag is gone, and the GigaChat 4 flagship declares max_tokens 100000 - a tenth of its 1M window, like every other model."
       }
     },
     "defaults/services/gigachat_ai_studio.json": {
-      "version": "1.4.0",
-      "sha256": "329a3e72f8d58b561b0697ff84d725a848ce15a77aa22360d6e960afe2f86f67",
+      "version": "1.6.0",
+      "sha256": "12969b4554103dfff4c32709b90e4aa66aa3e8cb50ac997bfcf6384cc2482cbc",
       "note": {
-        "ru": "Каталог GigaChat AI Studio: контекстные окна из каталога провайдера, привязка кеша промпта к диалогу заголовком X-Session-ID, признак cache_exclusive_input (провайдер считает prompt_tokens без кешированной доли), предел вывода флагмана 24000 токенов, удерживающий запрос в зоне префикс-кеша шлюза, и флаг hidden - провайдер на обслуживании: вызовы работают, но новые назначения в списках выбора не предлагаются. Глубина рассуждений reasoning_effort уходит в теле запроса - по умолчанию high, модели с рассуждениями принимают none/low/medium/high.",
-        "en": "GigaChat AI Studio catalog: provider-published context windows, the prompt cache bound to the dialog through the X-Session-ID header, the cache_exclusive_input flag (the provider counts prompt_tokens without the cached share), the flagship output limit of 24000 tokens that keeps requests inside the gateway prefix-cache zone, and the hidden flag - the provider is in maintenance: calls keep working, but new assignments are no longer offered in the selection pickers. The reasoning_effort depth is sent in the request body - high by default, and the reasoning models accept none/low/medium/high."
+        "ru": "Каталог GigaChat AI Studio: label «GigaChat AI Studio», флаг hidden снят, флагман GigaChat 4 объявляет max_tokens 100000 - десятую часть окна в 1M, как и остальные модели.",
+        "en": "GigaChat AI Studio catalog: the label field carries \"GigaChat AI Studio\", the hidden flag is gone, and the GigaChat 4 flagship declares max_tokens 100000 - a tenth of its 1M window, like every other model."
       }
     },
     "defaults/apps/AGENT.md": {

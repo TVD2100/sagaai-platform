@@ -13,8 +13,12 @@ The suite pins both sides of that contract:
 - the hidden provider leaves every service/model picker (assistant form,
   orchestrator model settings, the web-search pair, the auto-resolver);
 - the mechanics that an already-assigned entity relies on keep the full
-  registry, and the flag itself is declared in BOTH catalog copies, so a
-  defaults-vs-services mismatch cannot leak the provider back into a picker.
+  registry, so hiding a provider never breaks a saved assignment.
+
+The mechanism is pinned on synthetic catalogs. No real provider is
+quarantined today: ``gigachat_ai_studio`` is offered again and carries a
+display ``label``, which the last test here pins together with its twin
+catalog copy.
 """
 
 import json
@@ -80,12 +84,20 @@ def _selectbox_options(mock, key):
 # ── the flag lives in both catalog copies ────────────────────────────────────
 
 
-def test_hidden_flag_declared_in_both_gigachat_ai_studio_copies():
-    """Both installable copies of the AI Studio catalog carry the flag."""
-    for rel in ("services/gigachat_ai_studio.json",
-                "defaults/services/gigachat_ai_studio.json"):
-        catalog = _load_catalog(rel)
-        assert catalog.get("hidden") is True, rel
+def test_gigachat_ai_studio_is_offered_in_both_catalog_copies():
+    """Both installable copies offer the provider and title it for display.
+
+    The provider was quarantined while its custom system-prompt handling was
+    being verified; it is offered again, and the two copies must agree - a
+    defaults-vs-services mismatch would show the owner a different name (or
+    no provider at all) depending on which copy won the merge.
+    """
+    catalogs = [_load_catalog("services/gigachat_ai_studio.json"),
+                _load_catalog("defaults/services/gigachat_ai_studio.json")]
+    for catalog in catalogs:
+        assert not catalog.get("hidden"), catalog.get("name")
+        assert catalog.get("label") == "GigaChat AI Studio"
+    assert catalogs[0] == catalogs[1]
 
 
 def test_open_providers_stay_without_the_flag():

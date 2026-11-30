@@ -35,7 +35,7 @@ from core.config import (
     save_config,
 )
 from core.i18n import t
-from core.services import get_services
+from core.services import get_services, service_label
 from ui.components.flash import flash_success
 
 
@@ -138,10 +138,11 @@ def _render_env_variables_section(lang):
             for ev in data["env_keys"]:
                 icon = "\u2705" if ev["set"] else "\u274c"
                 status_parts.append(f"{icon} `{ev['var']}`")
-            st.markdown(f"**{svc_name}**: {' \u00b7 '.join(status_parts)}")
+            st.markdown(f"**{service_label(svc_name, None, lang)}**: {' \u00b7 '.join(status_parts)}")
             if data["env_set"] and not data["db_value_masked"]:
                 st.info(
-                    t("settings_env_in_use", lang=lang, service=svc_name)
+                    t("settings_env_in_use", lang=lang,
+                      service=service_label(svc_name, None, lang))
                 )
         st.caption(t("settings_env_footer", lang=lang))
 
@@ -290,7 +291,7 @@ def _render_api_keys(lang):
         key1_env_name = env_key_name_for_service(svc_name, "config_key") if key1_field else ""
         key2_env_name = env_key_name_for_service(svc_name, "config_key2") if key2_field else ""
 
-        with st.expander(f"\U0001f527 {svc_name}", expanded=not has_key(svc)):
+        with st.expander(f"\U0001f527 {service_label(svc_name, svc, lang)}", expanded=not has_key(svc)):
             # Per-service form to isolate widget state
             with st.form(key=f"settings_form_{svc_name}", clear_on_submit=False):
                 # --- Key 1 -------------------------------------------------------

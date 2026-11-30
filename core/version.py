@@ -1014,10 +1014,12 @@
 # same budget as a dropped connection, and an exhausted budget leaves the
 # caller a clean ``NetworkError`` instead of an HTML dump.
 #
-# The flagship GigaChat 4 output limit stays inside the gateway's
-# prefix-cache zone: the catalog pins it to 24000 tokens, the measured top
-# of the zone, and ``_clamp_max_tokens`` tames a larger legacy config
-# value, so the stable prompt prefix stays cached for the whole run.
+# The flagship GigaChat 4 output limit was pinned to 24000 tokens, the
+# measured top of the gateway's prefix-cache zone, and
+# ``_clamp_max_tokens`` tamed a larger legacy config value, so the stable
+# prompt prefix stayed cached for the whole run. A later re-probe found the
+# zone constraint gone (see 3.5.1), so the catalog follows the window rule
+# again and the clamp only guards the model's own ceiling.
 #
 # 3.5.0 makes tool calling native where the provider supports it and turns
 # model choice into a decision the owner can back with evidence. Every
@@ -1038,7 +1040,23 @@
 # image generation, page fetch) are not filtered at all - their request has
 # no tool loop to protect.
 #
-__version__ = "3.5.0"
+# 3.5.1 separates a provider's identity from its title. The registry key
+# (the catalog's ``name``) stays what saved configs, environment variables and
+# the orchestrator-ready model table refer to, while an optional ``label``
+# carries the name the owner reads. GigaChat AI Studio returns to the pickers
+# and both remaining keys gain a readable title, so the settings pages stop
+# showing ``gigachat_ai_studio`` and ``YandexAI`` where the product is called
+# something else. Catalogs without a label keep rendering their key, and every
+# selection still stores the key, so no stored configuration changes meaning.
+#
+# The GigaChat 4 flagship in AI Studio returns to the shared window rule: its
+# output limit is a tenth of the 1M-token window again. The catalog had pinned
+# it to 24000 because the gateway stopped reusing a stable prefix once a
+# request reserved 32768 output tokens; a live re-probe showed that constraint
+# gone - the cache held across 24000 up to 384000, tool schemas included - so
+# the limit follows the window and the clamp only guards the model's ceiling.
+#
+__version__ = "3.5.1"
 
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0

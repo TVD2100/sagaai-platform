@@ -2,12 +2,12 @@
 
 Автоматически поддерживается DevAgent. Структура - детерминированная, описания назначения файлов - генерируются моделью. Файл генерируемый: не правьте его вручную - для обновления выполните регенерацию (генератор проекта или write_project_map с полным словарём описаний).
 
-- Обновлено: `2026-11-29T13:14:25+00:00`
-- Файлов: **923**
+- Обновлено: `2026-11-30T11:04:15+00:00`
+- Файлов: **925**
 - Состав: только файлы, публикуемые на GitHub (units + selectable из file_versions.json)
-- Python-символов: **12099**
-- Отпечаток содержимого: `sha256:0c195e267d7ce43087f67dd317e1612a46955a350cf913beefcdabca8938f578` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
-- Языки: Config: 2, JSON: 39, Markdown: 43, PEM certificate: 1, Python: 838, TOML: 2, Text: 2
+- Python-символов: **12126**
+- Отпечаток содержимого: `sha256:b3193277f3309adb20c7bb401bff3b19502bc314f86a971227917f5c2781cad0` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
+- Языки: Config: 2, JSON: 39, Markdown: 43, PEM certificate: 1, Python: 840, TOML: 2, Text: 2
 
 ## Файлы и назначение
 
@@ -174,7 +174,7 @@
 | `core/recent_workspaces.py` | Python | Recent workspaces tracking, scoped per orchestrator (slug-keyed dict seeded from own threads; up to 10 entries with an optional limit; platform paths hidden; legacy flat list read as dev_agent) | storage |
 | `core/render.py` | Python | Markdown rendering / clipboard helpers | - |
 | `core/service_migration.py` | Python | _(описание не задано)_ | storage |
-| `core/services.py` | Python | Service definitions discovery (services/*.json, defaults win) plus capability catalogs: reasoning-effort options (service-wide and per-model), embedding/rag models, vision and image-generation models and the URL-fetch models (get_fetch_models / svc_supports_fetch); a profile without fetch_models does not support provider-side fetching; visible_services/is_hidden_service drop catalog entries declared hidden so the new-selection pickers never offer a quarantined provider while get_services keeps returning the full registry; get_orchestrator_ready_models returns the stored orchestrator-ready model list with the bundled DEFAULT_ORCHESTRATOR_READY_MODELS as the fallback for an absent value, save/reset persist it in the config, and orchestrator_model_ids narrows a service catalog to that list (a provider without an entry keeps its whole catalog) | - |
+| `core/services.py` | Python | Service definitions discovery (services/*.json, defaults win) plus capability catalogs: reasoning-effort options (service-wide and per-model), embedding/rag models, vision and image-generation models and the URL-fetch models (get_fetch_models / svc_supports_fetch); a profile without fetch_models does not support provider-side fetching; visible_services/is_hidden_service drop catalog entries declared hidden so the new-selection pickers never offer a quarantined provider while get_services keeps returning the full registry; service_label resolves the optional catalog label (a string or an en/ru/zh-CN mapping) to the title shown to the owner, falling back to the registry key so a catalog without one renders as before, and service_formatter returns the format_func pickers pass to Streamlit while the option values stay registry keys; get_orchestrator_ready_models returns the stored orchestrator-ready model list with the bundled DEFAULT_ORCHESTRATOR_READY_MODELS as the fallback for an absent value, save/reset persist it in the config, and orchestrator_model_ids narrows a service catalog to that list (a provider without an entry keeps its whole catalog) | - |
 | `core/signing.py` | Python | Detached Ed25519 signatures over raw bytes: key id derived from the public key, keyring loaded from a folder of PEM files, sign_bytes/verify_bytes, write_signature/verify_file, channel policy (stable refuses, a development channel warns) and a journal of decisions; imports nothing from core, so the standalone catalog publisher reuses it | - |
 | `core/skills.py` | Python | DEPRECATED shim -> core/assistants.py (legacy aliases) | - |
 | `core/skills_library.py` | Python | Standardized skills library: registry skills.json, ZIP/GitHub/folder imports, metadata for orchestrator system prompts | - |
@@ -384,7 +384,7 @@
 | `tests/test_gateway_imports.py` | Python | Tests that the gateway facade imports without streamlit, fastapi or pydantic, and that the dependency direction server -> gateway -> orchestration -> dev_agent holds | - |
 | `tests/test_gateway_runner.py` | Python | Unit tests of the transport-neutral dialog runner: a step, the outcome, the callbacks and the failure path | - |
 | `tests/test_gigachat_cache_session_step.py` | Python | Tests of the prompt-cache session: the loop step passes the thread id as session_id to every model call, so a provider whose cache is bound to a dialogue keeps one slot per chat | - |
-| `tests/test_gigachat_cache_zone.py` | Python | Unit: the GigaChat flagship output limit stays inside the gateway prefix-cache zone - both catalog copies pin it to 24000 and _clamp_max_tokens tames an oversized config value | - |
+| `tests/test_gigachat_cache_zone.py` | Python | Unit: the GigaChat flagship output limit - both catalog copies declare a tenth of the 1M window, stay identical, and _clamp_max_tokens tames an oversized config value | - |
 | `tests/test_gigachat_native_tools.py` | Python | _(описание не задано)_ | - |
 | `tests/test_gigachat_session_header.py` | Python | Unit: GigaChat AI Studio declares the session header, extra_headers_for fills the dialog id, and a template that needs an id is dropped without one | - |
 | `tests/test_gigachat_usage_accounting.py` | Python | Unit: token accounting of GigaChat AI Studio - the cache-exclusive prompt counter is restored to the full size, the share stays a true percentage, and a catalog without the flag is unchanged | - |
@@ -541,6 +541,7 @@
 | `tests/test_schedules_store.py` | Python | Unit tests for the schedule store: rule CRUD, the due query, the one-point-one-run claim, the history rows and their counters, active_run, runs_today and settle_schedule | storage |
 | `tests/test_schema_history.py` | Python | Schema-history tests: N-2 to head upgrade keeps data, repeat run is a no-op, baseline adoption | storage |
 | `tests/test_search_in_files.py` | Python | _(описание не задано)_ | - |
+| `tests/test_service_labels.py` | Python | _(описание не задано)_ | - |
 | `tests/test_service_migration.py` | Python | Retired-service migration: config key carry-over, model remapping, assistant/orchestrator rewrites | storage |
 | `tests/test_service_model_catalogs.py` | Python | Catalog tests for service profiles: one test per provider (vision/image models, GigaChat AI Studio model windows and vision set) plus the default/copy sync of every catalog file | - |
 | `tests/test_set_workspace_path_hint.py` | Python | Tests of set_workspace: the answer names the new base of relative paths, so a caller drops the prefix of the previous workspace | - |
@@ -711,6 +712,7 @@
 | `tests/scenarios/test_save_confirmation_scenario.py` | Python | _(описание не задано)_ | ui |
 | `tests/scenarios/test_schedules_scenario.py` | Python | Scenario tests for scheduled runs (given->when->then): a saved rule fires once and its dialog appears in History, a restart does not repeat a point, downtime is recorded as a miss instead of a burst, a blocked weekday is skipped in the preview, and three failures hold the rule | storage |
 | `tests/scenarios/test_search_in_files_scenarios.py` | Python | _(описание не задано)_ | - |
+| `tests/scenarios/test_service_display_name_scenario.py` | Python | _(описание не задано)_ | ui |
 | `tests/scenarios/test_settings_tab_persists_scenario.py` | Python | Scenario tests: a settings save keeps its own tab (given->when->then) - save pin, repeated save, chat rerun keeps the section | ui |
 | `tests/scenarios/test_settings_tab_survives_widget_click.py` | Python | Scenario against the real Streamlit runtime (AppTest): the Security section is pinned, the user picks another access mode there, and the page stays on Security - a click inside a section never throws the user back to the first tab | ui |
 | `tests/scenarios/test_skills_adaptation_scenario.py` | Python | _(описание не задано)_ | storage, ui |
@@ -935,7 +937,7 @@
 | `services/cloud.json` | JSON | Cloud.ru Foundation Models service definition (bearer auth; catalogs of text, vision and RAG models incl. the GigaChat line, which is declared as keeping only the last system message; declares cache_exclusive_input, because prompt_tokens counts the paid part only) | - |
 | `services/deepseek.json` | JSON | DeepSeek service definition (vision_base_url + vision_models catalog) | - |
 | `services/gigachat_ai_studio.json` | JSON | GigaChat AI Studio service definition (bearer auth at api.aistudio.giga.chat; seven chat models with the context windows the provider publishes, four vision models, no image generation or vectorization; keeps only the last system message; binds the prompt cache to the dialog with the extra_headers template X-Session-ID={session_id} and declares cache_exclusive_input, because prompt_tokens counts the paid part only) | - |
-| `services/yandex.json` | JSON | YandexAI service definition | - |
+| `services/yandex.json` | JSON | YandexAI service definition, titled 'Yandex AI Studio' by its label (the registry key stays YandexAI, which the embedding code and saved configs refer to) | - |
 
 ## Прочие публикуемые файлы (вне текстового скана)
 
@@ -1019,18 +1021,18 @@
 - `page_access` (func, строка 28)
 
 ### `ui/pages/assistants.py`
-- `_get_show_form` (func, строка 65)
-- `_set_show_form` (func, строка 73)
-- `_get_edit_id` (func, строка 79)
-- `_set_edit_id` (func, строка 84)
-- `_picker_services` (func, строка 90)
-- `page_assistants` (func, строка 100)
-- `_prepare_prompt_revision` (func, строка 123)
-- `_form_defaults` (func, строка 139)
-- `_render_assistant_form` (func, строка 189)
-- `_improve_prompt` (func, строка 242)
-- `_warn_saved_model` (func, строка 264)
-- `_render_model_fields` (func, строка 279)
+- `_get_show_form` (func, строка 66)
+- `_set_show_form` (func, строка 74)
+- `_get_edit_id` (func, строка 80)
+- `_set_edit_id` (func, строка 85)
+- `_picker_services` (func, строка 91)
+- `page_assistants` (func, строка 101)
+- `_prepare_prompt_revision` (func, строка 124)
+- `_form_defaults` (func, строка 140)
+- `_render_assistant_form` (func, строка 190)
+- `_improve_prompt` (func, строка 243)
+- `_warn_saved_model` (func, строка 265)
+- `_render_model_fields` (func, строка 280)
 - `_render_rag_bases_section` (func, строка 351)
 - `_render_web_search_section` (func, строка 379)
 - `_render_files_section` (func, строка 404)
@@ -1287,7 +1289,7 @@
 
 ### `ui/pages/orchestrator_ready_models.py`
 - `warn_unavailable_pair` (func, строка 26)
-- `warn_when_no_ready_models` (func, строка 50)
+- `warn_when_no_ready_models` (func, строка 51)
 
 ### `ui/pages/orchestrator_sandbox.py`
 - `_provider_rows` (func, строка 71)
@@ -1326,17 +1328,17 @@
 - `_render_economy_settings` (func, строка 29)
 
 ### `ui/pages/orchestrator_settings_models.py`
-- `_render_optional_model_section` (func, строка 46)
-- `_current_optional_pair` (func, строка 90)
-- `_render_models_settings` (func, строка 113)
-- `_render_reasoning_effort` (func, строка 142)
-- `_render_strong_model_section` (func, строка 164)
-- `_render_optional_capability_sections` (func, строка 215)
-- `_render_search_model_section` (func, строка 257)
-- `_render_search_pair` (func, строка 278)
-- `_render_search_prompt` (func, строка 320)
-- `_save_models_settings` (func, строка 334)
-- `_render_prompt_settings` (func, строка 362)
+- `_render_optional_model_section` (func, строка 47)
+- `_current_optional_pair` (func, строка 92)
+- `_render_models_settings` (func, строка 115)
+- `_render_reasoning_effort` (func, строка 144)
+- `_render_strong_model_section` (func, строка 166)
+- `_render_optional_capability_sections` (func, строка 217)
+- `_render_search_model_section` (func, строка 259)
+- `_render_search_pair` (func, строка 280)
+- `_render_search_prompt` (func, строка 323)
+- `_save_models_settings` (func, строка 337)
+- `_render_prompt_settings` (func, строка 365)
 
 ### `ui/pages/orchestrator_settings_orch.py`
 - `_render_orch_system_tools` (func, строка 49)
@@ -1447,15 +1449,15 @@
 - `_resolve_label` (func, строка 42)
 - `_render_extra_fields` (func, строка 51)
 - `_render_env_variables_section` (func, строка 100)
-- `_render_models_table` (func, строка 149)
-- `_provider_model_ids` (func, строка 185)
-- `_render_ready_models` (func, строка 196)
-- `_save_ready_models` (func, строка 222)
-- `_reset_ready_models` (func, строка 243)
-- `_render_api_keys` (func, строка 264)
-- `_render_personal_memory` (func, строка 395)
-- `_render_folder_sync` (func, строка 438)
-- `page_settings` (func, строка 468)
+- `_render_models_table` (func, строка 150)
+- `_provider_model_ids` (func, строка 186)
+- `_render_ready_models` (func, строка 197)
+- `_save_ready_models` (func, строка 223)
+- `_reset_ready_models` (func, строка 244)
+- `_render_api_keys` (func, строка 265)
+- `_render_personal_memory` (func, строка 396)
+- `_render_folder_sync` (func, строка 439)
+- `page_settings` (func, строка 469)
 
 ### `ui/pages/skills_library.py`
 - `page_skills_library` (func, строка 29)
@@ -1465,7 +1467,8 @@
 - `_render_edit_form` (func, строка 232)
 
 ### `ui/pages/stats.py`
-- `page_stats` (func, строка 25)
+- `page_stats` (func, строка 26)
+- `page_stats._label_of` (func, строка 95)
 
 ### `ui/pages/storage.py`
 - `_status_label` (func, строка 37)
@@ -2925,27 +2928,30 @@
 - `_cached_services` (func, строка 55)
 - `is_hidden_service` (func, строка 59)
 - `visible_services` (func, строка 70)
-- `get_reasoning_effort_options` (func, строка 88)
-- `_model_entry` (func, строка 106)
-- `get_model_reasoning_effort_options` (func, строка 122)
-- `service_supports_reasoning_effort` (func, строка 147)
-- `default_reasoning_effort` (func, строка 152)
-- `get_embedding_models` (func, строка 201)
-- `get_rag_models` (func, строка 214)
-- `service_supports_embeddings` (func, строка 227)
-- `get_vision_models` (func, строка 239)
-- `get_image_models` (func, строка 252)
-- `svc_supports_fetch` (func, строка 265)
-- `get_fetch_models` (func, строка 275)
-- `_clean_ready_mapping` (func, строка 311)
-- `default_orchestrator_ready_models` (func, строка 333)
-- `get_orchestrator_ready_models` (func, строка 339)
-- `save_orchestrator_ready_models` (func, строка 357)
-- `reset_orchestrator_ready_models` (func, строка 368)
-- `ready_model_ids` (func, строка 381)
-- `has_ready_models_for` (func, строка 387)
-- `is_ready_model` (func, строка 399)
-- `orchestrator_model_ids` (func, строка 405)
+- `service_label` (func, строка 88)
+- `service_formatter` (func, строка 121)
+- `service_formatter._format` (func, строка 136)
+- `get_reasoning_effort_options` (func, строка 145)
+- `_model_entry` (func, строка 163)
+- `get_model_reasoning_effort_options` (func, строка 179)
+- `service_supports_reasoning_effort` (func, строка 204)
+- `default_reasoning_effort` (func, строка 209)
+- `get_embedding_models` (func, строка 258)
+- `get_rag_models` (func, строка 271)
+- `service_supports_embeddings` (func, строка 284)
+- `get_vision_models` (func, строка 296)
+- `get_image_models` (func, строка 309)
+- `svc_supports_fetch` (func, строка 322)
+- `get_fetch_models` (func, строка 332)
+- `_clean_ready_mapping` (func, строка 368)
+- `default_orchestrator_ready_models` (func, строка 390)
+- `get_orchestrator_ready_models` (func, строка 396)
+- `save_orchestrator_ready_models` (func, строка 414)
+- `reset_orchestrator_ready_models` (func, строка 425)
+- `ready_model_ids` (func, строка 438)
+- `has_ready_models_for` (func, строка 444)
+- `is_ready_model` (func, строка 456)
+- `orchestrator_model_ids` (func, строка 462)
 
 ### `core/signing.py`
 - `SigningError` (class, строка 63)
@@ -6494,9 +6500,10 @@
 - `test_openai_shaped_details_still_win_when_present` (func, строка 123)
 
 ### `tests/test_gigachat_cache_zone.py`
-- `_svc` (func, строка 25)
-- `test_flagship_max_tokens_stays_inside_the_cache_zone` (func, строка 29)
-- `test_clamp_tames_an_oversized_request` (func, строка 38)
+- `_svc` (func, строка 27)
+- `test_flagship_max_tokens_follows_the_window_rule` (func, строка 31)
+- `test_both_catalog_copies_stay_identical` (func, строка 41)
+- `test_clamp_tames_an_oversized_request` (func, строка 47)
 
 ### `tests/test_gigachat_native_tools.py`
 - `_catalog` (func, строка 19)
@@ -6711,18 +6718,18 @@
 - `test_ghr_create_tag_wraps_connector_error` (func, строка 378)
 
 ### `tests/test_hidden_services.py`
-- `_drop_ui_modules` (func, строка 59)
-- `_load_catalog` (func, строка 66)
-- `_selectbox_options` (func, строка 72)
-- `test_hidden_flag_declared_in_both_gigachat_ai_studio_copies` (func, строка 83)
-- `test_open_providers_stay_without_the_flag` (func, строка 91)
-- `test_is_hidden_service_reads_only_the_flag` (func, строка 99)
-- `test_visible_services_filters_hidden_entries` (func, строка 108)
-- `test_visible_services_reads_the_full_registry_by_default` (func, строка 120)
-- `test_assistant_form_omits_hidden_provider` (func, строка 131)
-- `test_orchestrator_model_settings_omit_hidden_provider` (func, строка 157)
-- `test_web_search_picker_skips_hidden_provider` (func, строка 180)
-- `test_auto_service_resolver_skips_hidden_provider` (func, строка 190)
+- `_drop_ui_modules` (func, строка 63)
+- `_load_catalog` (func, строка 70)
+- `_selectbox_options` (func, строка 76)
+- `test_gigachat_ai_studio_is_offered_in_both_catalog_copies` (func, строка 87)
+- `test_open_providers_stay_without_the_flag` (func, строка 103)
+- `test_is_hidden_service_reads_only_the_flag` (func, строка 111)
+- `test_visible_services_filters_hidden_entries` (func, строка 120)
+- `test_visible_services_reads_the_full_registry_by_default` (func, строка 132)
+- `test_assistant_form_omits_hidden_provider` (func, строка 143)
+- `test_orchestrator_model_settings_omit_hidden_provider` (func, строка 169)
+- `test_web_search_picker_skips_hidden_provider` (func, строка 192)
+- `test_auto_service_resolver_skips_hidden_provider` (func, строка 202)
 
 ### `tests/test_history_without_cot.py`
 - `_FakeCore` (class, строка 21)
@@ -10200,6 +10207,23 @@
 - `test_files_non_string_entry_rejected` (func, строка 305)
 - `test_files_duplicates_do_not_crash` (func, строка 311)
 
+### `tests/test_service_labels.py`
+- `_catalog` (func, строка 29)
+- `test_plain_string_label_is_returned_as_is` (func, строка 37)
+- `test_mapping_label_follows_the_ui_language` (func, строка 45)
+- `test_mapping_label_falls_back_to_english` (func, строка 55)
+- `test_blank_translation_falls_back_instead_of_showing_nothing` (func, строка 64)
+- `test_catalog_without_a_label_renders_the_registry_key` (func, строка 75)
+- `test_unusable_labels_fall_back_to_the_key` (func, строка 83)
+- `test_missing_catalog_entry_returns_the_key` (func, строка 92)
+- `test_lookup_from_the_live_registry` (func, строка 104)
+- `test_gigachat_ai_studio_declares_its_title` (func, строка 119)
+- `test_yandex_declares_its_title` (func, строка 129)
+- `test_catalog_copies_agree_on_names` (func, строка 140)
+- `test_registry_key_is_never_the_title_source` (func, строка 149)
+- `test_gigachat_ai_studio_offers_an_orchestrator_ready_model` (func, строка 167)
+- `test_ready_model_belongs_to_the_shipped_catalog` (func, строка 179)
+
 ### `tests/test_service_migration.py`
 - `isolated_data_dir` (func, строка 19)
 - `test_retired_service_is_declared_with_a_replacement` (func, строка 59)
@@ -12434,17 +12458,17 @@
 - `test_scenario_failed_generation_shows_error_no_controls` (func, строка 211)
 
 ### `tests/scenarios/test_gigachat_ai_studio_scenario.py`
-- `_json` (func, строка 49)
-- `_cfg` (func, строка 54)
-- `_ok_response` (func, строка 59)
-- `test_service_copies_offer_the_ai_studio_catalog` (func, строка 70)
-- `test_every_model_declares_its_limits` (func, строка 93)
-- `test_only_image_capable_models_are_offered_as_vision_models` (func, строка 121)
-- `test_sending_with_an_ai_studio_model_uses_the_bearer_endpoint` (func, строка 148)
-- `test_sending_without_a_key_reports_the_missing_credential` (func, строка 174)
-- `test_a_tool_call_runs_through_the_native_chat_loop` (func, строка 196)
-- `test_connection_test_probes_the_chat_endpoint` (func, строка 242)
-- `test_connection_test_reports_a_rejected_key` (func, строка 264)
+- `_json` (func, строка 48)
+- `_cfg` (func, строка 53)
+- `_ok_response` (func, строка 58)
+- `test_service_copies_offer_the_ai_studio_catalog` (func, строка 69)
+- `test_every_model_declares_its_limits` (func, строка 92)
+- `test_only_image_capable_models_are_offered_as_vision_models` (func, строка 117)
+- `test_sending_with_an_ai_studio_model_uses_the_bearer_endpoint` (func, строка 144)
+- `test_sending_without_a_key_reports_the_missing_credential` (func, строка 170)
+- `test_a_tool_call_runs_through_the_native_chat_loop` (func, строка 192)
+- `test_connection_test_probes_the_chat_endpoint` (func, строка 238)
+- `test_connection_test_reports_a_rejected_key` (func, строка 260)
 
 ### `tests/scenarios/test_gigachat_cache_session_scenario.py`
 - `_catalog` (func, строка 31)
@@ -12530,7 +12554,7 @@
 - `test_unassigned_hidden_provider_still_raises` (func, строка 79)
 - `test_hidden_provider_key_form_still_renders` (func, строка 95)
 - `test_catalog_and_copy_agree_on_the_hidden_flag` (func, строка 123)
-- `test_hidden_provider_still_offers_a_complete_transport` (func, строка 132)
+- `test_hidden_provider_still_offers_a_complete_transport` (func, строка 141)
 
 ### `tests/scenarios/test_incomplete_responses_recovery_scenario.py`
 - `_FakeCore` (class, строка 27)
@@ -12968,6 +12992,15 @@
 - `test_scenario_happy_path_search_across_project` (func, строка 45)
 - `test_scenario_edge_case_explicit_extensions_find_csv` (func, строка 58)
 - `test_scenario_error_state_missing_subdir` (func, строка 70)
+
+### `tests/scenarios/test_service_display_name_scenario.py`
+- `_service` (func, строка 43)
+- `_widget` (func, строка 69)
+- `_drop_ui_modules` (func, строка 77)
+- `test_providers_page_titles_each_provider_and_offers_the_studio_one` (func, строка 87)
+- `test_orchestrator_pickers_show_titles_but_offer_keys` (func, строка 113)
+- `test_assistant_form_titles_the_provider_list` (func, строка 145)
+- `test_statistics_page_titles_providers_but_filters_by_key` (func, строка 178)
 
 ### `tests/scenarios/test_settings_tab_persists_scenario.py`
 - `app` (func, строка 34)

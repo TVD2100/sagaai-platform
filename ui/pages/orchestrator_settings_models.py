@@ -13,6 +13,7 @@ from core.services import (
     get_image_models,
     get_model_reasoning_effort_options,
     get_vision_models,
+    service_formatter,
     service_supports_reasoning_effort,
 )
 from ui.pages.orchestrator_chat_input import (
@@ -72,6 +73,7 @@ def _render_optional_model_section(slug: str, lang: str, cfg: dict, service_name
     with col_a:
         picked = st.selectbox(t("orch_service_label", lang=lang), options=svc_options,
                               index=svc_options.index(cur_svc) if cur_svc in svc_options else 0,
+                              format_func=service_formatter(catalog_services, lang),
                               key=f"orch_set_{config_prefix}_svc_{slug}",
                               help=t("orch_service_label_help", lang=lang))
     sel_svc = "" if picked == unset_label else picked
@@ -177,9 +179,9 @@ def _render_strong_model_section(slug: str, lang: str, cfg: dict,
     col_s1, col_s2 = st.columns(2)
     with col_s1:
         sel_strong_svc = st.selectbox(t("orch_service_label", lang=lang), options=service_names,
-                                       index=service_names.index(cur_strong_svc),
-                                       key=f"orch_set_strong_svc_{slug}",
-                                       help=t("orch_service_label_help", lang=lang))
+                                      index=service_names.index(cur_strong_svc), key=f"orch_set_strong_svc_{slug}",
+                                      format_func=service_formatter(services, lang),
+                                      help=t("orch_service_label_help", lang=lang))
     with col_s2:
         model_ids = _model_ids(services.get(sel_strong_svc, {}), sel_strong_svc)
         warn_when_no_ready_models(lang, sel_strong_svc, model_ids)
@@ -289,6 +291,7 @@ def _render_search_pair(slug: str, lang: str, cfg: dict, search_services: dict,
     with col_wb1:
         sel_search_svc = st.selectbox(t("orch_service_label", lang=lang), options=search_svc_names,
                                        index=search_svc_names.index(cur_search_svc) if cur_search_svc in search_svc_names else 0,
+                                       format_func=service_formatter(search_services, lang),
                                        key=f"orch_set_search_svc_{slug}",
                                        help=t("orch_service_label_help", lang=lang))
     with col_wb2:

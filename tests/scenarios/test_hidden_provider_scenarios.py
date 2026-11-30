@@ -122,11 +122,20 @@ def test_hidden_provider_key_form_still_renders():
 
 def test_catalog_and_copy_agree_on_the_hidden_flag():
     """Given the platform ships two catalog copies, when either is installed,
-    then the hidden flag is present in both - a half-synced copy would leak
-    the provider back into the pickers."""
+    then both carry the same visibility state - a half-synced copy would show
+    the owner a different provider list depending on which copy won the merge.
+
+    The AI Studio provider is offered again, so today that shared state is
+    "visible"; the check is on the agreement, which is what a copy mismatch
+    would break.
+    """
+    states = []
     for path in (CATALOG_PATH, DEFAULT_PATH):
         catalog = json.loads(path.read_text(encoding="utf-8"))
-        assert catalog.get("hidden") is True, path
+        states.append(catalog.get("hidden"))
+        assert catalog.get("label") == "GigaChat AI Studio", path
+    assert states[0] == states[1], "catalog copies disagree on the hidden flag"
+    assert not any(states), "the provider is offered again"
 
 
 def test_hidden_provider_still_offers_a_complete_transport():
