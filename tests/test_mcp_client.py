@@ -389,3 +389,142 @@ def test_http_403_error_message_carries_hint_without_secrets():
     assert "fine-grained" in message
     assert "ghp_" in message
     assert "secret123" not in message
+
+
+# ─── streamable-HTTP protocol-version header ────────────────────────────────
+
+
+def test_http_client_sends_protocol_version_header_after_handshake():
+    """The negotiated version travels in the MCP-Protocol-Version header.
+
+    The streamable-HTTP transport must echo the version agreed in the
+    handshake on every request that follows it; a server that receives a
+    later request without the header answers JSON-RPC -32020.
+    """
+    client = McpHttpClient("https://example.test/mcp")
+    assert "MCP-Protocol-Version" not in client._build_headers()
+    client.protocol_version = "2025-03-26"
+    assert client._build_headers()["MCP-Protocol-Version"] == "2025-03-26"
+
+
+def test_http_client_passes_strict_protocol_version_server():
+    """End-to-end: a server that requires the header still lists its tools.
+
+    The local endpoint imitates the strict behaviour of a real catalogue
+    server: ``initialize`` is accepted without the header, every later
+    request without it gets HTTP 400 and JSON-RPC -32020.
+    """
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    seen: list = []
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            try:
+                body = json.loads(self.rfile.read(length) or b"{}")
+            except Exception:
+                body = {}
+            method = str(body.get("method") or "")
+            req_id = body.get("id")
+            version = self.headers.get("MCP-Protocol-Version") or ""
+            seen.append((method, version))
+            if method != "initialize" and not version:
+                self._reply(400, {
+                    "jsonrpc": "2.0", "id": req_id,
+                    "error": {
+                        "code": -32020,
+                        "message": "Header mismatch: missing required "
+                                   "header MCP-Protocol-Version",
+                    },
+                })
+                return
+            if method == "initialize":
+                self._reply(200, {
+                    "jsonrpc": "2.0", "id": req_id,
+                    "result": {
+                        "protocolVersion": "2025-03-26",
+                        "capabilities": {"tools": {}},
+                        "serverInfo": {"name": "Strict", "version": "1"},
+                    },
+                })
+                return
+            if method == "notifications/initialized":
+                self._reply_bytes(200, b"{}")
+                return
+            if method == "tools/list":
+                self._reply(200, {
+                    "jsonrpc": "2.0", "id": req_id,
+                    "result": {"tools": [{
+                        "name": "search_products",
+                        "description": "Search products",
+                        "inputSchema": {"type": "object"},
+                    }]},
+                })
+                return
+            self._reply(200, {
+                "jsonrpc": "2.0", "id": req_id,
+                "error": {"code": -32601, "message": "method not found"},
+            })
+
+        def _reply(self, status, payload):
+            self._reply_bytes(status, json.dumps(payload).encode("utf-8"))
+
+        def _reply_bytes(self, status, body):
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    httpd.daemon_threads = True
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{httpd.server_address[1]}/mcp"
+    client = McpHttpClient(url, server_key="strict-version")
+    try:
+        client.start()
+        tools = client.list_tools()
+        assert [t["name"] for t in tools["tools"]] == ["search_products"]
+    finally:
+        client.close()
+        httpd.shutdown()
+        httpd.server_close()
+    assert ("initialize", "") in seen
+    assert ("tools/list", "2025-03-26") in seen
+
+
+def test_protocol_version_hint_explains_missing_header():
+    body = ('{"error":{"code":-32020,"message":"Header mismatch: missing '
+            'required header MCP-Protocol-Version"}}')
+    hint = mcp_client._protocol_version_hint(body)
+    assert "MCP-Protocol-Version" in hint
+    assert "initialize" in hint
+    assert mcp_client._protocol_version_hint("") == ""
+    assert mcp_client._protocol_version_hint("other failure") == ""
+
+
+def test_http_protocol_mismatch_error_carries_hint():
+    """A -32020 rejection names the missing header instead of a bare 400."""
+    import io
+    from unittest.mock import patch as _patch
+    from urllib.error import HTTPError
+
+    client = McpHttpClient("https://example.test/mcp")
+    fake_error = HTTPError(
+        "https://example.test/mcp", 400, "Bad Request", {},
+        io.BytesIO(b'{"error":{"code":-32020,"message":"Header mismatch: '
+                   b'missing required header MCP-Protocol-Version"}}'),
+    )
+    with _patch("urllib.request.urlopen", side_effect=fake_error):
+        with pytest.raises(McpClientError) as exc:
+            client._send_request("tools/list", {}, timeout=5)
+    message = str(exc.value)
+    assert "HTTP 400" in message
+    assert "MCP-Protocol-Version" in message

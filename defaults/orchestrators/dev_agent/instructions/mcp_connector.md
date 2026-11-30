@@ -206,6 +206,28 @@ error.
 
 ---
 
+## Protocol errors (-32020, missing MCP-Protocol-Version)
+
+`HTTP 400` with JSON-RPC code `-32020` and the message `Header mismatch:
+missing required header MCP-Protocol-Version` is a TRANSPORT rejection, not
+a credential problem. The streamable-HTTP transport must echo the version
+negotiated in `initialize` in the `MCP-Protocol-Version` header of every
+later request; a server that receives a header-less `tools/list` or
+`tools/call` refuses it this way. The client sends the header itself, so
+the diagnosis is:
+
+1. `initialize` succeeding while `tools/list` fails with `-32020` means the
+   client is an old build - report it and update the platform, do not
+   retry the call and do not fall back to web search as if the server had
+   no tools.
+2. The connection may still work after an update: recreate it (drop and
+   re-add the connection, or restart the platform) so a fresh handshake
+   negotiates the version again.
+3. Never invent a tool name to work around a failed `tools/list` - without
+   the list there is no way to know the server's tool names.
+
+---
+
 ## Authorization errors (401 / 403)
 
 An HTTP MCP server answers 401/403 when the stored credential is missing,
@@ -277,9 +299,11 @@ included. Diagnose, do not guess:
    `## Available service connections`. When several mcp connections are
    enabled, prefer the one matching the server the user means; if
    unclear, ask.
-2. **List before calling.** When unsure what the server offers, call
-   `mcp_list_tools` first, then call the tool by name. Dynamic tools are
-   already in your catalog - call them directly by their catalog name.
+2. **List before calling, never guess a name.** Call `mcp_list_tools`
+   first and take tool names from its result; a plausible-looking name
+   (`search_products` instead of `vkusvill_products_search`) fails with a
+   JSON-RPC `-32602` and wastes the turn. Dynamic tools are already in
+   your catalog - call them directly by their catalog name.
 3. **Read the memory first.** Before working with the connection, read its
    memory notes (`get_connection_memory`).
 4. **Check `is_error`.** A tool may complete successfully while the server

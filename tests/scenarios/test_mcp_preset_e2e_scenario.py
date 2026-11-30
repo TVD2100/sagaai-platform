@@ -61,6 +61,22 @@ class _FakeVkusvillServer:
                     self.headers.get("Authorization") or "")
                 method = body.get("method")
                 req_id = body.get("id")
+                outer.version_seen.append((str(method), self.headers.get(
+                    "MCP-Protocol-Version") or ""))
+                if method != "initialize" and not (
+                        self.headers.get("MCP-Protocol-Version") or ""):
+                    # Real catalogue servers require the negotiated version
+                    # on every post-initialize request (JSON-RPC -32020).
+                    self._reply(400, {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "error": {
+                            "code": -32020,
+                            "message": "Header mismatch: missing required "
+                                       "header MCP-Protocol-Version",
+                        },
+                    })
+                    return
                 if method == "initialize":
                     self._reply(200, {
                         "jsonrpc": "2.0",
@@ -162,6 +178,7 @@ class _FakeVkusvillServer:
         self.handler_cls = Handler
         self.session_seen = []
         self.auth_seen = []
+        self.version_seen = []
         self.httpd = None
         self.thread = None
 
@@ -314,6 +331,19 @@ def test_mcp_preset_draft_credentials_call_scenario(isolated_data_dir):
         assert "" in fake.auth_seen  # pre-token handshake had no header
         assert "Bearer user-token" in fake.auth_seen
         assert _FakeVkusvillServer.session_id in fake.session_seen
+
+        # 6b. The strict server saw the negotiated protocol version on every
+        #     request after initialize - without it tools/list and tools/call
+        #     are answered with HTTP 400 / JSON-RPC -32020. The client is
+        #     rebuilt when credentials change, so more than one handshake is
+        #     expected; what must hold is that no non-handshake request ever
+        #     travels header-less.
+        seen_versions = fake.version_seen
+        headerless = [m for m, v in seen_versions if m != "initialize" and not v]
+        assert headerless == []
+        assert all(v == "2025-03-26" for m, v in seen_versions
+                   if m != "initialize")
+        assert [m for m, _v in seen_versions].count("initialize") >= 1
 
         # 7. The public tool goes through the dispatcher by dynamic name.
         from core.orchestrators import create_orchestrator, set_enabled_connections

@@ -243,6 +243,24 @@ def _resolve_http_auth_header(template: str,
     return f"Authorization: {resolved}"
 
 
+def _protocol_version_hint(body: str) -> str:
+    """Return a hint when the server rejected a missing protocol-version header.
+
+    Streamable-HTTP servers require the negotiated version in the
+    ``MCP-Protocol-Version`` header of every post-initialize request and
+    report its absence as JSON-RPC ``-32020``. The hint names the cause and
+    the fix instead of leaving the raw 400 unexplained.
+    """
+    text = str(body or "").lower()
+    if "mcp-protocol-version" not in text:
+        return ""
+    return (
+        "the server requires the MCP-Protocol-Version header on every "
+        "request after initialize; the client sends the version negotiated "
+        "in the handshake, so recreate the connection to repeat it"
+    )
+
+
 def _http_error_hint(code: int) -> str:
     """Return a short, actionable hint for common HTTP auth failures.
 
@@ -295,6 +313,11 @@ class McpHttpClient:
         self.server_key = server_key or url
         self.timeout = timeout
         self.session_id: Optional[str] = None
+        # Protocol version negotiated in the handshake. The streamable-HTTP
+        # transport must echo it in the MCP-Protocol-Version header on every
+        # request that follows initialize (MCP 2025-03-26 / 2025-06-18);
+        # servers reject a later request that omits it with -32020.
+        self.protocol_version: str = ""
         self._tools_cache: Optional[Dict[str, Any]] = None
         self._cached_server_info: Optional[Dict[str, Any]] = None
         self._next_id: int = 1
@@ -318,6 +341,8 @@ class McpHttpClient:
         }
         if self.session_id:
             headers["Mcp-Session-Id"] = self.session_id
+        if self.protocol_version:
+            headers["MCP-Protocol-Version"] = self.protocol_version
         resolved = _resolve_http_auth_header(self.auth_header, self.env)
         if resolved:
             name, _, value = resolved.partition(":")
@@ -394,7 +419,8 @@ class McpHttpClient:
             message = f"MCP server responded HTTP {e.code}"
             if snippet.strip():
                 message += f": {snippet.strip()}"
-            hint = _http_error_hint(e.code)
+            protocol_hint = _protocol_version_hint(snippet)
+            hint = protocol_hint or _http_error_hint(e.code)
             if hint:
                 message += f" - hint: {hint}"
             raise McpClientError(message)
@@ -453,6 +479,10 @@ class McpHttpClient:
                 f"MCP protocol version mismatch: server speaks "
                 f"'{protocol or 'unknown'}', expected '{PROTOCOL_VERSION}'"
             )
+        # The negotiated version must be on the wire before the initialized
+        # notification: stateful servers tie the session to it and answer a
+        # header-less follow-up with JSON-RPC -32020.
+        self.protocol_version = protocol
         caps = result.get("capabilities")
         if not isinstance(caps, dict) or "tools" not in caps:
             raise McpServerStartError(
