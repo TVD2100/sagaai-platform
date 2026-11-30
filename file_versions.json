@@ -6,7 +6,7 @@
     "ru": "Навык, который поставляется каталогом, больше не предустанавливается из встроенных defaults, и установка такого навыка не создаёт вторую папку. Навык apple_vision_ocr объявлен поставляемым каталогом: при включённом маркетплейсе его папку не создаёт предустановка, и он ставится только из каталога. Синтетическая запись local/<папка>, которую получает папка, найденная до появления каталога, больше не считается сторонним владельцем: установка принимает существующую папку (adopt) вместо создания копии с суффиксом _2, а уникальность (type, runtime_slug) оставляет на одну папку ровно одну запись реестра.",
     "en": "A catalog-shipped skill is no longer preinstalled from the bundled defaults, and installing it does not create a second folder. The apple_vision_ocr skill is declared catalog-shipped: with the marketplace on, nothing seeds its folder and it installs from the catalog only. The synthetic local/<folder> row that a folder found before the catalog receives no longer counts as a foreign owner: the install adopts the existing folder instead of creating a suffixed _2 copy, and the UNIQUE (type, runtime_slug) constraint keeps exactly one registry row per folder."
   },
-  "updated": "2026-11-30T21:05:29+00:00",
+  "updated": "2026-11-30T21:20:57+00:00",
   "units": {
     "core": {
       "version": "3.6.1",
@@ -1356,11 +1356,11 @@
           "sha256": "a12424702ba93690bd5ce37f6ff3392a35717d970b92655636407e17095eee66"
         },
         "core/mcp_client.py": {
-          "version": "1.2.1",
-          "sha256": "1719712f95c35b7084bef6b2174e383dea23f6864bbf761b1daedc81e5698141",
+          "version": "1.3.0",
+          "sha256": "8eb8b2e1f2a496b898218236a3941eb71888c31ed9af2b724a45f74bb849d91f",
           "note": {
-            "ru": "core/mcp_client.py: подсказки по HTTP-кодам (401/403/404/429), тело ответа в тексте ошибки 403 (до 300 символов) и указание на fine-grained PAT для Copilot-эндпоинта; секреты не раскрываются.",
-            "en": "core/mcp_client.py: HTTP-code hints (401/403/404/429), the response body in the 403 error text (up to 300 chars) and a fine-grained PAT note for the Copilot endpoint; no secrets are exposed."
+            "ru": "core/mcp_client.py: HTTP-транспорт повторяет согласованную в initialize версию протокола заголовком MCP-Protocol-Version в каждом последующем запросе; отказ -32020 объясняется в тексте ошибки.",
+            "en": "core/mcp_client.py: the HTTP transport repeats the version negotiated in initialize via the MCP-Protocol-Version header on every later request; a -32020 rejection is explained in the error text."
           }
         },
         "core/mcp_tools.py": {
@@ -1376,11 +1376,11 @@
           "sha256": "5af3ec0ad3faefd201a4d1a51e232183262372692a13cbfee06afbb891ac57f0"
         },
         "tests/test_mcp_client.py": {
-          "version": "1.2.2",
-          "sha256": "59933eeca6e959ad3bdfac0054860c0ce975ec6d76cdf6a69b62f8885005d488",
+          "version": "1.3.0",
+          "sha256": "6f929dd32f2105fea460723df76d43dfb7389ee693642132bb57b961197626fa",
           "note": {
-            "ru": "Резолв заголовка: шаблон со схемой OAuth сохраняет схему, Bearer не появляется, пустой токен не отправляет заголовок.",
-            "en": "Header resolution: a template with the OAuth scheme keeps it, Bearer never appears and an empty token sends no header."
+            "ru": "Тесты HTTP-транспорта: заголовок MCP-Protocol-Version после handshake, прохождение строгого локального сервера и подсказка при -32020.",
+            "en": "HTTP transport tests: the MCP-Protocol-Version header after the handshake, passing a strict local server and the -32020 hint."
           }
         },
         "tests/scenarios/test_mcp_e2e_scenario.py": {
@@ -1392,8 +1392,12 @@
           "sha256": "6bd33ac0d55e07ef48fcdb6c70a6fd3b61c57bc87527355ac4cce4468591c049"
         },
         "tests/scenarios/test_mcp_preset_e2e_scenario.py": {
-          "version": "1.1.1",
-          "sha256": "c5c5ad1bbedda60d30980c2e7a18ee39ec4d360ff6785bcacf6cd86a2eeb6d41"
+          "version": "1.1.2",
+          "sha256": "6566dcc736e3163156150be8350056ab95bbc23243d8c75c96064dd5204bc175",
+          "note": {
+            "ru": "Сценарий MCP-пресета: фейковый сервер отвечает 400/-32020 на запрос без MCP-Protocol-Version, как настоящий каталог.",
+            "en": "MCP preset scenario: the fake server answers 400/-32020 to a request without MCP-Protocol-Version, like the real catalogue."
+          }
         },
         "tests/test_ui_connectors_mcp.py": {
           "version": "1.2.4",
@@ -3880,8 +3884,8 @@
   },
   "selectable": {
     "ARCHITECTURE.md": {
-      "version": "1.89.1",
-      "sha256": "62ce8fd7c86a0a8f2b5bb27e8e01175378928f5fe15e2b2a225ede7dd8a6eb5c",
+      "version": "1.89.2",
+      "sha256": "b093caab59e3f894ac897d9856474853b78f51ffceb2d63b73ad27402c194169",
       "note": {
         "ru": "Библиотека навыков и маркетплейс: правило CATALOG_ONLY_SKILLS против двойной папки и матрица конфликтов, где синтетическая запись local/<папка> не считается сторонним владельцем, поэтому установка идёт веткой adopt.",
         "en": "Skills library and marketplace: the CATALOG_ONLY_SKILLS rule against a duplicate folder, and the conflict matrix where the synthetic local/<folder> row is not a foreign owner, so the install takes the adopt branch."
@@ -3896,8 +3900,8 @@
       }
     },
     "PROJECT_MAP.md": {
-      "version": "1.88.1",
-      "sha256": "9d93fe267f85882f1fcf8b669a40f392472dded112d87c168ad89e1b85f649b5",
+      "version": "1.88.2",
+      "sha256": "6f1d5f3b34f67a108162115f97faa9300dd6731043cc64fe480c0c887cb9356b",
       "note": {
         "ru": "Карта пересобрана после изменения сидинга навыков и матрицы конфликтов: роли затронутых модулей и новый сценарный тест установки поверх существующей папки.",
         "en": "The map is regenerated after the skill-seeding and conflict-matrix change: the roles of the affected modules and the new scenario test for installing over an existing folder."
@@ -4304,8 +4308,8 @@
       }
     },
     "AGENT.md": {
-      "version": "1.69.1",
-      "sha256": "caf1e0eb02cdedbbe0bb48918e4fe9820a5270f1595609c56e7e884b406b5980",
+      "version": "1.69.2",
+      "sha256": "4f9d557de53a7018f3abc6b1a15403b7d235ce4e381f684bd40bfedef653c87c",
       "note": {
         "ru": "Предустановка навыка: навык, поставляемый каталогом, объявляется в CATALOG_ONLY_SKILLS и при включённом маркетплейсе не сеется из defaults/skills; папка, найденная до каталога, принимается установкой вместо создания копии с суффиксом.",
         "en": "Skill preinstall: a catalog-shipped skill is declared in CATALOG_ONLY_SKILLS and is not seeded from defaults/skills while the marketplace is on; a folder that predates the catalog is adopted by the install instead of gaining a suffixed copy."
@@ -4320,19 +4324,19 @@
       }
     },
     "defaults/orchestrators/dev_agent/instructions/mcp_connector.md": {
-      "version": "1.5.0",
-      "sha256": "e6a3b75b1a27b7363f5d66952eef1106275e8aba2c8196427f5a46633bec6f2e",
+      "version": "1.6.0",
+      "sha256": "e7afa3a3901571d3def4bad7c1d6ee0d03aa774427481baf33b43114c596c10c",
       "note": {
-        "ru": "mcp_connector.md: GitHub не предлагается как MCP-пресет (скрытый github_mcp, право Copilot Requests) - работа с GitHub идёт через подключение github_rest, сторонний или локальный сервер добавляется плиткой «Свой MCP-сервер»",
-        "en": "mcp_connector.md: GitHub is not offered as an MCP preset (hidden github_mcp, Copilot Requests permission) - GitHub work goes through the github_rest connection, a third-party or local server is added via the custom tile"
+        "ru": "mcp_connector.md: правило «сначала mcp_list_tools, имена не угадывать» и раздел диагностики -32020 (отсутствующий заголовок MCP-Protocol-Version не является проблемой учётных данных).",
+        "en": "mcp_connector.md: the list-before-calling, never-guess-a-name rule and a -32020 troubleshooting section (a missing MCP-Protocol-Version header is not a credential problem)."
       }
     },
     "defaults/connectors/mcp/vkusvill.json": {
-      "version": "1.1.0",
-      "sha256": "114914fd476e871bb2649479e36b22d40ff2a11fbcc355acb99dc0cfa171e73d",
+      "version": "1.2.0",
+      "sha256": "98c366df57a27022cbab49454a97462ae8d8668bedf192cd004b7805ade61c57",
       "note": {
-        "ru": "Пресет MCP «ВкусВилл» (http, mcp.vkusvill.ru): публичные инструменты без токена, VKUSVILL_TOKEN открывает персональные данные; поле секрета secret_env_fields; иконка для плитки вкладки MCP.",
-        "en": "Vkusvill MCP preset (http, mcp.vkusvill.ru): public tools without a token, VKUSVILL_TOKEN unlocks personal data; a secret_env_fields token field; an icon for the MCP tab tile."
+        "ru": "Пресет MCP «ВкусВилл»: memory_seed с реальным списком 11 инструментов, их параметрами, требованием заголовка MCP-Protocol-Version и запретом угадывать имена инструментов; уточнено, что без токена доступны каталог, рецепты, магазины и ссылка на корзину.",
+        "en": "Vkusvill MCP preset: the memory seed lists the real 11 tools with their parameters, the MCP-Protocol-Version requirement and the ban on guessing tool names; states that the catalogue, recipes, shops and the cart link work without a token."
       }
     },
     "defaults/connectors/mcp/github_mcp.json": {
