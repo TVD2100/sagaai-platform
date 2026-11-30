@@ -2,12 +2,12 @@
 
 Автоматически поддерживается DevAgent. Структура - детерминированная, описания назначения файлов - генерируются моделью. Файл генерируемый: не правьте его вручную - для обновления выполните регенерацию (генератор проекта или write_project_map с полным словарём описаний).
 
-- Обновлено: `2026-11-30T11:04:15+00:00`
-- Файлов: **925**
+- Обновлено: `2026-11-30T15:53:55+00:00`
+- Файлов: **928**
 - Состав: только файлы, публикуемые на GitHub (units + selectable из file_versions.json)
-- Python-символов: **12126**
-- Отпечаток содержимого: `sha256:b3193277f3309adb20c7bb401bff3b19502bc314f86a971227917f5c2781cad0` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
-- Языки: Config: 2, JSON: 39, Markdown: 43, PEM certificate: 1, Python: 840, TOML: 2, Text: 2
+- Python-символов: **12164**
+- Отпечаток содержимого: `sha256:c65f5b83d9245d3d0404da1404b52d3aaef1596765088488ff0acd34d11b1804` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
+- Языки: Config: 2, JSON: 39, Markdown: 44, PEM certificate: 1, Python: 842, TOML: 2, Text: 2
 
 ## Файлы и назначение
 
@@ -85,10 +85,10 @@
 | `core/api_bearer.py` | Python | OpenAI-compatible chat/completions transport: one POST with messages as-is, native functions, response_format and the usage callback; the request body comes from core.api_chat | - |
 | `core/api_chat.py` | Python | Request shaping for chat/completions calls: tool nesting into the OpenAI shape, provider-specific extra fields with the platform keys protected, body assembly and token-usage reporting shared by the single-request transport and the function-calling loop (a catalog declaring cache_exclusive_input reports prompt_tokens as the paid part, so the cached share is added back before the percentage is computed), plus the single-system-message normalisation (collapse_system_messages/needs_single_system) for providers that keep only the last system message | - |
 | `core/api_deepseek.py` | Python | DeepSeek Responses transport and server-side web search via the Anthropic-compatible tool: reasoning effort, request assembly, text extraction and the search-use counter | - |
-| `core/api_errors.py` | Python | API error hierarchy and user messages | - |
+| `core/api_errors.py` | Python | API error hierarchy and user messages, including ProviderTruncatedError for a token-limit stop that produced no visible text | - |
 | `core/api_history_guard.py` | Python | Prompt-injection guard: tool results are marked as data before the request is sent, and the sanitized marker is parsed back | - |
 | `core/api_http.py` | Python | Transport HTTP policy: TLS switches, the retry budget (retry_call, _retry_params), error-body extraction and the request timeouts | - |
-| `core/api_layer.py` | Python | Facade of the LLM transport: send_request (phase helpers _resolve_chat_service, _resolve_generation_settings, _compose_user_content, _resolve_tool_options, _run_with_retry), _do_request over the _AUTH_HANDLERS table, test_connection over the _PROBES table, the vision/image transports and the wrappers of the patchable surface (_assistant_web_search_config); re-exports the provider modules so existing monkeypatch points keep working | - |
+| `core/api_layer.py` | Python | Facade of the LLM transport: send_request (phase helpers _resolve_chat_service, _resolve_generation_settings, _compose_user_content, _resolve_tool_options, _run_with_retry), _do_request over the _AUTH_HANDLERS table, test_connection over the _PROBES table, the vision/image transports (send_vision_request with its _vision_content_parts and _vision_answer_text helpers, send_image_generation_request) and the wrappers of the patchable surface (_assistant_web_search_config); re-exports the provider modules so existing monkeypatch points keep working | - |
 | `core/api_native_tools.py` | Python | _(описание не задано)_ | - |
 | `core/api_payload.py` | Python | Request assembly: output limits, tools normalisation, token estimation, the structured-output formats for Responses and chat/completions, and the wire-field filter for outgoing messages | - |
 | `core/api_reasoning.py` | Python | Chain-of-thought that a thinking model inlines into the answer text itself: strip_reasoning drops closed blocks whole, runs an unclosed opener up to the next fenced payload (the model alternates reasoning and output), and keeps only the prose before an opener that never reaches one; the transport layer and the chat feed share this rule so reasoning is never shown, parsed as a tool call or persisted | - |
@@ -318,6 +318,7 @@
 | `tests/test_api_threads.py` | Python | Unit tests of the thread routes: absolute indices, a foreign thread as 404 and paging | - |
 | `tests/test_api_token_store.py` | Python | Unit tests of the API token store: generation, hash at rest, constant-time comparison, revocation and last use | - |
 | `tests/test_app_imports.py` | Python | Importability tests | storage, ui |
+| `tests/test_apple_vision_skill.py` | Python | Tests for the Apple Vision OCR skill: shipped layout, the helper targeting the Vision framework, the instructions stating the requirement and the limits, cache resolution by environment or flag, the error contract, the CLI JSON output, and one live bilingual recognition proving the compiled helper is reused | - |
 | `tests/test_apply_patch.py` | Python | _(описание не задано)_ | - |
 | `tests/test_apps_dir.py` | Python | Unit tests for the projects folder of a fresh installation: ensure_apps_dir creates <install>/apps at startup and seeds the note from defaults/apps/AGENT.md once (an edited copy survives), a missing template still leaves a usable folder, a read-only installation returns False instead of raising, the folder ignores DATA_DIR, ensure_data_dirs is idempotent, current_install()['apps_dir'] names the same folder, and the shipped note stays English and names set_workspace | - |
 | `tests/test_arg_envelope_normalization.py` | Python | _(описание не задано)_ | - |
@@ -841,6 +842,8 @@
 | `defaults/skills/README.md` | Markdown | _(описание не задано)_ | - |
 | `defaults/skills/rag_base_creator/SKILL.md` | Markdown | Rag Base Creator skill: create and index RAG bases; Search modes section (bm25 default without keys - fielded BM25F over body+header, vector, hybrid), --search-mode | - |
 | `defaults/skills/rag_base_creator/scripts/build_base.py` | Python | Rag Base Creator helper: builds a base offline (default bm25, no embedding calls) or with embeddings for vector/hybrid | - |
+| `defaults/skills/apple_vision_ocr/SKILL.md` | Markdown | Apple Vision OCR skill: transcribe text from images on macOS without a provider or key; when to use it instead of analyze_image, the macOS + swiftc requirement, the run command, the options and the limits (transcription only, reading order, no per-line confidence) | - |
+| `defaults/skills/apple_vision_ocr/scripts/ocr.py` | Python | Apple Vision OCR runner: compiles the bundled Swift helper once into a per-user cache keyed by the source digest, runs it on the given images and returns JSON (ok/text/lines/images/binary/duration_ms) or an error naming the missing platform or compiler | - |
 | `defaults/apps/AGENT.md` | Markdown | Note copied into <install>/apps/ on the first start: the folder holds the projects of this installation, one subfolder per project; explains current_install()['apps_dir'], the lowercase slug naming and set_workspace as the call that creates the folder, plus the rules (no nested apps/, no caches at the root, nothing placed here is published) | - |
 | `defaults/services/cloud.json` | JSON | Cloud.ru Foundation Models service definition (defaults copy; bearer auth, text/vision/RAG catalogs incl. the GigaChat line, which is declared as keeping only the last system message; declares cache_exclusive_input, because prompt_tokens counts the paid part only) | - |
 | `defaults/services/deepseek.json` | JSON | DeepSeek service profile (defaults): responses endpoint, the Anthropic web-search endpoint, the vision chat/completions endpoint, the URL-fetch endpoint fetch_base_url (https://api.deepseek.com/v1/tools/fetch) with the fetch_models catalog (deepseek-flash, deepseek-v4-pro), models and reasoning-effort options; native_tools_models declares the deepseek- prefix, so the model calls tools through finish_reason: tool_calls instead of the text protocol | - |
@@ -935,7 +938,7 @@
 | `dev_agent/loop/steps/runner.py` | Python | One iteration of the loop end to end: prepare, call the model, parse, execute tools, collect results and finalize, returning the updated state | - |
 | `dev_agent/loop/steps/runtime.py` | Python | The runtime object a step receives instead of reaching for module globals: dispatcher, language, event emission, request sending and the context hooks | - |
 | `services/cloud.json` | JSON | Cloud.ru Foundation Models service definition (bearer auth; catalogs of text, vision and RAG models incl. the GigaChat line, which is declared as keeping only the last system message; declares cache_exclusive_input, because prompt_tokens counts the paid part only) | - |
-| `services/deepseek.json` | JSON | DeepSeek service definition (vision_base_url + vision_models catalog) | - |
+| `services/deepseek.json` | JSON | DeepSeek service definition (vision_base_url + vision_models catalog + the vision_reasoning_effort the vision endpoint pins to none) | - |
 | `services/gigachat_ai_studio.json` | JSON | GigaChat AI Studio service definition (bearer auth at api.aistudio.giga.chat; seven chat models with the context windows the provider publishes, four vision models, no image generation or vectorization; keeps only the last system message; binds the prompt cache to the dialog with the extra_headers template X-Session-ID={session_id} and declares cache_exclusive_input, because prompt_tokens counts the paid part only) | - |
 | `services/yandex.json` | JSON | YandexAI service definition, titled 'Yandex AI Studio' by its label (the registry key stays YandexAI, which the embedding code and saved configs refer to) | - |
 
@@ -945,6 +948,7 @@
 - `assets/favicon.svg`
 - `bin/sagaai`
 - `defaults/rag_bases/yaagentai_2020/index.db`
+- `defaults/skills/apple_vision_ocr/scripts/ocr.swift`
 - `migrations/script.py.mako`
 - `requirements.lock`
 
@@ -1584,26 +1588,28 @@
 - `_deepseek_anthropic_web_search` (func, строка 213)
 
 ### `core/api_errors.py`
-- `APIError` (class, строка 28)
-- `APIError.__init__` (func, строка 39)
-- `APIError.message` (func, строка 51)
-- `ServiceNotFoundError` (class, строка 55)
-- `ServiceNotFoundError.__init__` (func, строка 60)
-- `ApiKeyMissingError` (class, строка 68)
-- `ApiKeyMissingError.__init__` (func, строка 73)
-- `AuthTypeUnknownError` (class, строка 82)
-- `AuthTypeUnknownError.__init__` (func, строка 87)
-- `ProviderHTTPError` (class, строка 96)
-- `ProviderHTTPError.__init__` (func, строка 101)
-- `ProviderResponseError` (class, строка 117)
-- `ProviderResponseError.__init__` (func, строка 135)
-- `RequestTimeoutError` (class, строка 157)
-- `RequestTimeoutError.__init__` (func, строка 162)
-- `NetworkError` (class, строка 166)
-- `NetworkError.__init__` (func, строка 171)
-- `ContextWindowError` (class, строка 175)
-- `ContextWindowError.__init__` (func, строка 187)
-- `api_error_message` (func, строка 212)
+- `APIError` (class, строка 29)
+- `APIError.__init__` (func, строка 40)
+- `APIError.message` (func, строка 52)
+- `ServiceNotFoundError` (class, строка 56)
+- `ServiceNotFoundError.__init__` (func, строка 61)
+- `ApiKeyMissingError` (class, строка 69)
+- `ApiKeyMissingError.__init__` (func, строка 74)
+- `AuthTypeUnknownError` (class, строка 83)
+- `AuthTypeUnknownError.__init__` (func, строка 88)
+- `ProviderHTTPError` (class, строка 97)
+- `ProviderHTTPError.__init__` (func, строка 102)
+- `ProviderResponseError` (class, строка 118)
+- `ProviderResponseError.__init__` (func, строка 136)
+- `ProviderTruncatedError` (class, строка 158)
+- `ProviderTruncatedError.__init__` (func, строка 176)
+- `RequestTimeoutError` (class, строка 203)
+- `RequestTimeoutError.__init__` (func, строка 208)
+- `NetworkError` (class, строка 212)
+- `NetworkError.__init__` (func, строка 217)
+- `ContextWindowError` (class, строка 221)
+- `ContextWindowError.__init__` (func, строка 233)
+- `api_error_message` (func, строка 258)
 
 ### `core/api_history_guard.py`
 - `_parse_sanitized_info` (func, строка 22)
@@ -1616,35 +1622,37 @@
 - `_extract_error_body` (func, строка 121)
 
 ### `core/api_layer.py`
-- `_bearer_request` (func, строка 126)
-- `_deepseek_responses_request` (func, строка 141)
-- `_deepseek_anthropic_web_search` (func, строка 158)
-- `_assistant_web_search_config` (func, строка 174)
-- `_yandex_responses_request` (func, строка 203)
-- `send_vision_request` (func, строка 239)
-- `send_image_generation_request` (func, строка 348)
-- `_assistant_rag_context` (func, строка 432)
-- `_resolve_chat_service` (func, строка 486)
-- `_resolve_generation_settings` (func, строка 501)
-- `_compose_user_content` (func, строка 519)
-- `_resolve_tool_options` (func, строка 567)
-- `_run_with_retry` (func, строка 600)
-- `_run_with_retry._send_once` (func, строка 609)
-- `_run_with_retry._call` (func, строка 627)
-- `send_request` (func, строка 649)
-- `_svc_key` (func, строка 724)
-- `_svc_folder` (func, строка 736)
-- `_request_bearer` (func, строка 747)
-- `_request_deepseek` (func, строка 805)
-- `_request_yandex` (func, строка 825)
-- `_do_request` (func, строка 875)
-- `_first_test_model` (func, строка 907)
-- `_probe_bearer` (func, строка 916)
-- `_probe_responses` (func, строка 941)
-- `_probe_deepseek` (func, строка 969)
-- `_probe_yandex` (func, строка 982)
-- `_probe_responses_yandex` (func, строка 998)
-- `test_connection` (func, строка 1031)
+- `_bearer_request` (func, строка 127)
+- `_deepseek_responses_request` (func, строка 142)
+- `_deepseek_anthropic_web_search` (func, строка 159)
+- `_assistant_web_search_config` (func, строка 175)
+- `_yandex_responses_request` (func, строка 204)
+- `_vision_content_parts` (func, строка 240)
+- `_vision_answer_text` (func, строка 273)
+- `send_vision_request` (func, строка 304)
+- `send_image_generation_request` (func, строка 396)
+- `_assistant_rag_context` (func, строка 480)
+- `_resolve_chat_service` (func, строка 534)
+- `_resolve_generation_settings` (func, строка 549)
+- `_compose_user_content` (func, строка 567)
+- `_resolve_tool_options` (func, строка 615)
+- `_run_with_retry` (func, строка 648)
+- `_run_with_retry._send_once` (func, строка 657)
+- `_run_with_retry._call` (func, строка 675)
+- `send_request` (func, строка 697)
+- `_svc_key` (func, строка 772)
+- `_svc_folder` (func, строка 784)
+- `_request_bearer` (func, строка 795)
+- `_request_deepseek` (func, строка 853)
+- `_request_yandex` (func, строка 873)
+- `_do_request` (func, строка 923)
+- `_first_test_model` (func, строка 955)
+- `_probe_bearer` (func, строка 964)
+- `_probe_responses` (func, строка 989)
+- `_probe_deepseek` (func, строка 1017)
+- `_probe_yandex` (func, строка 1030)
+- `_probe_responses_yandex` (func, строка 1046)
+- `test_connection` (func, строка 1079)
 
 ### `core/api_native_tools.py`
 - `native_tools_enabled` (func, строка 28)
@@ -5103,6 +5111,28 @@
 - `test_all_core_packages_importable` (func, строка 17)
 - `test_no_st_get_option_with_two_args` (func, строка 59)
 
+### `tests/test_apple_vision_skill.py`
+- `_load_runner` (func, строка 25)
+- `runner` (func, строка 34)
+- `_run` (func, строка 38)
+- `TestSkillPackage` (class, строка 44)
+- `TestSkillPackage.test_ships_instructions_and_scripts` (func, строка 45)
+- `TestSkillPackage.test_helper_targets_the_vision_framework` (func, строка 50)
+- `TestSkillPackage.test_instructions_state_the_requirement_and_the_limit` (func, строка 56)
+- `TestRunnerContract` (class, строка 65)
+- `TestRunnerContract.test_cache_folder_honours_the_environment` (func, строка 66)
+- `TestRunnerContract.test_explicit_cache_dir_wins_over_the_default` (func, строка 70)
+- `TestRunnerContract.test_digest_identifies_the_source` (func, строка 74)
+- `TestRunnerContract.test_no_image_is_a_clear_refusal` (func, строка 79)
+- `TestRunnerContract.test_missing_file_names_the_path` (func, строка 84)
+- `TestRunnerContract.test_non_macos_refuses_before_building` (func, строка 91)
+- `TestRunnerContract.test_print_paths_reports_the_folder_without_building` (func, строка 100)
+- `TestCli` (class, строка 105)
+- `TestCli.test_print_paths_is_json` (func, строка 106)
+- `TestCli.test_no_arguments_prints_json_error` (func, строка 114)
+- `TestLiveRecognition` (class, строка 123)
+- `TestLiveRecognition.test_bilingual_document_is_transcribed` (func, строка 124)
+
 ### `tests/test_apply_patch.py`
 - `sandbox` (func, строка 18)
 - `test_apply_patch_single_replacement` (func, строка 40)
@@ -7713,52 +7743,57 @@
 - `test_status_survives_an_unresolvable_folder` (func, строка 134)
 
 ### `tests/test_multimodal.py`
-- `_jpeg` (func, строка 31)
-- `_services` (func, строка 37)
-- `_mock_response` (func, строка 65)
-- `TestResolveModel` (class, строка 77)
-- `TestResolveModel.test_vision_not_assigned` (func, строка 78)
-- `TestResolveModel.test_image_not_assigned` (func, строка 84)
-- `TestResolveModel.test_service_not_found` (func, строка 90)
-- `TestResolveModel.test_catalog_empty` (func, строка 97)
-- `TestResolveModel.test_model_not_declared` (func, строка 106)
-- `TestResolveModel.test_ok` (func, строка 113)
-- `TestResolveModel.test_deepseek_vision_resolves` (func, строка 119)
-- `TestResolveModel.test_deepseek_vision_model_not_declared` (func, строка 125)
-- `TestResolveModel.test_unknown_kind` (func, строка 132)
-- `TestLoadImage` (class, строка 140)
-- `TestLoadImage.test_ok_jpeg` (func, строка 141)
-- `TestLoadImage.test_png_and_webp` (func, строка 148)
-- `TestLoadImage.test_not_found` (func, строка 156)
-- `TestLoadImage.test_empty` (func, строка 161)
-- `TestLoadImage.test_too_large` (func, строка 168)
-- `TestLoadImage.test_unsupported_format` (func, строка 176)
-- `TestAnalyzeImage` (class, строка 187)
-- `TestAnalyzeImage._cfg` (func, строка 188)
-- `TestAnalyzeImage.test_ok_passes_payload_to_transport` (func, строка 191)
-- `TestAnalyzeImage.test_no_images` (func, строка 209)
-- `TestAnalyzeImage.test_too_many_images` (func, строка 214)
-- `TestGenerateImage` (class, строка 220)
-- `TestGenerateImage._cfg` (func, строка 221)
-- `TestGenerateImage.test_ok` (func, строка 225)
-- `TestGenerateImage.test_empty_prompt` (func, строка 235)
-- `TestFormatApiError` (class, строка 241)
-- `TestFormatApiError.test_multimodal_error` (func, строка 242)
-- `TestFormatApiError.test_provider_error_mentions_status` (func, строка 246)
-- `TestSendVisionRequest` (class, строка 255)
-- `TestSendVisionRequest.test_yandex_payload` (func, строка 256)
-- `TestSendVisionRequest.test_missing_key` (func, строка 278)
-- `TestSendVisionRequest.test_unknown_auth_type` (func, строка 287)
-- `TestSendVisionRequest.test_provider_http_error` (func, строка 295)
-- `TestSendVisionRequest.test_deepseek_vision_payload` (func, строка 308)
-- `TestSendVisionRequest.test_deepseek_vision_missing_key` (func, строка 337)
-- `TestImageGenerationTransport` (class, строка 347)
-- `TestImageGenerationTransport.test_yandex_images_endpoint` (func, строка 348)
-- `TestImageGenerationTransport.test_yandex_missing_folder` (func, строка 372)
-- `TestImageGenerationTransport.test_timeout` (func, строка 382)
-- `TestImageGenerationTransport.test_bearer_images_endpoint` (func, строка 394)
-- `TestImageGenerationTransport.test_error_payload_is_surfaced` (func, строка 412)
-- `TestImageGenerationTransport.test_permission_denied_hint` (func, строка 429)
+- `_jpeg` (func, строка 32)
+- `_services` (func, строка 38)
+- `_mock_response` (func, строка 66)
+- `TestResolveModel` (class, строка 78)
+- `TestResolveModel.test_vision_not_assigned` (func, строка 79)
+- `TestResolveModel.test_image_not_assigned` (func, строка 85)
+- `TestResolveModel.test_service_not_found` (func, строка 91)
+- `TestResolveModel.test_catalog_empty` (func, строка 98)
+- `TestResolveModel.test_model_not_declared` (func, строка 107)
+- `TestResolveModel.test_ok` (func, строка 114)
+- `TestResolveModel.test_deepseek_vision_resolves` (func, строка 120)
+- `TestResolveModel.test_deepseek_vision_model_not_declared` (func, строка 126)
+- `TestResolveModel.test_unknown_kind` (func, строка 133)
+- `TestLoadImage` (class, строка 141)
+- `TestLoadImage.test_ok_jpeg` (func, строка 142)
+- `TestLoadImage.test_png_and_webp` (func, строка 149)
+- `TestLoadImage.test_not_found` (func, строка 157)
+- `TestLoadImage.test_empty` (func, строка 162)
+- `TestLoadImage.test_too_large` (func, строка 169)
+- `TestLoadImage.test_unsupported_format` (func, строка 177)
+- `TestAnalyzeImage` (class, строка 188)
+- `TestAnalyzeImage._cfg` (func, строка 189)
+- `TestAnalyzeImage.test_ok_passes_payload_to_transport` (func, строка 192)
+- `TestAnalyzeImage.test_no_images` (func, строка 210)
+- `TestAnalyzeImage.test_too_many_images` (func, строка 215)
+- `TestGenerateImage` (class, строка 221)
+- `TestGenerateImage._cfg` (func, строка 222)
+- `TestGenerateImage.test_ok` (func, строка 226)
+- `TestGenerateImage.test_empty_prompt` (func, строка 236)
+- `TestFormatApiError` (class, строка 242)
+- `TestFormatApiError.test_multimodal_error` (func, строка 243)
+- `TestFormatApiError.test_provider_error_mentions_status` (func, строка 247)
+- `TestSendVisionRequest` (class, строка 256)
+- `TestSendVisionRequest.test_yandex_payload` (func, строка 257)
+- `TestSendVisionRequest.test_missing_key` (func, строка 279)
+- `TestSendVisionRequest.test_unknown_auth_type` (func, строка 288)
+- `TestSendVisionRequest.test_provider_http_error` (func, строка 296)
+- `TestSendVisionRequest.test_deepseek_vision_payload` (func, строка 309)
+- `TestSendVisionRequest.test_deepseek_vision_missing_key` (func, строка 338)
+- `TestSendVisionRequest.test_declared_vision_reasoning_effort_is_sent` (func, строка 347)
+- `TestSendVisionRequest.test_vision_reasoning_effort_is_absent_when_not_declared` (func, строка 363)
+- `TestSendVisionRequest.test_truncated_answer_without_text_is_an_error` (func, строка 379)
+- `TestSendVisionRequest.test_truncated_answer_with_text_is_returned` (func, строка 403)
+- `TestSendVisionRequest.test_empty_answer_at_a_normal_stop_stays_empty` (func, строка 421)
+- `TestImageGenerationTransport` (class, строка 437)
+- `TestImageGenerationTransport.test_yandex_images_endpoint` (func, строка 438)
+- `TestImageGenerationTransport.test_yandex_missing_folder` (func, строка 462)
+- `TestImageGenerationTransport.test_timeout` (func, строка 472)
+- `TestImageGenerationTransport.test_bearer_images_endpoint` (func, строка 484)
+- `TestImageGenerationTransport.test_error_payload_is_surfaced` (func, строка 502)
+- `TestImageGenerationTransport.test_permission_denied_hint` (func, строка 519)
 
 ### `tests/test_multimodal_instruction.py`
 - `isolated_data_dir` (func, строка 24)
@@ -7784,17 +7819,18 @@
 - `TestAnalyzeImageTool.test_workspace_image_resolved` (func, строка 61)
 - `TestAnalyzeImageTool.test_dialog_upload_by_name` (func, строка 84)
 - `TestAnalyzeImageTool.test_not_assigned` (func, строка 99)
-- `TestAnalyzeImageTool.test_provider_error_mapped` (func, строка 110)
-- `TestAnalyzeImageTool.test_plain_reply_is_wrapped_as_data` (func, строка 121)
-- `TestAnalyzeImageTool.test_instruction_inside_the_image_is_withheld` (func, строка 135)
-- `TestAnalyzeImageTool.test_empty_reply_stays_empty` (func, строка 148)
-- `TestGenerateImageTool` (class, строка 160)
-- `TestGenerateImageTool.test_empty_prompt` (func, строка 161)
-- `TestGenerateImageTool.test_no_thread_and_no_output_path` (func, строка 167)
-- `TestGenerateImageTool.test_saved_to_dialog_folder` (func, строка 176)
-- `TestGenerateImageTool.test_output_path_inside_project` (func, строка 193)
-- `TestGenerateImageTool.test_output_path_escape_rejected` (func, строка 209)
-- `TestGenerateImageTool.test_not_assigned` (func, строка 221)
+- `TestAnalyzeImageTool.test_truncated_reply_is_reported_as_an_error` (func, строка 110)
+- `TestAnalyzeImageTool.test_provider_error_mapped` (func, строка 125)
+- `TestAnalyzeImageTool.test_plain_reply_is_wrapped_as_data` (func, строка 136)
+- `TestAnalyzeImageTool.test_instruction_inside_the_image_is_withheld` (func, строка 150)
+- `TestAnalyzeImageTool.test_empty_reply_stays_empty` (func, строка 163)
+- `TestGenerateImageTool` (class, строка 175)
+- `TestGenerateImageTool.test_empty_prompt` (func, строка 176)
+- `TestGenerateImageTool.test_no_thread_and_no_output_path` (func, строка 182)
+- `TestGenerateImageTool.test_saved_to_dialog_folder` (func, строка 191)
+- `TestGenerateImageTool.test_output_path_inside_project` (func, строка 208)
+- `TestGenerateImageTool.test_output_path_escape_rejected` (func, строка 224)
+- `TestGenerateImageTool.test_not_assigned` (func, строка 236)
 
 ### `tests/test_name_fields_ui.py`
 - `test_four_inputs_with_tooltips_and_keys` (func, строка 25)
@@ -12752,15 +12788,17 @@
 - `conns_of` (func, строка 262)
 
 ### `tests/scenarios/test_multimodal_scenarios.py`
-- `_services` (func, строка 57)
-- `_resp` (func, строка 95)
-- `env` (func, строка 106)
-- `test_scenario_1_dialog_upload_analyzed_end_to_end` (func, строка 125)
-- `test_scenario_2_fresh_install_reports_unassigned_models` (func, строка 161)
-- `test_scenario_3_model_not_declared_by_provider` (func, строка 195)
-- `test_scenario_4_generate_image_saves_to_dialog_then_project` (func, строка 214)
-- `test_scenario_5_generation_permission_denied_role_hint` (func, строка 260)
-- `test_scenario_6_deepseek_vision_dedicated_endpoint` (func, строка 284)
+- `_services` (func, строка 67)
+- `_resp` (func, строка 106)
+- `env` (func, строка 117)
+- `test_scenario_1_dialog_upload_analyzed_end_to_end` (func, строка 136)
+- `test_scenario_2_fresh_install_reports_unassigned_models` (func, строка 172)
+- `test_scenario_3_model_not_declared_by_provider` (func, строка 206)
+- `test_scenario_4_generate_image_saves_to_dialog_then_project` (func, строка 225)
+- `test_scenario_5_generation_permission_denied_role_hint` (func, строка 271)
+- `test_scenario_6_deepseek_vision_dedicated_endpoint` (func, строка 295)
+- `test_scenario_7_truncated_vision_answer_reaches_the_user` (func, строка 341)
+- `test_scenario_8_vision_effort_absent_for_other_providers` (func, строка 374)
 
 ### `tests/scenarios/test_new_dialog_empty_workspace_scenario.py`
 - `isolated_data_dir` (func, строка 40)
@@ -13756,6 +13794,14 @@
 - `_embed_chunk` (func, строка 304)
 - `run` (func, строка 312)
 - `main` (func, строка 422)
+
+### `defaults/skills/apple_vision_ocr/scripts/ocr.py`
+- `cache_root` (func, строка 35)
+- `source_digest` (func, строка 53)
+- `is_available` (func, строка 59)
+- `ensure_binary` (func, строка 77)
+- `recognise` (func, строка 109)
+- `main` (func, строка 152)
 
 ### `scripts/capture_loop_golden.py`
 - `_run` (func, строка 34)

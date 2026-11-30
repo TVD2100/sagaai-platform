@@ -1056,7 +1056,19 @@
 # gone - the cache held across 24000 up to 384000, tool schemas included - so
 # the limit follows the window and the clamp only guards the model's ceiling.
 #
-__version__ = "3.5.1"
+# 3.6.0 fixes the DeepSeek vision path and moves on-device OCR out of the core.
+# A reasoning model could spend the whole max_tokens budget on its reasoning and
+# return an empty answer; the profile now carries ``vision_reasoning_effort`` and
+# the transport sends it as the provider's own field, so a transcription request
+# reaches the model with the budget left for the answer. An answer cut off by
+# that budget is reported as ``ProviderTruncatedError`` carrying the finish
+# reason and the token split, instead of an empty string nobody can act on.
+# The on-device Apple Vision OCR backend is no longer a vision service: it ships
+# as the ``apple_vision_ocr`` standardized skill, so the transport layer keeps no
+# platform-specific branch, the service catalog carries no macOS-only entry, and
+# the capability is available on the same terms as every other skill.
+#
+__version__ = "3.6.0"
 
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0

@@ -1,18 +1,18 @@
 {
   "schema": 1,
-  "app_version": "3.5.1",
+  "app_version": "3.6.0",
   "channel": "https://raw.githubusercontent.com/TVD2100/sagaai-platform/main",
   "release_note": {
-    "ru": "Отображаемые имена провайдеров. Провайдер в списках выбора называется так, как его называет вендор: YandexAI показывается как «Yandex AI Studio», служебный ключ gigachat_ai_studio - как «GigaChat AI Studio». Ключ реестра при этом не меняется: на него ссылаются сохранённые настройки оркестраторов, имена переменных окружения и список моделей, доступных оркестраторам, поэтому обновление ничего не переключает и не сбрасывает. GigaChat AI Studio снова предлагается для новых назначений - в помощниках, на вкладке моделей оркестратора, в паре веб-поиска и в автоподборе модели; карантин снят в обоих каталогах, обслуживание провайдера завершено. Каталог без поля label по-прежнему показывается своим ключом.",
-    "en": "Readable provider names. A provider is called in the pickers the way its vendor calls it: YandexAI reads as \"Yandex AI Studio\" and the service key gigachat_ai_studio as \"GigaChat AI Studio\". The registry key itself does not change: saved orchestrator settings, environment variable names and the orchestrator-ready model list all refer to it, so the update neither switches nor resets anything. GigaChat AI Studio is offered for new assignments again - in assistants, on the orchestrator's models tab, in the web-search pair and in model auto-selection; the quarantine is lifted in both catalogs now that the provider's maintenance is over. A catalog without a label field still renders its key."
+    "ru": "Исправлен путь vision у моделей с рассуждением и распознавание текста на устройстве вынесено в навык. Модель с рассуждением могла израсходовать весь бюджет max_tokens на рассуждение и вернуть пустой ответ: теперь профиль несёт поле vision_reasoning_effort, и запрос на распознавание доходит до модели с бюджетом, оставленным для ответа. Ответ, обрезанный этим бюджетом, возвращается как ProviderTruncatedError с причиной остановки и раскладкой токенов вместо пустой строки. Распознавание текста через Apple Vision больше не является vision-сервисом платформы: оно поставляется стандартизированным навыком apple_vision_ocr, поэтому в слое транспорта нет ветки под конкретную платформу, в каталоге сервисов нет записи только для macOS, а возможность доступна на тех же условиях, что и любой другой навык.",
+    "en": "The vision path of reasoning models is fixed and on-device text recognition moved into a skill. A reasoning model could spend the whole max_tokens budget on its reasoning and return an empty answer: the profile now carries vision_reasoning_effort and a recognition request reaches the model with the budget left for the answer. An answer cut off by that budget returns ProviderTruncatedError with the finish reason and the token split instead of an empty string. Apple Vision text recognition is no longer a platform vision service: it ships as the apple_vision_ocr standardized skill, so the transport layer keeps no platform-specific branch, the service catalog carries no macOS-only entry, and the capability is available on the same terms as any other skill."
   },
-  "updated": "2026-11-29T14:06:57Z",
+  "updated": "2026-11-30T16:47:58Z",
   "units": {
     "core": {
-      "version": "3.5.1",
+      "version": "3.6.0",
       "note": {
-        "ru": "Пакет кода 3.5.1: отображаемые имена провайдеров отделены от ключа реестра. У каталога появилось необязательное поле label (строка или отображение en/ru/zh-CN), его разрешает core.services.service_label, а service_formatter отдаёт готовый format_func для виджетов; значения списков остаются ключами, поэтому сохранённые конфигурации не меняются. Подписи проведены через настройки провайдеров, вкладку моделей оркестратора, форму помощника, статистику и список моделей, доступных оркестраторам. Карантин GigaChat AI Studio снят в обоих каталогах.",
-        "en": "Code package 3.5.1: provider display names are separated from the registry key. A catalog gained the optional label field (a string or an en/ru/zh-CN mapping) resolved by core.services.service_label, with service_formatter returning a ready format_func for widgets; option values stay keys, so saved configurations are unchanged. The titles flow through provider settings, the orchestrator models tab, the assistant form, statistics and the orchestrator-ready model list. The GigaChat AI Studio quarantine is lifted in both catalogs."
+        "ru": "Пакет кода 3.6.0: исправлен путь vision у моделей с рассуждением (vision_reasoning_effort, ProviderTruncatedError вместо пустого ответа) и распознавание текста на устройстве вынесено из ядра в навык apple_vision_ocr - в слое транспорта и каталоге сервисов не осталось ветки под конкретную платформу.",
+        "en": "Code package 3.6.0: the vision path of reasoning models is fixed (vision_reasoning_effort, ProviderTruncatedError instead of an empty answer) and on-device text recognition moved out of the core into the apple_vision_ocr skill - no platform-specific branch is left in the transport layer or the service catalog."
       },
       "files": {
         "__init__.py": {
@@ -32,12 +32,12 @@
           "sha256": "445396cd18924e34e6eb5ff08bfaff61e1ad6c4582d9dc5b36c135dda2ec6619"
         },
         "core/api_errors.py": {
-          "version": "1.2.1",
-          "sha256": "3891e9acfdd716954c52520cea6944916ac9eae45cb6be62b382c0f4c9c107f3"
+          "version": "1.2.2",
+          "sha256": "ab1bc7012d2d7d261ca2bfdff8dbe7f767a875390be8bda6f18d4058a8bad8a4"
         },
         "core/api_layer.py": {
-          "version": "2.3.1",
-          "sha256": "09634ae0243ce902828cf1a669d12e69311f051ff06752c483e7fb92a9f48726"
+          "version": "2.5.0",
+          "sha256": "49d4e4f683f40a42df84b0e883c8ac28703921f6952deeece6c3cef1f6947ba8"
         },
         "core/assistant_creator.py": {
           "version": "1.0.2",
@@ -272,11 +272,11 @@
           "sha256": "9ae8ea5d08921be75d8146deb2d01ecdb20401544fa5cc5279266b544b6b445e"
         },
         "core/version.py": {
-          "version": "3.5.1",
-          "sha256": "435ef328779c8efccf286f7b5b201ab0b93fec818d75d2a5f5c9a905b16c069e",
+          "version": "3.6.0",
+          "sha256": "5e1cd478f2697733e3e9ebab35f94101a340d1c58594fefc56e23a77e8e2c080",
           "note": {
-            "ru": "Версия платформы 3.5.1: подписи сервисов через label, возврат GigaChat AI Studio в списки выбора и лимит вывода флагмана GigaChat 4 в AI Studio, равный десятой части окна.",
-            "en": "Platform version 3.5.1: service titles through label, GigaChat AI Studio back in the pickers, and the GigaChat 4 flagship output limit in AI Studio set to a tenth of its window."
+            "ru": "Версия платформы 3.6.0: исправление vision у моделей с рассуждением и перенос распознавания текста на устройстве в навык.",
+            "en": "Platform version 3.6.0: the vision fix for reasoning models and on-device text recognition moved into a skill."
           }
         },
         "dev_agent/__init__.py": {
@@ -372,11 +372,11 @@
           "sha256": "1cfa1d0cedbf4a75ea5435d566b1d00a145252bc374cd9445eac4bda5bc44103"
         },
         "scripts/regenerate_project_map.py": {
-          "version": "1.14.2",
-          "sha256": "426617992227798ad0a5462118948c9a699b5170ebe08b1c559b6710cc62fd7f",
+          "version": "1.15.0",
+          "sha256": "5f7db6c929a1c96a0f19c314e2339bd8c6faad135e4d8e34d95c80237b551a61",
           "note": {
-            "ru": "Описание теста лимита флагмана GigaChat 4 приведено к новой роли стража - правило десятой части окна и совпадение копий каталога.",
-            "en": "The description of the GigaChat 4 flagship limit test matches its new role - the tenth-of-window rule and identical catalog copies."
+            "ru": "Роли файлов навыка apple_vision_ocr в карте проекта; описания распознавания изображений на DeepSeek без файлов локального OCR-бэкенда.",
+            "en": "Roles of the apple_vision_ocr skill files in the project map; the DeepSeek image-analysis wording without the local OCR backend files."
           }
         },
         "scripts/verify_manifest.py": {
@@ -532,8 +532,8 @@
           "sha256": "b1d500f175b3ddedc8b9dd0376988f90af5e2ff18f72496a3a0e3f89111d9dcb"
         },
         "tests/scenarios/test_multimodal_scenarios.py": {
-          "version": "1.3.2",
-          "sha256": "43e7e51b432053c2b01e848a57f736ee0246fc150a1d96f1666f9326aceb87d1"
+          "version": "1.4.0",
+          "sha256": "e332e1f26a1f355c12b171564307d4b59cc1df0ee54c16543f0f5cf7b32673c3"
         },
         "tests/scenarios/test_new_dialog_empty_workspace_scenario.py": {
           "version": "1.0.1",
@@ -860,16 +860,16 @@
           "sha256": "6b0ee5b4ae118bdd40bef087db4f31510aca1fe531ede424333743ebfec79aa7"
         },
         "tests/test_multimodal.py": {
-          "version": "1.2.2",
-          "sha256": "b9af82a3e16ea8e8e1f1df144e5a439e3db4c2ca4c5541af774f2cb66417ceef"
+          "version": "1.3.0",
+          "sha256": "01bc5b184713975064b222b0e3d46cf1d4af43834189aec4c847b9c897a4c5e3"
         },
         "tests/test_multimodal_instruction.py": {
           "version": "1.0.2",
           "sha256": "cf31e6edd6bf4b73f96ba1dec0e3ba63434d536feab119cab7266769c007cae9"
         },
         "tests/test_multimodal_tools.py": {
-          "version": "1.1.1",
-          "sha256": "2274b61d425292ebcf219c9fa7fea396b152544a883e450677818568f6f0a10b"
+          "version": "1.2.0",
+          "sha256": "282141d3c6092a77b4a6408fcaf7285a8c24b775b208ef9e753527a059462b07"
         },
         "tests/test_numeric_arg_coercion.py": {
           "version": "1.0.0",
@@ -3856,11 +3856,11 @@
   },
   "selectable": {
     "ARCHITECTURE.md": {
-      "version": "1.86.1",
-      "sha256": "94f3d7001984df3bd86e49a7a041bca648e1e5b6477f13a55e1e9cd86ebae4cb",
+      "version": "1.88.0",
+      "sha256": "4b60a5adb06b6226d77f1060614f064a2cb9412126ad943abc6d944f25d5fea7",
       "note": {
-        "ru": "Раздел о лимите вывода флагмана: замеры 30.11.2026 показали, что кеш держится при 24000-384000, поэтому каталог снова следует правилу «десятая часть окна».",
-        "en": "The flagship output-limit section: the 2026-11-30 probes showed the cache holding from 24000 to 384000, so the catalog follows the tenth-of-window rule again."
+        "ru": "Распознавание изображений: закрепление глубины рассуждений вижн-запроса, ошибка provider_truncated вместо пустого ответа и навык локального OCR на macOS вместо провайдера каталога.",
+        "en": "Image analysis: the vision request pins its reasoning effort, a token-limit stop reports provider_truncated instead of an empty answer, and the on-device OCR lives in a skill rather than in the service catalog."
       }
     },
     "LICENSE": {
@@ -3872,19 +3872,19 @@
       }
     },
     "PROJECT_MAP.md": {
-      "version": "1.85.6",
-      "sha256": "6934fe3cec0a83c5ad925d986408fc16e4afd047ee565cbea520a34479001388",
+      "version": "1.87.0",
+      "sha256": "25912b0d2ee9fcebe08f7841fea29d4d50e2c756d74e167e1676f03b6e1ed0ab",
       "note": {
-        "ru": "Карта пересобрана: описание теста лимита вывода флагмана GigaChat 4.",
-        "en": "The map is regenerated: the description of the GigaChat 4 flagship output-limit test."
+        "ru": "Карта пересобрана: роли файлов навыка apple_vision_ocr, описания распознавания изображений на DeepSeek и удалённых файлов локального OCR-бэкенда.",
+        "en": "The map is regenerated: roles of the apple_vision_ocr skill files, the DeepSeek image-analysis wording and the removed local OCR backend files."
       }
     },
     "README.md": {
-      "version": "1.64.13",
-      "sha256": "611e90ba2fcee3a124d69575c1aa549729569ff41dd8184e2ef5b666783fdf84",
+      "version": "1.64.14",
+      "sha256": "702c255f7fdd42cc5fe2c9308ab61405a738ae57e52a6cc55ce9d1f0ed09783b",
       "note": {
-        "ru": "Строка статуса версии приведена к текущей версии платформы 3.4.5.",
-        "en": "The version status line is brought in line with the current platform version 3.4.5."
+        "ru": "Строка статуса версии приведена к текущей версии платформы 3.6.0.",
+        "en": "The version status line is brought in line with the current platform version 3.6.0."
       }
     },
     "defaults/README.md": {
@@ -4160,11 +4160,11 @@
       }
     },
     "defaults/services/deepseek.json": {
-      "version": "1.5.0",
-      "sha256": "f2238e1030065b7bd7f089fea61cd4409b0fa7ecbedda4a48791d2b9f3b5fe33",
+      "version": "1.6.0",
+      "sha256": "acf54e52a5ae7ac8b8d7934707f92387c2006d8ac8b507a2fe589f1d4f2ea746",
       "note": {
-        "ru": "Каталог vision_models (deepseek-flash) и vision_base_url для распознавания изображений; max_tokens моделей - 384000.",
-        "en": "vision_models catalog (deepseek-flash) and vision_base_url for image analysis; model max_tokens is 384000."
+        "ru": "Распознавание изображений: профиль может закрепить глубину рассуждений (vision_reasoning_effort), чтобы бюджет вывода оставался ответу; остановка на лимите токенов без видимого текста сообщается как ошибка provider_truncated, а не пустой ответ.",
+        "en": "Image analysis: a profile may pin the reasoning effort (vision_reasoning_effort) so the output budget stays available to the answer; a token-limit stop without visible text is reported as a provider_truncated error instead of an empty answer."
       }
     },
     "defaults/services/yandex.json": {
@@ -4264,11 +4264,11 @@
       }
     },
     "services/deepseek.json": {
-      "version": "1.5.0",
-      "sha256": "f2238e1030065b7bd7f089fea61cd4409b0fa7ecbedda4a48791d2b9f3b5fe33",
+      "version": "1.6.0",
+      "sha256": "acf54e52a5ae7ac8b8d7934707f92387c2006d8ac8b507a2fe589f1d4f2ea746",
       "note": {
-        "ru": "Каталог vision_models (deepseek-flash) и vision_base_url для распознавания изображений; max_tokens моделей - 384000.",
-        "en": "vision_models catalog (deepseek-flash) and vision_base_url for image analysis; model max_tokens is 384000."
+        "ru": "Распознавание изображений: профиль может закрепить глубину рассуждений (vision_reasoning_effort), чтобы бюджет вывода оставался ответу; остановка на лимите токенов без видимого текста сообщается как ошибка provider_truncated, а не пустой ответ.",
+        "en": "Image analysis: a profile may pin the reasoning effort (vision_reasoning_effort) so the output budget stays available to the answer; a token-limit stop without visible text is reported as a provider_truncated error instead of an empty answer."
       }
     },
     "services/yandex.json": {
@@ -4280,11 +4280,11 @@
       }
     },
     "AGENT.md": {
-      "version": "1.66.1",
-      "sha256": "c07d68d9512786d8f6734527e326c6fce9e022d9d64b5a17783b904e59455e99",
+      "version": "1.68.0",
+      "sha256": "2b9e216eff5e214fc0136f114cf5be3e226c60b31b1fac4fde19dffe70067e7a",
       "note": {
-        "ru": "Лимит вывода флагмана GigaChat 4 в AI Studio поднят до 100000 (десятая часть окна): ограничение шлюза на кеш префикса снято живой перепроверкой.",
-        "en": "The GigaChat 4 flagship output limit in AI Studio is raised to 100000 (a tenth of the window): the gateway cache constraint was lifted by a live re-probe."
+        "ru": "Распознавание изображений на DeepSeek и навык локального распознавания текста apple_vision_ocr: Swift-помощник компилируется один раз, результат помечается как расшифровка, ключ и сеть не нужны.",
+        "en": "DeepSeek image analysis and the apple_vision_ocr on-device skill: the Swift helper is compiled once, the result is marked as a transcription, and no key or network is needed."
       }
     },
     "defaults/orchestrators/dev_agent/instructions/connector_creator.md": {
@@ -4565,6 +4565,38 @@
       "note": {
         "ru": "Записка для папки проектов: копируется в <установка>/apps/ при первом запуске и объясняет агенту, что это за папка, как создаётся проект (current_install() -> apps_dir -> set_workspace) и почему нельзя заводить apps/ внутри проекта.",
         "en": "Note for the projects folder: copied into <install>/apps/ on the first start and explains to an agent what the folder is, how a project is created there (current_install() -> apps_dir -> set_workspace) and why apps/ must never be nested inside a project."
+      }
+    },
+    "defaults/skills/apple_vision_ocr/SKILL.md": {
+      "version": "1.0.0",
+      "sha256": "79cc8cd83ae5f4d1f62ac01fb8723d68ab2873c54c913c91cdb06716918b477a",
+      "note": {
+        "ru": "Навык локального распознавания текста на macOS: помощник на Swift и запускающая обёртка с разовой сборкой в кэш пользователя.",
+        "en": "Local text recognition on macOS as a skill: the Swift helper and the runner that builds it once into the user cache."
+      }
+    },
+    "defaults/skills/apple_vision_ocr/scripts/ocr.py": {
+      "version": "1.0.0",
+      "sha256": "815ed55add0ede89439e8a626cf7f65355c9a7ea670e829ac9eb8575c7cc9d77",
+      "note": {
+        "ru": "Навык локального распознавания текста на macOS: помощник на Swift и запускающая обёртка с разовой сборкой в кэш пользователя.",
+        "en": "Local text recognition on macOS as a skill: the Swift helper and the runner that builds it once into the user cache."
+      }
+    },
+    "defaults/skills/apple_vision_ocr/scripts/ocr.swift": {
+      "version": "1.0.0",
+      "sha256": "6037d881e8789529b95edf449541e056d5e843aadcf0f8cf53b5f287b751c616",
+      "note": {
+        "ru": "Навык локального распознавания текста на macOS: помощник на Swift и запускающая обёртка с разовой сборкой в кэш пользователя.",
+        "en": "Local text recognition on macOS as a skill: the Swift helper and the runner that builds it once into the user cache."
+      }
+    },
+    "tests/test_apple_vision_skill.py": {
+      "version": "1.0.0",
+      "sha256": "c2edf7973f2c86fab57e78c72c5bf664ecfb312631bd3eadf809a89ec5467b6a",
+      "note": {
+        "ru": "Навык локального распознавания текста на macOS: помощник на Swift и запускающая обёртка с разовой сборкой в кэш пользователя.",
+        "en": "Local text recognition on macOS as a skill: the Swift helper and the runner that builds it once into the user cache."
       }
     }
   }

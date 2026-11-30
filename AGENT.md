@@ -476,7 +476,11 @@ SagaAI - универсальный AI-ассистент с веб-интерф
   `analyze_image` (распознавание: файлы проекта и вложения диалога; сервис
   объявляет каталог `vision_models`: YandexAI - `qwen3.6-35b-a3b` и
   `deepseek-v4.1-flash`, DeepSeek - `deepseek-flash` через выделенный
-  chat/completions endpoint `vision_base_url` с `detail="original"`) и
+  chat/completions endpoint `vision_base_url` с `detail="original"`;
+  профиль может закрепить `vision_reasoning_effort` - у DeepSeek это
+  `none`, чтобы рассуждение не съедало бюджет вывода; остановка на лимите
+  токенов без видимого текста возвращается как ошибка `provider_truncated`,
+  а не как пустой ответ) и
   `generate_image` (генерация: синхронный OpenAI-совместимый Images API
   YandexAI, модель `aliceai-image-art-3.0`; результат сохраняется файлом -
   в workspace или в папке файлов диалога, base64 не возвращается - и
@@ -1170,6 +1174,13 @@ SagaAI - универсальный AI-ассистент с веб-интерф
   путь и список файлов). Workspace-инструменты (`read_file`, `verify_file`)
   такие пути отклоняют («Path escapes project root») - блок `Available skills`
   системного промпта оркестратора предупреждает об этом явно.
+- Встроенный навык `apple_vision_ocr` (`defaults/skills/apple_vision_ocr/`)
+  распознаёт текст на изображениях локально на macOS: Swift-помощник
+  (`scripts/ocr.swift`) вызывает Vision framework, запускающая обёртка
+  (`scripts/ocr.py`) собирает его `swiftc` один раз в кэш пользователя под
+  именем из хеша исходника и возвращает JSON с распознанными строками.
+  Ключ и сеть не нужны; это расшифровка, а не ответ на промпт, поэтому
+  вопросы о содержимом изображения по-прежнему решает `analyze_image`.
 
 ### FR13 - Обновления платформы
 - Обновления поставляются через публичный GitHub-репозиторий

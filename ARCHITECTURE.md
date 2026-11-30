@@ -556,6 +556,13 @@ Streamlit и без сети (`tests/test_chat_turn_and_step.py`).
   передаёт задачу в DevAgent (Skill Developer) → DevAgent выполняет
   адаптацию и вызывает инструмент `mark_skill_adapted(skill_id)` →
   `set_skill_adapted()` обновляет реестр, и навык появляется в промпте.
+- **Навык `apple_vision_ocr`** (`defaults/skills/apple_vision_ocr/`) даёт
+  локальное распознавание текста на macOS без провайдера: `scripts/ocr.swift`
+  вызывает Vision framework, `scripts/ocr.py` компилирует его `swiftc` один
+  раз в пользовательский кэш (имя бинарника - хеш исходника, поэтому новая
+  версия помощника не переиспользует старую сборку) и запускает на каждый
+  запрос. Навык возвращает расшифровку в порядке чтения, а не ответ на
+  промпт: интерпретацию изображения по-прежнему выполняет `analyze_image`.
 
 ### 8a. Маркетплейс сущностей (`core/marketplace/`, `ui/pages/marketplace.py`)
 
@@ -969,7 +976,7 @@ DeepSeek/`deepseek-flash` с `search_temperature` 0.4,
 Назначенные модели используются системными инструментами `analyze_image`
 (файлы проекта и вложения диалога; JPEG/PNG/WebP, до 5 изображений и
 10 МБ каждое; ответ оборачивается в фенс `DATA_FROM_IMAGE`; каталоги
-`vision_models`: YandexAI - `qwen3.6-35b-a3b` и `deepseek-v4.1-flash`, DeepSeek - `deepseek-flash` через выделенный `vision_base_url` с `detail="original"`) и `generate_image` (синхронный OpenAI-совместимый Images API
+`vision_models`: YandexAI - `qwen3.6-35b-a3b` и `deepseek-v4.1-flash`, DeepSeek - `deepseek-flash` через выделенный `vision_base_url` с `detail="original"` и закреплённым в профиле `vision_reasoning_effort` `none` - рассуждение не тратит бюджет вывода, а остановка на лимите токенов без видимого текста возвращается как ошибка `provider_truncated`, а не как пустой ответ) и `generate_image` (синхронный OpenAI-совместимый Images API
 YandexAI, единственная модель `aliceai-image-art-3.0`; результат сохраняется
 файлом - в workspace или в папку файлов диалога, base64 не возвращается -
 и показывается в чате с кнопкой скачивания) через `core/multimodal.py`

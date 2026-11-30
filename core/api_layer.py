@@ -38,6 +38,7 @@ from core.api_errors import (
     AuthTypeUnknownError,
     NetworkError,
     ProviderHTTPError,
+    ProviderTruncatedError,
     RequestTimeoutError,
     ServiceNotFoundError,
 )
@@ -236,6 +237,70 @@ def _yandex_responses_request(base_url: str, api_key: str, folder_id: str,
 # base64 payload (data[0].b64_json).
 
 
+def _vision_content_parts(auth_type: str, prompt: str, images: list,
+                         service: str) -> list:
+    """Build the chat/completions content parts of a vision request.
+
+    The prompt becomes a text part; every image with data becomes an
+    ``image_url`` part carrying the base64 payload. ``deepseek_responses``
+    services also receive ``detail="original"`` - DeepSeek reads small text
+    best at the original resolution. Raises :class:`APIError` when nothing
+    was left to send.
+    """
+    parts: list = []
+    if prompt and str(prompt).strip():
+        parts.append({"type": "text", "text": str(prompt)})
+    for image in images or []:
+        if not isinstance(image, dict):
+            continue
+        data = str(image.get("data") or "")
+        if not data:
+            continue
+        mime = str(image.get("mime") or "image/jpeg")
+        image_url: dict = {"url": f"data:{mime};base64,{data}"}
+        if auth_type == "deepseek_responses":
+            image_url["detail"] = "original"
+        parts.append({
+            "type": "image_url",
+            "image_url": image_url,
+        })
+    if not parts:
+        raise APIError("vision request carries no prompt or images",
+                       service=service)
+    return parts
+
+
+def _vision_answer_text(data: dict, service: str,
+                        max_tokens: Optional[int] = None) -> str:
+    """Read the answer text out of a vision chat/completions body.
+
+    A token-limit stop (``finish_reason == "length"``) that produced no
+    visible text means the output budget went to reasoning: returning ""
+    would read as "the model said nothing", so a
+    :class:`ProviderTruncatedError` names the real cause. A partial answer
+    under the same stop is returned as is - the caller set the budget.
+    """
+    choices = data.get("choices") or []
+    first = choices[0] if (choices and isinstance(choices[0], dict)) else {}
+    text = _extract_openai_message_text(first.get("message") or {})
+    if text:
+        return text
+    if str(first.get("finish_reason") or "").strip() != "length":
+        return text
+    usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+    details = usage.get("completion_tokens_details")
+    reasoning_tokens = 0
+    if isinstance(details, dict):
+        reasoning_tokens = int(details.get("reasoning_tokens") or 0)
+    raise ProviderTruncatedError(
+        "length",
+        completion_tokens=int(usage.get("completion_tokens") or 0),
+        reasoning_tokens=reasoning_tokens,
+        service=service,
+        detail=f"max_tokens={max_tokens or 0}",
+    )
+
+
 def send_vision_request(service: str, model: str, prompt: str, images: list,
                         *, temperature: Optional[float] = None, max_tokens: Optional[int] = None,
                         timeout: tuple = MODEL_REQUEST_TIMEOUT) -> str:
@@ -292,27 +357,7 @@ def send_vision_request(service: str, model: str, prompt: str, images: list,
     if not url.endswith("/chat/completions"):
         url = f"{url}/chat/completions"
 
-    content_parts: list = []
-    if prompt and str(prompt).strip():
-        content_parts.append({"type": "text", "text": str(prompt)})
-    for image in images or []:
-        if not isinstance(image, dict):
-            continue
-        data = str(image.get("data") or "")
-        if not data:
-            continue
-        mime = str(image.get("mime") or "image/jpeg")
-        image_url: dict = {"url": f"data:{mime};base64,{data}"}
-        if auth_type == "deepseek_responses":
-            # DeepSeek reads small text best at the original resolution.
-            image_url["detail"] = "original"
-        content_parts.append({
-            "type": "image_url",
-            "image_url": image_url,
-        })
-    if not content_parts:
-        raise APIError("vision request carries no prompt or images",
-                       service=service)
+    content_parts = _vision_content_parts(auth_type, prompt, images, service)
 
     payload: dict = {
         "model": model_name,
@@ -323,6 +368,12 @@ def send_vision_request(service: str, model: str, prompt: str, images: list,
     if max_tokens:
         key = "max_completion_tokens" if auth_type == "yandex_iam" else "max_tokens"
         payload[key] = int(max_tokens)
+    # Reasoning models spend the output budget on thinking before they write.
+    # A vision request needs recognition, not deliberation, so a profile may
+    # pin the effort and keep the whole budget for the answer.
+    vision_effort = str(svc.get("vision_reasoning_effort") or "").strip()
+    if vision_effort:
+        payload["reasoning_effort"] = vision_effort
 
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -339,10 +390,7 @@ def send_vision_request(service: str, model: str, prompt: str, images: list,
         raise ProviderHTTPError(r.status_code, _extract_error_body(r),
                                 service=service)
 
-    data = r.json() or {}
-    choices = data.get("choices") or []
-    message = choices[0].get("message") if (choices and isinstance(choices[0], dict)) else {}
-    return _extract_openai_message_text(message or {})
+    return _vision_answer_text(r.json() or {}, service, max_tokens)
 
 
 def send_image_generation_request(service: str, model: str, prompt: str,

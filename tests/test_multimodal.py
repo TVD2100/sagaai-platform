@@ -22,6 +22,7 @@ from core.api_errors import (
     ApiKeyMissingError,
     AuthTypeUnknownError,
     ProviderHTTPError,
+    ProviderTruncatedError,
     RequestTimeoutError,
 )
 
@@ -342,6 +343,95 @@ class TestSendVisionRequest:
             with pytest.raises(ApiKeyMissingError):
                 send_vision_request("DeepSeek", "deepseek-flash", "p",
                                     [{"mime": "image/jpeg", "data": "x"}])
+
+    def test_declared_vision_reasoning_effort_is_sent(self):
+        """A profile that pins the vision reasoning effort keeps the output
+        budget for the answer: the field is passed through verbatim."""
+        svc = dict(_services()["DeepSeek"], vision_reasoning_effort="none")
+        cfg = {"DEEPSEEK_API_KEY": "ds-key"}
+        resp = _mock_response(200, {"choices": [{"message": {"content": "Text"},
+                                                "finish_reason": "stop"}]})
+        with patch("core.api_layer.get_services", return_value={"DeepSeek": svc}), \
+             patch("core.api_layer.load_config", return_value=cfg), \
+             patch("core.api_layer.requests.post", return_value=resp) as post:
+            from core.api_layer import send_vision_request
+            send_vision_request("DeepSeek", "deepseek-flash", "p",
+                                [{"mime": "image/jpeg", "data": "QUJD"}],
+                                max_tokens=64)
+        assert post.call_args[1]["json"]["reasoning_effort"] == "none"
+
+    def test_vision_reasoning_effort_is_absent_when_not_declared(self):
+        """A profile without the field produces the payload it always did:
+        no reasoning_effort leaks into another provider's request."""
+        svc = _services()["YandexAI"]
+        cfg = {"YANDEX_API_KEY": "iam", "YANDEX_FOLDER_ID": "f"}
+        resp = _mock_response(200, {"choices": [{"message": {"content": "A cat"},
+                                                "finish_reason": "stop"}]})
+        with patch("core.api_layer.get_services", return_value={"YandexAI": svc}), \
+             patch("core.api_layer.load_config", return_value=cfg), \
+             patch("core.api_layer.requests.post", return_value=resp) as post:
+            from core.api_layer import send_vision_request
+            send_vision_request("YandexAI", "qwen3.6-35b-a3b", "p",
+                                [{"mime": "image/jpeg", "data": "QUJD"}],
+                                max_tokens=64)
+        assert "reasoning_effort" not in post.call_args[1]["json"]
+
+    def test_truncated_answer_without_text_is_an_error(self):
+        """A token-limit stop that produced no text must not look like a
+        deliberate empty answer: the budget went to reasoning, and the caller
+        is told so instead of receiving an empty string."""
+        svc = _services()["DeepSeek"]
+        cfg = {"DEEPSEEK_API_KEY": "ds-key"}
+        resp = _mock_response(200, {
+            "choices": [{"message": {"content": ""}, "finish_reason": "length"}],
+            "usage": {"completion_tokens": 64,
+                      "completion_tokens_details": {"reasoning_tokens": 64}},
+        })
+        with patch("core.api_layer.get_services", return_value={"DeepSeek": svc}), \
+             patch("core.api_layer.load_config", return_value=cfg), \
+             patch("core.api_layer.requests.post", return_value=resp):
+            from core.api_layer import send_vision_request
+            with pytest.raises(ProviderTruncatedError) as err:
+                send_vision_request("DeepSeek", "deepseek-flash", "p",
+                                    [{"mime": "image/jpeg", "data": "QUJD"}],
+                                    max_tokens=64)
+        assert err.value.finish_reason == "length"
+        assert err.value.completion_tokens == 64
+        assert err.value.reasoning_tokens == 64
+        assert "length" in str(err.value)
+
+    def test_truncated_answer_with_text_is_returned(self):
+        """A partial answer is still an answer: the caller set the budget and
+        gets what fits into it."""
+        svc = _services()["DeepSeek"]
+        cfg = {"DEEPSEEK_API_KEY": "ds-key"}
+        resp = _mock_response(200, {
+            "choices": [{"message": {"content": "Partial text"},
+                         "finish_reason": "length"}],
+        })
+        with patch("core.api_layer.get_services", return_value={"DeepSeek": svc}), \
+             patch("core.api_layer.load_config", return_value=cfg), \
+             patch("core.api_layer.requests.post", return_value=resp):
+            from core.api_layer import send_vision_request
+            text = send_vision_request("DeepSeek", "deepseek-flash", "p",
+                                      [{"mime": "image/jpeg", "data": "QUJD"}],
+                                      max_tokens=64)
+        assert text == "Partial text"
+
+    def test_empty_answer_at_a_normal_stop_stays_empty(self):
+        """A model that genuinely answered nothing is not a truncation and
+        must not be reported as one."""
+        svc = _services()["DeepSeek"]
+        cfg = {"DEEPSEEK_API_KEY": "ds-key"}
+        resp = _mock_response(200, {"choices": [{"message": {"content": ""},
+                                                "finish_reason": "stop"}]})
+        with patch("core.api_layer.get_services", return_value={"DeepSeek": svc}), \
+             patch("core.api_layer.load_config", return_value=cfg), \
+             patch("core.api_layer.requests.post", return_value=resp):
+            from core.api_layer import send_vision_request
+            text = send_vision_request("DeepSeek", "deepseek-flash", "p",
+                                       [{"mime": "image/jpeg", "data": "QUJD"}])
+        assert text == ""
 
 
 class TestImageGenerationTransport:

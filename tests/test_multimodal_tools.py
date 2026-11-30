@@ -15,7 +15,7 @@ from unittest.mock import patch
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import paths as core_paths
-from core.api_errors import ProviderHTTPError
+from core.api_errors import ProviderHTTPError, ProviderTruncatedError
 from dev_agent.tool_executor import TOOL_CATALOG, ToolExecutor
 
 JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"\x00" * 16
@@ -106,6 +106,21 @@ class TestAnalyzeImageTool:
         assert result["ok"] is False
         assert result["code"] == "not_assigned"
         assert "DevAgent" in result["error"]
+
+    def test_truncated_reply_is_reported_as_an_error(self, tmp_path, monkeypatch):
+        """A generation cut off at the token limit is not an empty answer: the
+        tool reports the cause instead of returning ok with no text."""
+        monkeypatch.setattr("dev_agent.config.PROJECT_ROOT", tmp_path)
+        monkeypatch.setattr("dev_agent.config.ACTIVE_THREAD_ID", "")
+        _write_image(tmp_path, "photo.jpeg")
+        te = ToolExecutor()
+        error = ProviderTruncatedError(
+            "length", completion_tokens=64, reasoning_tokens=64, service="DeepSeek")
+        with patch("core.multimodal.analyze_image", side_effect=error):
+            result = te.dispatch("analyze_image", {"images": ["photo.jpeg"]})
+        assert result["ok"] is False
+        assert "token limit" in result["error"]
+        assert "reasoning" in result["error"]
 
     def test_provider_error_mapped(self, tmp_path, monkeypatch):
         monkeypatch.setattr("dev_agent.config.PROJECT_ROOT", tmp_path)

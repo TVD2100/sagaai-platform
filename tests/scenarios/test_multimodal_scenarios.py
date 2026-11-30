@@ -35,8 +35,18 @@ boundary (core.api_layer.requests):
   Scenario 6 - DeepSeek vision: the assigned model is deepseek-flash; the
                request goes to the dedicated chat/completions endpoint (the
                profile base_url is the text-only Responses API) with the
-               plain model id, max_tokens and detail="original", and the
-               tool reports the extracted text with the service/model pair.
+               plain model id, max_tokens, detail="original" and the
+               profile's pinned reasoning_effort, and the tool reports the
+               extracted text with the service/model pair.
+
+  Scenario 7 - the output budget is too small and the model spends it on
+               reasoning: the provider answers HTTP 200, finish_reason
+               "length" and no text. The tool reports the token-limit cause
+               instead of a successful empty analysis.
+
+  Scenario 8 - the pinned vision reasoning effort belongs to the profile
+               that declares it: a YandexAI vision request carries no such
+               field.
 """
 from __future__ import annotations
 
@@ -74,6 +84,7 @@ def _services():
             "config_key": "DEEPSEEK_API_KEY",
             "base_url": "https://api.deepseek.com/responses",
             "vision_base_url": "https://api.deepseek.com/chat/completions",
+            "vision_reasoning_effort": "none",
             "vision_models": [{"id": "deepseek-flash", "label": {}}],
         },
     }
@@ -318,9 +329,67 @@ def test_scenario_6_deepseek_vision_dedicated_endpoint(env):
     assert payload["model"] == "deepseek-flash"
     assert payload["max_tokens"] == 150
     assert "max_completion_tokens" not in payload
+    assert payload["reasoning_effort"] == "none"
     assert headers["Authorization"] == "Bearer ds-key"
     parts = payload["messages"][0]["content"]
     assert parts[0] == {"type": "text", "text": "Extract the text"}
     image_part = parts[1]["image_url"]
     assert image_part["url"] == "data:image/jpeg;base64," + IMG_B64
     assert image_part["detail"] == "original"
+
+
+def test_scenario_7_truncated_vision_answer_reaches_the_user(env):
+    """Given a tight output budget that the model spends entirely on
+    reasoning, when the provider answers HTTP 200 with finish_reason
+    "length" and no text, then the tool does NOT report a successful empty
+    analysis: it answers ok=false with the token-limit cause, so the user
+    sees why the text is missing instead of a silent blank reply."""
+    from dev_agent.tool_executor import ToolExecutor
+
+    truncated = _resp(200, {
+        "choices": [{"message": {"content": ""}, "finish_reason": "length"}],
+        "usage": {"completion_tokens": 64,
+                  "completion_tokens_details": {"reasoning_tokens": 64}},
+    })
+    with patch("core.multimodal.load_devagent_config",
+               return_value=DEEPSEEK_ASSIGNED), \
+         patch("core.multimodal.get_services", return_value=_services()), \
+         patch("core.api_layer.get_services", return_value=_services()), \
+         patch("core.api_layer.load_config", return_value=DEEPSEEK_KEYS), \
+         patch("core.api_layer.requests.post", return_value=truncated) as post:
+        result = ToolExecutor().dispatch(
+            "analyze_image",
+            {"images": "photo.jpeg",
+             "prompt": "Extract the text",
+             "max_tokens": 64})
+
+    assert post.call_count == 1
+    assert result["ok"] is False
+    assert "token limit" in result["error"]
+    assert "64" in result["error"]
+    assert "reasoning" in result["error"]
+    assert "text" not in result
+
+
+def test_scenario_8_vision_effort_absent_for_other_providers(env):
+    """Given YandexAI is assigned as the vision service, when analyze_image
+    runs, then its request carries no reasoning_effort field: the pinned
+    effort belongs to the profile that declares it and never leaks into
+    another provider's payload."""
+    from dev_agent.tool_executor import ToolExecutor
+
+    resp = _resp(200, {"choices": [{"message": {"content": "A square."},
+                                  "finish_reason": "stop"}]})
+    deepseek_only = _services()
+    assert "vision_reasoning_effort" in deepseek_only["DeepSeek"]
+    assert "vision_reasoning_effort" not in deepseek_only["YandexAI"]
+    with patch("core.multimodal.load_devagent_config", return_value=ASSIGNED), \
+         patch("core.multimodal.get_services", return_value=deepseek_only), \
+         patch("core.api_layer.get_services", return_value=deepseek_only), \
+         patch("core.api_layer.load_config", return_value=YANDEX_KEYS), \
+         patch("core.api_layer.requests.post", return_value=resp) as post:
+        result = ToolExecutor().dispatch("analyze_image",
+                                         {"images": "photo.jpeg"})
+
+    assert result["ok"] is True
+    assert "reasoning_effort" not in post.call_args[1]["json"]

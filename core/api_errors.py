@@ -15,6 +15,7 @@ Hierarchy:
     ├── ApiKeyMissingError     (required key/credential is not configured)
     ├── AuthTypeUnknownError   (service has an unknown auth_type)
     ├── ProviderHTTPError      (provider returned a non-200 status)
+    ├── ProviderTruncatedError (generation stopped at the token limit)
     ├── RequestTimeoutError    (requests.exceptions.Timeout)
     ├── NetworkError           (requests.exceptions.RequestException)
     └── ContextWindowError     (payload exceeds the context window limit)
@@ -152,6 +153,51 @@ class ProviderResponseError(APIError):
         if provider_message:
             msg += f": {provider_message}"
         super().__init__(msg, service=service, detail=provider_message or None, **kwargs)
+
+
+class ProviderTruncatedError(APIError):
+    """Raised when a generation stopped at the token limit with no visible text.
+
+    Some providers spend the whole ``max_tokens`` allowance on internal
+    reasoning and answer with HTTP 200, ``finish_reason == "length"`` and an
+    empty ``content``. Such a body looks exactly like a deliberate empty
+    answer, so the caller cannot tell "the model said nothing" from "the
+    model ran out of budget" - the text is simply lost. Callers raise this
+    error instead of returning an empty string.
+
+    Attributes:
+        finish_reason: the provider's ``finish_reason`` value.
+        completion_tokens: total completion tokens spent (may be 0).
+        reasoning_tokens: the share spent on reasoning (may be 0).
+    """
+
+    code = "provider_truncated"
+
+    def __init__(
+        self,
+        finish_reason: str = "length",
+        *,
+        completion_tokens: int = 0,
+        reasoning_tokens: int = 0,
+        service: Optional[str] = None,
+        detail: Optional[str] = None,
+        **kwargs,
+    ) -> None:
+        self.finish_reason = finish_reason
+        self.completion_tokens = int(completion_tokens or 0)
+        self.reasoning_tokens = int(reasoning_tokens or 0)
+        msg = (
+            f"The provider stopped at the token limit (finish_reason="
+            f"'{finish_reason}') without returning any text: the whole output "
+            f"budget was spent before an answer was produced"
+        )
+        if self.completion_tokens:
+            msg += f" ({self.completion_tokens} completion tokens"
+            if self.reasoning_tokens:
+                msg += f", {self.reasoning_tokens} of them on reasoning"
+            msg += ")"
+        msg += ". Raise max_tokens or lower the reasoning effort."
+        super().__init__(msg, service=service, detail=detail, **kwargs)
 
 
 class RequestTimeoutError(APIError):
