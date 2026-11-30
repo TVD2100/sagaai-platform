@@ -1,5 +1,5 @@
 {
-  "max_errors": 420,
+  "max_errors": 409,
   "expected_tool": "1.1.414",
   "packages": [
     "core",
@@ -10,6 +10,7 @@
   "notes": [
     "A budget, not a target: the count may fall, it may not rise.",
     "Measured with pyright 1.1.414 in typeCheckingMode=basic (pyproject.toml).",
-    "Lower this number whenever a batch of findings is fixed; never raise it to make a build green."
+    "Lower this number whenever a batch of findings is fixed; never raise it to make a build green.",
+    "The count must not depend on the checking environment: an optional package that happens to be installed locally must not hide a finding CI would report. Optional imports are resolved lazily for that reason."
   ]
 }

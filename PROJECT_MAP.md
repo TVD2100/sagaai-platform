@@ -2,11 +2,11 @@
 
 Автоматически поддерживается DevAgent. Структура - детерминированная, описания назначения файлов - генерируются моделью. Файл генерируемый: не правьте его вручную - для обновления выполните регенерацию (генератор проекта или write_project_map с полным словарём описаний).
 
-- Обновлено: `2026-11-30T17:52:28+00:00`
+- Обновлено: `2026-11-30T20:54:52+00:00`
 - Файлов: **929**
 - Состав: только файлы, публикуемые на GitHub (units + selectable из file_versions.json)
-- Python-символов: **12178**
-- Отпечаток содержимого: `sha256:c1245cd31d5f326d74d104090fd76ad588ffd9c8d1f878851f840b84a5410742` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
+- Python-символов: **12181**
+- Отпечаток содержимого: `sha256:12698a86fc98d604f4c3abb39e49af0d699d685d3da3b11e230c478b09f94be6` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
 - Языки: Config: 2, JSON: 39, Markdown: 44, PEM certificate: 1, Python: 843, TOML: 2, Text: 2
 
 ## Файлы и назначение
@@ -116,7 +116,7 @@
 | `core/dependency_check.py` | Python | Cold-start dependency audit: DEPENDENCIES registry (import name -> pip name, minimum version, required flag) kept in sync with requirements.txt; parse_version/version_lt; check_dependencies() probes importlib.metadata and reports missing/outdated packages | - |
 | `core/devagent_db_archive.py` | Python | One-time switch of devagent.db to the transcript file store: stamps the layout in PRAGMA user_version, detects a legacy file by its thread rows, archives it into a verified zip (temporary file plus replace, member present, size equal, zip test), reuses an existing byte-identical archive instead of writing a second copy, runs the copy-and-replace under an SQLite write lock and a standalone WAL checkpoint, and leaves a one-shot notice naming the archive and the preserved dialogues | - |
 | `core/document_images.py` | Python | Embedded-picture extraction for documents: extract_images(filename, data) over PDF, DOCX, PPTX and XLSX (page/slide/sheet anchors resolved through _rels/*.rels, sha256 deduplication, zip-bomb guards, format sniffing by signature), render_pdf_pages through pypdfium2 (bundled PDFium) with no external binary, looks_like_scan, save_images, make_batches and recognition_prompt; like document_text it never raises - problems come back as warnings | - |
-| `core/document_text.py` | Python | Text extraction for documents on disk and in dialog attachments: PDF, DOCX, DOC, PPTX, XLSX, XLS, RTF, ODT, HTML and plain text via extract_text(filename, data), plus read_document_path(path, offset, limit, max_chars) with a line window; office formats delegate to core.ooxml and PDF text is read through pypdf, so only pypdf is an optional package; an unknown format or a missing optional library returns a warning line instead of raising, so the calling tool always answers with text | - |
+| `core/document_text.py` | Python | Text extraction for documents on disk and in dialog attachments: PDF, DOCX, DOC, PPTX, XLSX, XLS, RTF, ODT, HTML and plain text via extract_text(filename, data), plus read_document_path(path, offset, limit, max_chars) with a line window; office formats delegate to core.ooxml and PDF text is read through pypdf; pypdf and striprtf are optional and imported lazily inside the extractor, so static analysis reports the same result whether or not a package happens to be installed; an unknown format or a missing optional library returns a warning line instead of raising, so the calling tool always answers with text | - |
 | `core/entity_sync.py` | Python | _(описание не задано)_ | storage |
 | `core/env_loader.py` | Python | Loads API keys from shell profiles | - |
 | `core/feed_autoscroll.py` | Python | Client-side auto-scroll for the orchestrator chat feed, emitted via st.html(unsafe_allow_javascript=True) so the script runs in the main document: finds the scroll container by stAppScrollToBottomContainer / #stMain, follows the agent output, pauses on a manual scroll-up (sessionStorage flag), resumes at the bottom; adds no bottom padding of its own (Streamlit 1.66 already reserves room for the pinned bottom bar) | - |
@@ -370,7 +370,7 @@
 | `tests/test_dispatcher_connections.py` | Python | _(описание не задано)_ | storage |
 | `tests/test_dispatcher_tool_gating.py` | Python | _(описание не задано)_ | storage |
 | `tests/test_document_images.py` | Python | Unit tests for core/document_images: per-format extraction and anchors, deduplication, size and zip-limits, signature checks, page rendering and blank-page skipping, scan detection, file naming and batching, the recognition prompt | - |
-| `tests/test_document_text.py` | Python | Unit tests for core.document_text: per-format extraction, line window, warnings for unknown formats and missing libraries | - |
+| `tests/test_document_text.py` | Python | Unit tests for core.document_text: per-format extraction, line window, warnings for unknown formats and missing libraries, and the RTF fallback taken when striprtf is absent | - |
 | `tests/test_dotjson_markup.py` | Python | _(описание не задано)_ | - |
 | `tests/test_dsml_markup_precision.py` | Python | Unit tests for the boundaries of the markup scan: a tool call quoted inside an argument value neither splits that call nor invents a phantom neighbour, an object sitting in the invoke body becomes the arguments, the <json> dialect and an object keyed by the tool name are recognised, an invoke without a name does not swallow its neighbours, a closing tag without a slash and a parameter tag whose colon took the place of > are repaired, and two calls keep their arguments apart | - |
 | `tests/test_dsml_param_tags.py` | Python | Unit tests for argument extraction from tool-call markup: the closing and opening halves of a parameter tag accept the tool-prefixed spelling in any combination, a string="false" argument carrying a JSON object or array arrives as a dict or list instead of raw text, ordinary text stays text, and numbers and booleans keep their native types | - |
@@ -2104,27 +2104,28 @@
 - `save_images` (func, строка 1107)
 
 ### `core/document_text.py`
-- `detect_format` (func, строка 67)
-- `is_supported` (func, строка 72)
-- `_cap` (func, строка 77)
-- `decode_text` (func, строка 89)
-- `table_to_csv` (func, строка 101)
-- `table_to_csv._cell` (func, строка 110)
-- `_pypdf_reader` (func, строка 128)
-- `_pdf_with_pypdf` (func, строка 137)
-- `extract_text_from_pdf` (func, строка 154)
-- `extract_text_from_docx` (func, строка 174)
-- `extract_text_from_doc` (func, строка 183)
-- `extract_text_from_pptx` (func, строка 227)
-- `_xlsx_sheets` (func, строка 236)
-- `_xls_sheets` (func, строка 242)
-- `extract_text_from_excel` (func, строка 257)
-- `extract_text_from_rtf` (func, строка 267)
-- `extract_text_from_odt` (func, строка 285)
-- `_markup_to_text` (func, строка 295)
-- `extract_text_from_html` (func, строка 317)
-- `extract_text` (func, строка 325)
-- `read_document_path` (func, строка 363)
+- `detect_format` (func, строка 68)
+- `is_supported` (func, строка 73)
+- `_cap` (func, строка 78)
+- `decode_text` (func, строка 90)
+- `table_to_csv` (func, строка 102)
+- `table_to_csv._cell` (func, строка 111)
+- `_pypdf_reader` (func, строка 129)
+- `_pdf_with_pypdf` (func, строка 138)
+- `extract_text_from_pdf` (func, строка 155)
+- `extract_text_from_docx` (func, строка 175)
+- `extract_text_from_doc` (func, строка 184)
+- `extract_text_from_pptx` (func, строка 228)
+- `_xlsx_sheets` (func, строка 237)
+- `_xls_sheets` (func, строка 243)
+- `extract_text_from_excel` (func, строка 258)
+- `_rtf_converter` (func, строка 268)
+- `extract_text_from_rtf` (func, строка 283)
+- `extract_text_from_odt` (func, строка 305)
+- `_markup_to_text` (func, строка 315)
+- `extract_text_from_html` (func, строка 337)
+- `extract_text` (func, строка 345)
+- `read_document_path` (func, строка 383)
 
 ### `core/entity_sync.py`
 - `ensure_entity_folders_sync` (func, строка 38)
@@ -2272,16 +2273,16 @@
 - `get_tools` (func, строка 734)
 
 ### `core/i18n.py`
-- `_lang_dirs` (func, строка 29)
-- `discover_langs` (func, строка 43)
-- `get_langs` (func, строка 64)
-- `invalidate_langs_cache` (func, строка 69)
-- `_cached_langs` (func, строка 79)
-- `load_lang_data` (func, строка 84)
-- `t` (func, строка 93)
-- `lang_code` (func, строка 122)
-- `dumps_lang` (func, строка 141)
-- `dump_lang_file` (func, строка 151)
+- `_lang_dirs` (func, строка 30)
+- `discover_langs` (func, строка 44)
+- `get_langs` (func, строка 65)
+- `invalidate_langs_cache` (func, строка 70)
+- `_cached_langs` (func, строка 80)
+- `load_lang_data` (func, строка 85)
+- `t` (func, строка 94)
+- `lang_code` (func, строка 123)
+- `dumps_lang` (func, строка 142)
+- `dump_lang_file` (func, строка 152)
 
 ### `core/instructions.py`
 - `_root` (func, строка 28)
@@ -2410,16 +2411,16 @@
 - `render_block` (func, строка 525)
 
 ### `core/multimodal.py`
-- `MultimodalError` (class, строка 43)
-- `MultimodalError.__init__` (func, строка 54)
-- `_label` (func, строка 62)
-- `_not_assigned_message` (func, строка 67)
-- `resolve_model` (func, строка 76)
-- `detect_mime` (func, строка 120)
-- `load_image` (func, строка 131)
-- `analyze_image` (func, строка 165)
-- `generate_image` (func, строка 193)
-- `format_api_error` (func, строка 211)
+- `MultimodalError` (class, строка 44)
+- `MultimodalError.__init__` (func, строка 55)
+- `_label` (func, строка 63)
+- `_not_assigned_message` (func, строка 68)
+- `resolve_model` (func, строка 77)
+- `detect_mime` (func, строка 121)
+- `load_image` (func, строка 132)
+- `analyze_image` (func, строка 166)
+- `generate_image` (func, строка 194)
+- `format_api_error` (func, строка 212)
 
 ### `core/naming.py`
 - `normalize_lang` (func, строка 60)
@@ -6305,15 +6306,17 @@
 - `test_xlsx_quotes_cells_with_commas` (func, строка 169)
 - `test_pptx_marks_every_slide` (func, строка 180)
 - `test_rtf_extracts_plain_text` (func, строка 195)
-- `test_odt_reads_content_xml` (func, строка 206)
-- `test_html_drops_markup_and_keeps_lists` (func, строка 225)
-- `test_window_returns_offset_limit_and_remaining` (func, строка 244)
-- `test_max_chars_cuts_at_a_line_boundary` (func, строка 259)
-- `test_offset_beyond_the_end_returns_empty_text` (func, строка 269)
-- `test_broken_docx_degrades_to_a_warning` (func, строка 281)
-- `test_broken_pdf_degrades_to_a_warning` (func, строка 290)
-- `test_extract_text_never_raises_on_unknown_bytes` (func, строка 298)
-- `test_table_to_csv_skips_blank_rows_and_quotes` (func, строка 308)
+- `test_rtf_without_striprtf_falls_back_with_a_warning` (func, строка 206)
+- `test_rtf_without_striprtf_falls_back_with_a_warning._absent` (func, строка 215)
+- `test_odt_reads_content_xml` (func, строка 228)
+- `test_html_drops_markup_and_keeps_lists` (func, строка 247)
+- `test_window_returns_offset_limit_and_remaining` (func, строка 266)
+- `test_max_chars_cuts_at_a_line_boundary` (func, строка 281)
+- `test_offset_beyond_the_end_returns_empty_text` (func, строка 291)
+- `test_broken_docx_degrades_to_a_warning` (func, строка 303)
+- `test_broken_pdf_degrades_to_a_warning` (func, строка 312)
+- `test_extract_text_never_raises_on_unknown_bytes` (func, строка 320)
+- `test_table_to_csv_skips_blank_rows_and_quotes` (func, строка 330)
 
 ### `tests/test_dotjson_markup.py`
 - `test_json_prefixed_parameter_keeps_its_value` (func, строка 25)

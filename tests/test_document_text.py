@@ -203,6 +203,28 @@ def test_rtf_extracts_plain_text(tmp_path):
     assert '\\rtf1' not in result['text']
 
 
+def test_rtf_without_striprtf_falls_back_with_a_warning(tmp_path, monkeypatch):
+    """A missing striprtf must not lose the document or raise.
+
+    The package is not part of the declared dependency set, so the fallback
+    is the path a plain installation actually takes: control words are
+    stripped locally and the caller is told which package would improve the
+    result. Pinned here because the module must never depend on an optional
+    package being present.
+    """
+    def _absent(name, *args, **kwargs):
+        raise ImportError('No module named %r' % name)
+
+    monkeypatch.setattr(dt.importlib, 'import_module', _absent)
+    rtf = r'{\rtf1\ansi Курсовая работа}'
+    path = _write(tmp_path, 'legacy.rtf', rtf.encode('cp1251'))
+    result = dt.read_document_path(path)
+
+    assert result['ok'] is True
+    assert 'Курсовая' in result['text']
+    assert any('striprtf is not installed' in w for w in result['warnings'])
+
+
 def test_odt_reads_content_xml(tmp_path):
     content = (
         '<?xml version="1.0" encoding="UTF-8"?>'

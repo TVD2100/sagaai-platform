@@ -30,6 +30,7 @@ Text layout conventions (stable, so callers may rely on them):
 from __future__ import annotations
 
 import html
+import importlib
 import io
 import os
 import re
@@ -264,12 +265,31 @@ def extract_text_from_excel(data: bytes, filename: str) -> Tuple[str, List[str]]
 # ─── RTF / ODT / HTML ───────────────────────────────────────────────────────
 
 
-def extract_text_from_rtf(data: bytes) -> Tuple[str, List[str]]:
-    """Return the plain text of an RTF document."""
-    raw = decode_text(data)
+def _rtf_converter():
+    """Return striprtf's ``rtf_to_text``, or None when the package is absent.
+
+    The lookup goes through ``importlib`` on purpose: striprtf is not part of
+    the declared dependency set, so a static import would make the static
+    analysis depend on whether the package happens to be installed in the
+    checking environment - one machine reports a finding, another does not.
+    """
     try:
-        from striprtf.striprtf import rtf_to_text
+        module = importlib.import_module('striprtf.striprtf')
     except Exception:
+        return None
+    return getattr(module, 'rtf_to_text', None)
+
+
+def extract_text_from_rtf(data: bytes) -> Tuple[str, List[str]]:
+    """Return the plain text of an RTF document.
+
+    striprtf gives the accurate result when it is installed; without it the
+    control words are stripped by a local pass and the caller gets a warning
+    that names the remedy, so a missing package never loses the document.
+    """
+    raw = decode_text(data)
+    converter = _rtf_converter()
+    if converter is None:
         stripped = re.sub(r'\\\'[0-9a-fA-F]{2}|\\[a-zA-Z]+-?[0-9]*\s?', ' ', raw)
         stripped = stripped.replace('{', ' ').replace('}', ' ')
         return re.sub(r'[ \t]{2,}', ' ', stripped).strip(), [
@@ -277,7 +297,7 @@ def extract_text_from_rtf(data: bytes) -> Tuple[str, List[str]]:
             'install striprtf for accurate text'
         ]
     try:
-        return rtf_to_text(raw), []
+        return converter(raw), []
     except Exception as exc:
         return '', ['RTF read failed: %s' % exc]
 

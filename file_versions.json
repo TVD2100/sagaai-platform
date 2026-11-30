@@ -6,7 +6,7 @@
     "ru": "Навык, который поставляется каталогом, больше не предустанавливается из встроенных defaults, и установка такого навыка не создаёт вторую папку. Навык apple_vision_ocr объявлен поставляемым каталогом: при включённом маркетплейсе его папку не создаёт предустановка, и он ставится только из каталога. Синтетическая запись local/<папка>, которую получает папка, найденная до появления каталога, больше не считается сторонним владельцем: установка принимает существующую папку (adopt) вместо создания копии с суффиксом _2, а уникальность (type, runtime_slug) оставляет на одну папку ровно одну запись реестра.",
     "en": "A catalog-shipped skill is no longer preinstalled from the bundled defaults, and installing it does not create a second folder. The apple_vision_ocr skill is declared catalog-shipped: with the marketplace on, nothing seeds its folder and it installs from the catalog only. The synthetic local/<folder> row that a folder found before the catalog receives no longer counts as a foreign owner: the install adopts the existing folder instead of creating a suffixed _2 copy, and the UNIQUE (type, runtime_slug) constraint keeps exactly one registry row per folder."
   },
-  "updated": "2026-11-30T18:20:22+00:00",
+  "updated": "2026-11-30T21:05:29+00:00",
   "units": {
     "core": {
       "version": "3.6.1",
@@ -140,16 +140,24 @@
           "sha256": "0860742a786662ee203905ac41ffbd6910b49d509c449047f137406efaf62362"
         },
         "core/i18n.py": {
-          "version": "1.1.0",
-          "sha256": "d4d5de7697df093b9a60632ec5faeee479f1027a8cd5df23204e271c51a4247c"
+          "version": "1.1.1",
+          "sha256": "313efeb76b11e68d5d27277fb2451cca04d9d9022accd3656e74adaa186a97e1",
+          "note": {
+            "ru": "Честные Optional-аннотации t() и lang_code(): значение по умолчанию None больше не противоречит объявленному str.",
+            "en": "Honest Optional annotations for t() and lang_code(): the None default no longer contradicts the declared str."
+          }
         },
         "core/instructions.py": {
           "version": "1.1.2",
           "sha256": "87f3451844bb1461588802429e8f36af02cc9585be3c274f556ac08b73f4a44b"
         },
         "core/multimodal.py": {
-          "version": "1.2.1",
-          "sha256": "3a65227365de9e5b47692bbdedf2348a0f76fa8ce8eea1d7aa08e15844791c4a"
+          "version": "1.2.2",
+          "sha256": "a9a9a426137a7512356633641caff7f8730e5eb1416b8e080c621107a744b8b3",
+          "note": {
+            "ru": "Optional-аннотации resolve_model, analyze_image и generate_image: необязательные параметры объявлены как Optional вместо значения по умолчанию None при типе без None.",
+            "en": "Optional annotations for resolve_model, analyze_image and generate_image: optional parameters are declared Optional instead of defaulting to None under a non-optional type."
+          }
         },
         "core/orchestrator_folders.py": {
           "version": "2.0.1",
@@ -372,8 +380,8 @@
           "sha256": "1cfa1d0cedbf4a75ea5435d566b1d00a145252bc374cd9445eac4bda5bc44103"
         },
         "scripts/regenerate_project_map.py": {
-          "version": "1.16.0",
-          "sha256": "9b09cfedb83283f68d35d237d7511e285ff4343e9ef168d10c7bb3f802092c52",
+          "version": "1.16.1",
+          "sha256": "73f7d25eb1bcdf11c70ff55ef0ed34c32250c0a60598fc68266610de6128666d",
           "note": {
             "ru": "Описания в карте: сценарий установки поверх уже существующей папки навыка, правило CATALOG_ONLY_SKILLS в сидинге defaults и синтетическая запись local/<папка> как описание той же папки, а не стороннего владельца.",
             "en": "Map descriptions: the scenario of installing over an existing skill folder, the CATALOG_ONLY_SKILLS rule in the defaults seeding and the synthetic local/<folder> row as a description of that same folder rather than a foreign owner."
@@ -1544,12 +1552,20 @@
           }
         },
         "core/document_text.py": {
-          "version": "1.1.0",
-          "sha256": "617e7a97499bd1a1313345f30d7d8ce98444acbf3eee5b988e0720c19fb7b89f"
+          "version": "1.1.1",
+          "sha256": "7aa3a64e66f9421c53aeb3af1ae2c35e9258f0406defe58fc12045a8b04290ac",
+          "note": {
+            "ru": "Импорт striprtf стал ленивым: необязательный пакет больше не порождает находку статического анализа только там, где его нет, поэтому гейт типов перестал зависеть от окружения проверки.",
+            "en": "The striprtf import is lazy: an optional package no longer produces a static-analysis finding only where it is absent, so the type gate stopped depending on the checking environment."
+          }
         },
         "tests/test_document_text.py": {
-          "version": "1.0.1",
-          "sha256": "046e4fa8e7b1e58b9f06241128b1b674b3890a4c69e853b264eb8f7daeeaca87"
+          "version": "1.0.2",
+          "sha256": "aafb7ab45ea80410ea61706127274136818d1ff3ca54a208650ee87ac2e467e2",
+          "note": {
+            "ru": "Тест на извлечение RTF без striprtf: подменяет importlib.import_module на ImportError и проверяет, что текст всё равно извлекается, а в warnings есть подсказка об отсутствующем пакете.",
+            "en": "Test for RTF extraction without striprtf: it replaces importlib.import_module with an ImportError and checks that the text is still extracted and warnings mention the missing package."
+          }
         },
         "tests/test_read_document.py": {
           "version": "1.0.1",
@@ -2564,11 +2580,11 @@
           "sha256": "fa4d24ecc1e4fcd67e996461ee7ec7169874fa51d74d0db22922ef7bcf5b8900"
         },
         "pyright_budget.json": {
-          "version": "1.0.2",
-          "sha256": "f943b76203b0e1e19355425a6c7d364f94d7ed9bbfd6df05eb4e8d886217e676",
+          "version": "1.0.3",
+          "sha256": "eff734722bc52a9cf24ca4a005b2f919507258e9db343c8204d722fa39d86952",
           "note": {
-            "ru": "Потолок ошибок типов снижен 424 -> 420 по фактическому уровню после среза оркестрации.",
-            "en": "The type-error ceiling lowered 424 -> 420 to the actual level after the orchestration slice."
+            "ru": "Потолок ошибок типов снижен 420 -> 409: гейт больше не зависит от окружения, находки по опциональным пакетам и ложные Optional-контракты устранены.",
+            "en": "The type-error ceiling lowered 420 -> 409: the gate no longer depends on the checking environment, findings from an optional package and false Optional contracts are fixed."
           }
         },
         "tests/test_api_golden.py": {
@@ -3864,8 +3880,8 @@
   },
   "selectable": {
     "ARCHITECTURE.md": {
-      "version": "1.89.0",
-      "sha256": "505df7e5632227d4b0bbf06e36b0d250542fb0547c546c9489e671fed637477c",
+      "version": "1.89.1",
+      "sha256": "62ce8fd7c86a0a8f2b5bb27e8e01175378928f5fe15e2b2a225ede7dd8a6eb5c",
       "note": {
         "ru": "Библиотека навыков и маркетплейс: правило CATALOG_ONLY_SKILLS против двойной папки и матрица конфликтов, где синтетическая запись local/<папка> не считается сторонним владельцем, поэтому установка идёт веткой adopt.",
         "en": "Skills library and marketplace: the CATALOG_ONLY_SKILLS rule against a duplicate folder, and the conflict matrix where the synthetic local/<folder> row is not a foreign owner, so the install takes the adopt branch."
@@ -3880,8 +3896,8 @@
       }
     },
     "PROJECT_MAP.md": {
-      "version": "1.88.0",
-      "sha256": "9ae168f3c8023fc7f4c2623725f0c41e6c41ca3d6220a16f5fefe467a77bfaa1",
+      "version": "1.88.1",
+      "sha256": "9d93fe267f85882f1fcf8b669a40f392472dded112d87c168ad89e1b85f649b5",
       "note": {
         "ru": "Карта пересобрана после изменения сидинга навыков и матрицы конфликтов: роли затронутых модулей и новый сценарный тест установки поверх существующей папки.",
         "en": "The map is regenerated after the skill-seeding and conflict-matrix change: the roles of the affected modules and the new scenario test for installing over an existing folder."
@@ -4288,8 +4304,8 @@
       }
     },
     "AGENT.md": {
-      "version": "1.69.0",
-      "sha256": "6739863f3f11b89401057543865b82b633ab23eae8dbe2b695b41425d5abff9e",
+      "version": "1.69.1",
+      "sha256": "caf1e0eb02cdedbbe0bb48918e4fe9820a5270f1595609c56e7e884b406b5980",
       "note": {
         "ru": "Предустановка навыка: навык, поставляемый каталогом, объявляется в CATALOG_ONLY_SKILLS и при включённом маркетплейсе не сеется из defaults/skills; папка, найденная до каталога, принимается установкой вместо создания копии с суффиксом.",
         "en": "Skill preinstall: a catalog-shipped skill is declared in CATALOG_ONLY_SKILLS and is not seeded from defaults/skills while the marketplace is on; a folder that predates the catalog is adopted by the install instead of gaining a suffixed copy."

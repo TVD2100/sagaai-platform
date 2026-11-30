@@ -18,6 +18,7 @@ No streamlit imports.
 """
 import base64
 import os
+from typing import Optional
 
 from core.api_errors import APIError, api_error_message
 from core.api_layer import send_image_generation_request, send_vision_request
@@ -73,7 +74,7 @@ def _not_assigned_message(kind: str) -> str:
     )
 
 
-def resolve_model(kind: str, *, config: dict = None) -> tuple:
+def resolve_model(kind: str, *, config: Optional[dict] = None) -> tuple:
     """Return the validated (service, model) pair assigned for *kind*.
 
     *kind* is :data:`VISION` or :data:`IMAGE`; *config* overrides the
@@ -163,8 +164,8 @@ def load_image(path: str) -> dict:
 
 
 def analyze_image(images: list, prompt: str, *,
-                  max_tokens: int = None, temperature: float = None,
-                  config: dict = None) -> dict:
+                  max_tokens: Optional[int] = None, temperature: Optional[float] = None,
+                  config: Optional[dict] = None) -> dict:
     """Analyze images with the assigned vision model.
 
     *images* - file paths (JPEG/PNG/WebP); *prompt* - the analysis task.
@@ -190,7 +191,7 @@ def analyze_image(images: list, prompt: str, *,
             "text": text, "images": len(loaded)}
 
 
-def generate_image(prompt: str, *, config: dict = None) -> dict:
+def generate_image(prompt: str, *, config: Optional[dict] = None) -> dict:
     """Generate an image from a text prompt with the assigned image model.
 
     Returns {"ok": True, "service", "model", "mime", "data"} where *data*

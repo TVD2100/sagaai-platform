@@ -22,6 +22,7 @@ depending on unordered intermediate containers.
 import json
 import os
 from functools import lru_cache
+from typing import Optional
 
 from core.paths import LANGS_DIR
 
@@ -90,7 +91,7 @@ def load_lang_data(fpath: str) -> dict:
         return {}
 
 
-def t(key: str, lang: str = None, **kwargs) -> str:
+def t(key: str, lang: Optional[str] = None, **kwargs) -> str:
     """
     Translate *key* using language *lang* (display name).
     Falls back to the first available language, then to English (en.json),
@@ -119,7 +120,7 @@ def t(key: str, lang: str = None, **kwargs) -> str:
     return key.format(**kwargs) if kwargs else key
 
 
-def lang_code(lang: str = None) -> str:
+def lang_code(lang: Optional[str] = None) -> str:
     """Return the translation code (en / ru / zh) of an interface language.
 
     *lang* is a display name such as "Русский" (the value stored in
