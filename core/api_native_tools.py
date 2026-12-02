@@ -19,10 +19,25 @@ not by code.
 from __future__ import annotations
 
 import json
+import logging
+import re
 from typing import Any, Dict, Iterable, List, Optional
 
 #: Catalog key that lists model-name prefixes accepting native tools.
 NATIVE_TOOLS_KEY = 'native_tools_models'
+
+log = logging.getLogger('core.api_native_tools')
+
+#: Provider-side rule for a function name. A provider validates the WHOLE
+#: ``tools`` array against it and rejects the request on a single bad entry,
+#: so one malformed catalog name would break every turn of the agent. The
+#: specs therefore drop such entries instead of sending them.
+_TOOL_NAME_RE = re.compile(r'^[a-zA-Z0-9_-]{1,64}$')
+
+
+def _valid_tool_name(name: Any) -> bool:
+    '''Return True when *name* is acceptable as a provider function name.'''
+    return bool(_TOOL_NAME_RE.match(str(name or '')))
 
 
 def native_tools_enabled(service: Optional[dict], model: str) -> bool:
@@ -132,11 +147,15 @@ def build_native_tool_specs(entries: Optional[Iterable[Any]],
     '''
     specs: List[Dict[str, Any]] = []
     known = args_map if isinstance(args_map, dict) else {}
+    dropped: List[str] = []
     for entry in entries or []:
         if not isinstance(entry, dict):
             continue
         name = str(entry.get('name') or '').strip()
         if not name:
+            continue
+        if not _valid_tool_name(name):
+            dropped.append(name)
             continue
         properties: Dict[str, Any] = {}
         required: List[str] = []
@@ -160,6 +179,11 @@ def build_native_tool_specs(entries: Optional[Iterable[Any]],
             'description': str(entry.get('desc') or '').strip(),
             'parameters': parameters,
         })
+    if dropped:
+        log.warning(
+            'Native tools: %d catalog name(s) dropped as invalid for the '
+            'provider: %s', len(dropped), ', '.join(dropped[:5]),
+        )
     return specs
 
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.

@@ -2,11 +2,11 @@
 
 Автоматически поддерживается DevAgent. Структура - детерминированная, описания назначения файлов - генерируются моделью. Файл генерируемый: не правьте его вручную - для обновления выполните регенерацию (генератор проекта или write_project_map с полным словарём описаний).
 
-- Обновлено: `2026-11-30T21:10:16+00:00`
+- Обновлено: `2026-12-02T07:02:44+00:00`
 - Файлов: **929**
 - Состав: только файлы, публикуемые на GitHub (units + selectable из file_versions.json)
-- Python-символов: **12191**
-- Отпечаток содержимого: `sha256:9d4dab87d9cd08d174683357ee76baf6ccc30df8245a3edfdc341a5ab9f95e18` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
+- Python-символов: **12200**
+- Отпечаток содержимого: `sha256:6e14f1036351b4f7a875aead7d04c05dea5335f6178f8fc666532a1af6b206a6` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
 - Языки: Config: 2, JSON: 39, Markdown: 44, PEM certificate: 1, Python: 843, TOML: 2, Text: 2
 
 ## Файлы и назначение
@@ -89,7 +89,7 @@
 | `core/api_history_guard.py` | Python | Prompt-injection guard: tool results are marked as data before the request is sent, and the sanitized marker is parsed back | - |
 | `core/api_http.py` | Python | Transport HTTP policy: TLS switches, the retry budget (retry_call, _retry_params), error-body extraction and the request timeouts | - |
 | `core/api_layer.py` | Python | Facade of the LLM transport: send_request (phase helpers _resolve_chat_service, _resolve_generation_settings, _compose_user_content, _resolve_tool_options, _run_with_retry), _do_request over the _AUTH_HANDLERS table, test_connection over the _PROBES table, the vision/image transports (send_vision_request with its _vision_content_parts and _vision_answer_text helpers, send_image_generation_request) and the wrappers of the patchable surface (_assistant_web_search_config); re-exports the provider modules so existing monkeypatch points keep working | - |
-| `core/api_native_tools.py` | Python | _(описание не задано)_ | - |
+| `core/api_native_tools.py` | Python | Native tool channel for providers that take a tools array instead of the fenced-JSON protocol: native_tools_enabled decides by the catalog's native_tools_models prefixes, build_native_tool_specs turns catalog entries into JSON-schema function specs, _parse_arguments and tool_calls_to_markup convert native calls back into the same fenced-JSON path so accounting, confirmations and argument validation stay shared; a name failing the provider rule [A-Za-z0-9_-] capped at 64 chars is dropped with a warning, because the provider rejects the whole tools array over one bad entry - the agent keeps running without that tool instead of failing every turn | - |
 | `core/api_payload.py` | Python | Request assembly: output limits, tools normalisation, token estimation, the structured-output formats for Responses and chat/completions, and the wire-field filter for outgoing messages | - |
 | `core/api_reasoning.py` | Python | Chain-of-thought that a thinking model inlines into the answer text itself: strip_reasoning drops closed blocks whole, runs an unclosed opener up to the next fenced payload (the model alternates reasoning and output), and keeps only the prose before an opener that never reaches one; the transport layer and the chat feed share this rule so reasoning is never shown, parsed as a tool call or persisted | - |
 | `core/api_responses.py` | Python | Parsing of Responses API bodies: visible text assembly with the inlined chain-of-thought removed through api_reasoning, failure and truncation diagnostics, JSON unwrapping and schema-rejection detection | - |
@@ -129,7 +129,7 @@
 | `core/i18n.py` | Python | Language discovery and translation helper t() | - |
 | `core/instructions.py` | Python | CRUD for internal instructions (Assistant Creator, Employee Creator) | - |
 | `core/mcp_client.py` | Python | MCP client, dual transport (stdlib only, no official SDK): McpClient (stdio) - Popen without shell, initialize/initialized handshake, per-process tools/list cache, text-only tools/call, 30/60s timeouts with termination and connection lockout, process registry, stderr to log; McpHttpClient (http) - POST requests with JSON or SSE responses, Mcp-Session-Id replay, Authorization header from an auth_header template resolved with the decrypted secrets per request (empty secrets skip the header), client cache dropped after secret updates; shared inputSchema translation into platform tool parameters | - |
-| `core/mcp_tools.py` | Python | MCP tools for orchestrators: static mcp_list_tools/mcp_call_tool and dynamic mcp__<conn>__<tool> tools with a reverse registry and a 60s discovery cache; env_json decrypted only for the server process; http transport branches; untrusted server data sanitized | - |
+| `core/mcp_tools.py` | Python | MCP tools for orchestrators: static mcp_list_tools/mcp_call_tool and dynamic mcp__<conn>__<tool> tools with a reverse registry and a 60s discovery cache; catalog names are sanitized to the provider rule [A-Za-z0-9_-] capped at 64 chars over the whole name incl. the mcp__<conn>__ prefix (a dot in a server tool name is replaced, never passed through, because one bad entry makes the provider reject the entire tools array), while the original server name stays the reverse-registry key so the call still reaches the server with its dot; env_json decrypted only for the server process; http transport branches; untrusted server data sanitized | - |
 | `core/memory_migration.py` | Python | Migration of a legacy <project>/<slug>_data folder into the central agents_data root: a read-only plan with per-file actions, a copy verified by size and sha256 before any success is reported, conflicts reported instead of merged, the source folder never deleted and a dry-run by default | - |
 | `core/memory_profile.py` | Python | Declared long-term memory of an employee: normalises the levels of config.memory_profile (always / on_demand / search with read budgets and declared columns), reads and appends records, searches a level without loading it whole, rotates the oldest tail into an archive and renders the Memory profile block for the prompt | - |
 | `core/multimodal.py` | Python | Vision/image model resolution + analyze_image/generate_image wrappers (core.multimodal); the analysis reply is fenced as DATA_FROM_IMAGE and reported as untrusted data | - |
@@ -386,7 +386,7 @@
 | `tests/test_gateway_runner.py` | Python | Unit tests of the transport-neutral dialog runner: a step, the outcome, the callbacks and the failure path | - |
 | `tests/test_gigachat_cache_session_step.py` | Python | Tests of the prompt-cache session: the loop step passes the thread id as session_id to every model call, so a provider whose cache is bound to a dialogue keeps one slot per chat | - |
 | `tests/test_gigachat_cache_zone.py` | Python | Unit: the GigaChat flagship output limit - both catalog copies declare a tenth of the 1M window, stay identical, and _clamp_max_tokens tames an oversized config value | - |
-| `tests/test_gigachat_native_tools.py` | Python | _(описание не задано)_ | - |
+| `tests/test_gigachat_native_tools.py` | Python | Native tool channel tests: enabling by model-id prefix across the shipped service catalogs (AI Studio, Cloud.ru, Yandex AI Studio), provider brand versus model family, the known WORKSPACE_TOOL_ARGS schema and the permissive fallback for an unknown tool, and the name guard - an entry the provider would reject never reaches the tools array, while the accepted and rejected sets are checked against the same rule the guard implements | - |
 | `tests/test_gigachat_session_header.py` | Python | Unit: GigaChat AI Studio declares the session header, extra_headers_for fills the dialog id, and a template that needs an id is dropped without one | - |
 | `tests/test_gigachat_usage_accounting.py` | Python | Unit: token accounting of GigaChat AI Studio - the cache-exclusive prompt counter is restored to the full size, the share stays a true percentage, and a catalog without the flag is unchanged | - |
 | `tests/test_github_connector_rest.py` | Python | Unit tests for the GitHub REST connector (mock sessions) | - |
@@ -430,7 +430,7 @@
 | `tests/test_marketplace_updates.py` | Python | Unit tests for updates: version comparison, per-entity refusals (platform, code, licence), the conflict policy during an update and the applied report | - |
 | `tests/test_marketplace_updates_types.py` | Python | Unit tests for updates across entity types: the type-aware registry lookup, the installer-backed update path for agents and bases instead of the skill-only resolver, and the hashing area of a base | - |
 | `tests/test_markup_notice_neutral.py` | Python | Unit: the tool-call reminder names the format without naming the dialect, the validator hint does the same, and a JSON-only step receives no reminder | - |
-| `tests/test_mcp_catalog.py` | Python | MCP catalog tests: the catalog branch with an enabled connection, disabled_tools gating on mcp__ tools, a startup/list failure keeps the catalog healthy, secrets do not leak | storage |
+| `tests/test_mcp_catalog.py` | Python | MCP catalog tests: the catalog branch with an enabled connection, disabled_tools gating on mcp__ tools, a startup/list failure keeps the catalog healthy, secrets do not leak; provider-safe naming - a dotted server tool name becomes a valid catalog name, the whole name stays within 64 chars with the mcp__<conn>__ prefix reserved first, names that collide after sanitizing collapse to one entry, the callable name equals its catalog name, and a live-catalog invariant checks every orchestrator against the provider rule | storage |
 | `tests/test_mcp_client.py` | Python | MCP client tests with a stdlib mini JSON-RPC server fixture: handshake and bad-version start, tools/list with caching, call success/isError/rpc-error, non-text result rejection, broken command, dead process, timeout with termination and lockout, process registry, stderr, schema translation, http auth-header resolution (empty placeholders skip the header, the OAuth scheme survives resolution while Bearer never appears), HTTP code hints and a 403 message that exposes no secrets | - |
 | `tests/test_memory_dir_config.py` | Python | Unit tests for the memory_dir setting and the deletion cascade: config storage, an empty value removes the key, the resolver sources, the central default, the explicit scopes and the memory archived on employee delete | - |
 | `tests/test_memory_migration.py` | Python | Unit tests for the legacy-folder migration: a plan without writes, a verified copy, conflict and missing-source reporting, and the dry-run and apply modes of the CLI | - |
@@ -1656,13 +1656,14 @@
 - `test_connection` (func, строка 1079)
 
 ### `core/api_native_tools.py`
-- `native_tools_enabled` (func, строка 28)
-- `_parse_arguments` (func, строка 45)
-- `_call_name` (func, строка 65)
-- `_call_arguments` (func, строка 77)
-- `tool_calls_to_markup` (func, строка 87)
-- `merge_native_answer` (func, строка 106)
-- `build_native_tool_specs` (func, строка 122)
+- `_valid_tool_name` (func, строка 38)
+- `native_tools_enabled` (func, строка 43)
+- `_parse_arguments` (func, строка 60)
+- `_call_name` (func, строка 80)
+- `_call_arguments` (func, строка 92)
+- `tool_calls_to_markup` (func, строка 102)
+- `merge_native_answer` (func, строка 121)
+- `build_native_tool_specs` (func, строка 137)
 
 ### `core/api_payload.py`
 - `_get_model_max_tokens` (func, строка 21)
@@ -2359,26 +2360,27 @@
 - `drop_client` (func, строка 1123)
 
 ### `core/mcp_tools.py`
-- `McpToolError` (class, строка 81)
-- `_get_conn_id` (func, строка 88)
-- `_enabled_mcp_conn_ids` (func, строка 96)
-- `_load_connection` (func, строка 115)
-- `_client_for` (func, строка 158)
-- `_sanitize_desc` (func, строка 189)
-- `_dynamic_tool_name` (func, строка 196)
-- `_normalize_tools` (func, строка 203)
-- `_discover_tools` (func, строка 240)
-- `_describe_dynamic_tool` (func, строка 276)
-- `_make_dynamic_fn` (func, строка 293)
-- `_make_dynamic_fn._invoke` (func, строка 296)
-- `_call_server_tool` (func, строка 304)
-- `get_static_tools` (func, строка 328)
-- `mcp_list_tools` (func, строка 333)
-- `mcp_call_tool` (func, строка 368)
-- `test_connection` (func, строка 405)
-- `collect_catalog_entries` (func, строка 435)
-- `build_dynamic_tools` (func, строка 460)
-- `clear_discovery_cache` (func, строка 488)
+- `McpToolError` (class, строка 92)
+- `_get_conn_id` (func, строка 99)
+- `_enabled_mcp_conn_ids` (func, строка 107)
+- `_load_connection` (func, строка 126)
+- `_client_for` (func, строка 169)
+- `_sanitize_desc` (func, строка 200)
+- `_dynamic_tool_name` (func, строка 207)
+- `_sanitized_tool_name` (func, строка 221)
+- `_normalize_tools` (func, строка 234)
+- `_discover_tools` (func, строка 270)
+- `_describe_dynamic_tool` (func, строка 306)
+- `_make_dynamic_fn` (func, строка 323)
+- `_make_dynamic_fn._invoke` (func, строка 326)
+- `_call_server_tool` (func, строка 334)
+- `get_static_tools` (func, строка 358)
+- `mcp_list_tools` (func, строка 363)
+- `mcp_call_tool` (func, строка 398)
+- `test_connection` (func, строка 435)
+- `collect_catalog_entries` (func, строка 465)
+- `build_dynamic_tools` (func, строка 490)
+- `clear_discovery_cache` (func, строка 518)
 
 ### `core/memory_migration.py`
 - `_files_below` (func, строка 38)
@@ -6565,6 +6567,8 @@
 - `test_yandex_only_deepseek_receives_tool_specs` (func, строка 199)
 - `test_specs_carry_the_known_arguments` (func, строка 211)
 - `test_specs_fall_back_to_a_permissive_schema` (func, строка 224)
+- `test_specs_drop_names_the_provider_would_reject` (func, строка 234)
+- `test_specs_name_pattern_matches_the_provider_rule` (func, строка 255)
 
 ### `tests/test_gigachat_session_header.py`
 - `test_catalog_declares_the_session_header` (func, строка 27)
@@ -7628,16 +7632,21 @@
 - `test_invalid_markup_result_key_is_neutral` (func, строка 47)
 
 ### `tests/test_mcp_catalog.py`
-- `isolated_data_dir` (func, строка 36)
-- `orch_slug` (func, строка 89)
-- `_make_connection` (func, строка 96)
-- `test_catalog_contains_static_mcp_tools_without_connections` (func, строка 120)
-- `test_catalog_contains_static_and_dynamic_mcp_tools` (func, строка 127)
-- `test_catalog_description_does_not_include_env_suffix` (func, строка 142)
-- `test_connection_catalog_returns_empty_without_enabled_mcp` (func, строка 151)
-- `test_disabled_static_tools_vanish_from_catalog_and_block` (func, строка 165)
-- `test_disabled_dynamic_tool_vanish_from_catalog_and_block` (func, строка 176)
-- `test_env_json_secret_never_appears_in_catalog_or_payload` (func, строка 191)
+- `isolated_data_dir` (func, строка 37)
+- `orch_slug` (func, строка 90)
+- `_make_connection` (func, строка 97)
+- `test_catalog_contains_static_mcp_tools_without_connections` (func, строка 121)
+- `test_catalog_contains_static_and_dynamic_mcp_tools` (func, строка 128)
+- `test_catalog_description_does_not_include_env_suffix` (func, строка 143)
+- `test_connection_catalog_returns_empty_without_enabled_mcp` (func, строка 152)
+- `test_disabled_static_tools_vanish_from_catalog_and_block` (func, строка 166)
+- `test_disabled_dynamic_tool_vanish_from_catalog_and_block` (func, строка 177)
+- `test_dotted_server_tool_name_becomes_a_valid_catalog_name` (func, строка 195)
+- `test_catalog_name_stays_within_the_provider_length_limit` (func, строка 213)
+- `test_duplicate_after_sanitizing_keeps_one_entry` (func, строка 224)
+- `test_dynamic_fn_exposes_the_catalog_name` (func, строка 237)
+- `test_every_catalog_name_is_a_valid_provider_function_name` (func, строка 250)
+- `test_env_json_secret_never_appears_in_catalog_or_payload` (func, строка 270)
 
 ### `tests/test_mcp_client.py`
 - `_start` (func, строка 40)

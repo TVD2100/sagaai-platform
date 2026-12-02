@@ -229,3 +229,46 @@ def test_specs_fall_back_to_a_permissive_schema():
     assert params['properties'] == {}
     assert 'required' not in params
     assert params['additionalProperties'] is True
+
+
+def test_specs_drop_names_the_provider_would_reject():
+    '''One invalid name rejects the whole tools array, so it must never ship.
+
+    A provider validates every entry against ``^[a-zA-Z0-9_-]+$`` and answers
+    HTTP 400 on a single offender - which would break every turn of the agent
+    rather than the one tool that is malformed.  A dotted MCP server tool name
+    (``mail.search_messages``) used to reach this point unsanitized.
+    '''
+    from core.api_native_tools import build_native_tool_specs
+
+    entries = [
+        {'name': 'read_file', 'desc': 'Valid'},
+        {'name': 'mail.search_messages', 'desc': 'Dotted name'},
+        {'name': 'with space', 'desc': 'Space'},
+        {'name': 'x' * 65, 'desc': 'Too long'},
+        {'name': '', 'desc': 'Empty'},
+    ]
+    specs = build_native_tool_specs(entries, {})
+    assert [s['name'] for s in specs] == ['read_file']
+
+
+def test_specs_name_pattern_matches_the_provider_rule():
+    '''The guard and the provider rule must not drift apart.
+
+    The provider rule has two parts - the character set and the 64-character
+    limit - and a name must satisfy both.  The guard applies exactly the same
+    rule, so it is written out here in full rather than approximated.
+    '''
+    import re
+
+    from core.api_native_tools import _valid_tool_name
+
+    provider = re.compile(r'^[a-zA-Z0-9_-]{1,64}$')
+    accepted = ['a', 'A-1_b', 'x' * 64, 'ghr_read_file', 'mcp__7ecc48cb__mail_search_messages']
+    rejected = ['a.b', 'a b', '', 'x' * 65, 'кириллица', 'a/b']
+    for name in accepted:
+        assert _valid_tool_name(name), name
+        assert provider.match(name), name
+    for name in rejected:
+        assert not _valid_tool_name(name), name
+        assert not provider.match(name), name

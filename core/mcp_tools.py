@@ -49,8 +49,19 @@ log = logging.getLogger("core.mcp_tools")
 _DISCOVERY_TTL: float = 60.0
 _MAX_DYNAMIC_TOOLS_PER_CONNECTION: int = 32
 _MAX_DESC_LEN: int = 300
+
+#: Provider-side limit for a function name. A single name that breaks the
+#: pattern or the length rejects the WHOLE tools array with HTTP 400, so the
+#: catalog must never emit one.
+_MAX_TOOL_NAME_LEN: int = 64
+
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]")
-_DYNAMIC_TOOL_NAME_RE = re.compile(r"[^A-Za-z0-9._-]")
+
+#: Everything outside ``[A-Za-z0-9_-]`` is replaced. Providers validate tool
+#: names against ``^[a-zA-Z0-9_-]+$``; a dot is a routine character in MCP
+#: server tool names (``mail.search_messages``), so it is sanitized like any
+#: other symbol instead of being passed through.
+_DYNAMIC_TOOL_NAME_RE = re.compile(r"[^A-Za-z0-9_-]")
 
 _catalog_cache: Dict[str, Tuple[float, Optional[List[Dict[str, Any]]], str]] = {}
 _cache_lock = threading.Lock()
@@ -194,10 +205,30 @@ def _sanitize_desc(value: Any) -> str:
 
 
 def _dynamic_tool_name(conn_id: str, server_name: str) -> str:
-    """Build the catalog name ``mcp__<conn_id>__<sanitized tool name>``."""
-    sanitized = _DYNAMIC_TOOL_NAME_RE.sub("_", server_name.strip())[:64]
+    """Build the catalog name ``mcp__<conn_id>__<sanitized tool name>``.
+
+    The result is a valid provider function name: only ``[A-Za-z0-9_-]``
+    characters and at most ``_MAX_TOOL_NAME_LEN`` long. A single name that
+    breaks either rule makes the provider reject the whole ``tools`` array,
+    so the budget is measured on the assembled name and the fixed
+    ``mcp__<conn_id>__`` prefix is reserved first.
+    """
+    prefix = f"mcp__{conn_id}__"
+    budget = max(1, _MAX_TOOL_NAME_LEN - len(prefix))
+    return prefix + _sanitized_tool_name(server_name, budget)
+
+
+def _sanitized_tool_name(server_name: str, max_len: int = _MAX_TOOL_NAME_LEN) -> str:
+    """Return the server-side part of a dynamic tool name, provider-safe.
+
+    ``mail.search_messages`` becomes ``mail_search_messages``: a dot is not a
+    valid character of a provider function name, and a single invalid entry
+    makes the provider reject the whole ``tools`` array. *max_len* caps the
+    part so that the assembled catalog name fits the provider limit.
+    """
+    sanitized = _DYNAMIC_TOOL_NAME_RE.sub("_", str(server_name or "").strip())
     sanitized = sanitized.strip("_") or "tool"
-    return f"mcp__{conn_id}__{sanitized}"
+    return sanitized[:max(1, max_len)]
 
 
 def _normalize_tools(raw: Any) -> List[Dict[str, Any]]:
@@ -219,8 +250,7 @@ def _normalize_tools(raw: Any) -> List[Dict[str, Any]]:
         if not isinstance(raw_name, str) or not raw_name.strip():
             continue
         server_name = raw_name.strip()
-        key = _DYNAMIC_TOOL_NAME_RE.sub("_", server_name)[:64]
-        clean = key.strip("_") or "tool"
+        clean = _sanitized_tool_name(server_name)
         if clean in seen:
             continue
         seen.add(clean)
@@ -296,7 +326,7 @@ def _make_dynamic_fn(conn_id: str, server_name: str):
     def _invoke(**kwargs: Any) -> Dict[str, Any]:
         return _call_server_tool(conn_id, server_name, kwargs)
 
-    _invoke.__name__ = f"mcp__{conn_id}__{server_name}"
+    _invoke.__name__ = _dynamic_tool_name(conn_id, server_name)
     _invoke.__doc__ = f"MCP server tool '{server_name}' of connection '{conn_id}'."
     return _invoke
 

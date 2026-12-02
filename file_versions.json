@@ -380,11 +380,11 @@
           "sha256": "1cfa1d0cedbf4a75ea5435d566b1d00a145252bc374cd9445eac4bda5bc44103"
         },
         "scripts/regenerate_project_map.py": {
-          "version": "1.16.1",
-          "sha256": "73f7d25eb1bcdf11c70ff55ef0ed34c32250c0a60598fc68266610de6128666d",
+          "version": "1.16.2",
+          "sha256": "2075df8c4070476f4c14e137207e0b7598cc49f0bd0852258d74387d5cbdcce1",
           "note": {
-            "ru": "Описания в карте: сценарий установки поверх уже существующей папки навыка, правило CATALOG_ONLY_SKILLS в сидинге defaults и синтетическая запись local/<папка> как описание той же папки, а не стороннего владельца.",
-            "en": "Map descriptions: the scenario of installing over an existing skill folder, the CATALOG_ONLY_SKILLS rule in the defaults seeding and the synthetic local/<folder> row as a description of that same folder rather than a foreign owner."
+            "ru": "Описания ролей: санитайзер имён MCP-инструментов, защитная фильтрация native-спецификаций, тесты обоих уровней и ранее не описанный core/api_native_tools.py.",
+            "en": "Role descriptions: the MCP tool-name sanitizer, the native-spec name guard, the tests of both layers and the previously undescribed core/api_native_tools.py."
           }
         },
         "scripts/verify_manifest.py": {
@@ -1364,16 +1364,24 @@
           }
         },
         "core/mcp_tools.py": {
-          "version": "1.1.1",
-          "sha256": "0e966530d5ad3d0c918fe3604721226fc2ecb1f3929a3a263926ed66ba595c90"
+          "version": "1.1.2",
+          "sha256": "08325703735cb69696c2e8ac9abb4238c2b89931ac746017bbb8ddb1815cd85b",
+          "note": {
+            "ru": "MCP: имя инструмента приводится к провайдерскому паттерну [A-Za-z0-9_-] и укладывается в 64 символа вместе с префиксом mcp__<коннектор>__, поэтому серверное имя с точкой больше не рушит native-tools запрос целиком.",
+            "en": "MCP: имя инструмента приводится к провайдерскому паттерну [A-Za-z0-9_-] и укладывается в 64 символа вместе с префиксом mcp__<коннектор>__, поэтому серверное имя с точкой больше не рушит native-tools запрос целиком."
+          }
         },
         "tests/fixtures/mcp_demo_server.py": {
           "version": "1.0.0",
           "sha256": "757c38f58939d2f535806e7fdd4822192b940d8d0df9c540cc42d0536791a8f7"
         },
         "tests/test_mcp_catalog.py": {
-          "version": "1.0.1",
-          "sha256": "5af3ec0ad3faefd201a4d1a51e232183262372692a13cbfee06afbb891ac57f0"
+          "version": "1.0.2",
+          "sha256": "d158e6ff02fc2565d0245eadf1fd5c69d717aae906929877cbcb461bb51e1064",
+          "note": {
+            "ru": "Тесты санитайзера имён MCP и сквозной инвариант: ни один каталог оркестратора не отдаёт имя вне провайдерского паттерна.",
+            "en": "Тесты санитайзера имён MCP и сквозной инвариант: ни один каталог оркестратора не отдаёт имя вне провайдерского паттерна."
+          }
         },
         "tests/test_mcp_client.py": {
           "version": "1.3.0",
@@ -3728,8 +3736,12 @@
           "sha256": "522dd7d45289fd070a113d986b88cf2f1fbe1667fb9704614064f1c8ec39951b"
         },
         "core/api_native_tools.py": {
-          "version": "1.0.1",
-          "sha256": "4689c5981e2ab9b08b52c8f724b3e80c188699af28e47aba4fb8f47858f72aeb"
+          "version": "1.0.2",
+          "sha256": "e8d76598e931859fbdafe8a349037c99784d26ab2b75d1eff47d51e98aba7461",
+          "note": {
+            "ru": "Сборка native-спецификаций отбрасывает имена инструментов, которые провайдер отклонит, и пишет предупреждение в лог вместо HTTP 400 на каждый шаг агента.",
+            "en": "Сборка native-спецификаций отбрасывает имена инструментов, которые провайдер отклонит, и пишет предупреждение в лог вместо HTTP 400 на каждый шаг агента."
+          }
         },
         "core/orchestrator_payload.py": {
           "version": "1.0.1",
@@ -3740,8 +3752,12 @@
           "sha256": "e7c85d4e5d15b7a332755a829dd9c2c04532f7600e1d3265afa4174fd92335df"
         },
         "tests/test_gigachat_native_tools.py": {
-          "version": "1.0.0",
-          "sha256": "8b579d3a356002efa05d364b795a71949a1d43ba551e24943a4932ebc386ce26"
+          "version": "1.0.1",
+          "sha256": "98a244ca65218979e1ea80656b1ff1b87c9d05e550ea6843667e2795cbbeb585",
+          "note": {
+            "ru": "Тесты защитной фильтрации native-спецификаций: недопустимое имя инструмента не попадает в запрос к провайдеру.",
+            "en": "Тесты защитной фильтрации native-спецификаций: недопустимое имя инструмента не попадает в запрос к провайдеру."
+          }
         },
         "tests/test_loop_idle_guard.py": {
           "version": "1.0.0",
@@ -3884,11 +3900,11 @@
   },
   "selectable": {
     "ARCHITECTURE.md": {
-      "version": "1.89.2",
-      "sha256": "b093caab59e3f894ac897d9856474853b78f51ffceb2d63b73ad27402c194169",
+      "version": "1.89.3",
+      "sha256": "420379777509dc2379037125a5033e97a5d11ca4e61b4b1808752b1a76604313",
       "note": {
-        "ru": "Библиотека навыков и маркетплейс: правило CATALOG_ONLY_SKILLS против двойной папки и матрица конфликтов, где синтетическая запись local/<папка> не считается сторонним владельцем, поэтому установка идёт веткой adopt.",
-        "en": "Skills library and marketplace: the CATALOG_ONLY_SKILLS rule against a duplicate folder, and the conflict matrix where the synthetic local/<folder> row is not a foreign owner, so the install takes the adopt branch."
+        "ru": "MCP: каталожное имя динамического инструмента санитизируется под паттерн провайдера с бюджетом длины на префикс, а исходное серверное имя остаётся ключом обратного реестра.",
+        "en": "MCP: каталожное имя динамического инструмента санитизируется под паттерн провайдера с бюджетом длины на префикс, а исходное серверное имя остаётся ключом обратного реестра."
       }
     },
     "LICENSE": {
@@ -3900,11 +3916,11 @@
       }
     },
     "PROJECT_MAP.md": {
-      "version": "1.88.2",
-      "sha256": "6f1d5f3b34f67a108162115f97faa9300dd6731043cc64fe480c0c887cb9356b",
+      "version": "1.88.3",
+      "sha256": "4a4bffd1985d622cd50cd5ff6521e6bf3cc430a47c51d18013088e3201ac8b0b",
       "note": {
-        "ru": "Карта пересобрана после изменения сидинга навыков и матрицы конфликтов: роли затронутых модулей и новый сценарный тест установки поверх существующей папки.",
-        "en": "The map is regenerated after the skill-seeding and conflict-matrix change: the roles of the affected modules and the new scenario test for installing over an existing folder."
+        "ru": "Карта пересобрана после введения провайдерского правила для имён инструментов: роли core/mcp_tools.py, core/api_native_tools.py и новых тестов.",
+        "en": "The map is regenerated after the provider tool-name rule: roles of core/mcp_tools.py, core/api_native_tools.py and the new tests."
       }
     },
     "README.md": {
@@ -4308,11 +4324,11 @@
       }
     },
     "AGENT.md": {
-      "version": "1.69.2",
-      "sha256": "4f9d557de53a7018f3abc6b1a15403b7d235ce4e381f684bd40bfedef653c87c",
+      "version": "1.69.3",
+      "sha256": "6b73dcfddf6108cdf3de61ac18a6efe01c0df5cae51e8ccf5161efa0dd7ffa04",
       "note": {
-        "ru": "Предустановка навыка: навык, поставляемый каталогом, объявляется в CATALOG_ONLY_SKILLS и при включённом маркетплейсе не сеется из defaults/skills; папка, найденная до каталога, принимается установкой вместо создания копии с суффиксом.",
-        "en": "Skill preinstall: a catalog-shipped skill is declared in CATALOG_ONLY_SKILLS and is not seeded from defaults/skills while the marketplace is on; a folder that predates the catalog is adopted by the install instead of gaining a suffixed copy."
+        "ru": "Нативный канал инструментов: имя инструмента обязано матчить ^[a-zA-Z0-9_-]{1,64}$ - провайдер отклоняет весь массив tools из-за одной записи, поэтому каталог санитизирует имя, а сборка спецификаций отбрасывает недопустимое с предупреждением и агент продолжает работать.",
+        "en": "Нативный канал инструментов: имя инструмента обязано матчить ^[a-zA-Z0-9_-]{1,64}$ - провайдер отклоняет весь массив tools из-за одной записи, поэтому каталог санитизирует имя, а сборка спецификаций отбрасывает недопустимое с предупреждением и агент продолжает работать."
       }
     },
     "defaults/orchestrators/dev_agent/instructions/connector_creator.md": {

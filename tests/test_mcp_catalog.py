@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -185,7 +186,85 @@ def test_disabled_dynamic_tool_vanish_from_catalog_and_block(orch_slug):
     assert dynamic_echo not in block
 
 
+# ─── provider-safe tool names ──────────────────────────────────────────────
+
+
+PROVIDER_NAME_RE = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
+
+
+def test_dotted_server_tool_name_becomes_a_valid_catalog_name():
+    """A dot in a server tool name used to reach the provider unsanitized.
+
+    MCP servers routinely namespace their tools with a dot
+    (``mail.search_messages``). The provider validates every tool name against
+    ``^[a-zA-Z0-9_-]+$`` and rejects the WHOLE request on a single offender,
+    so the catalog name must be sanitized and length-capped.
+    """
+    import core.mcp_tools as mcp_tools
+
+    conn_id = "7ecc48cb"
+    for server_name in ("mail.search_messages", "mail.list_messages_in_folder"):
+        catalog_name = mcp_tools._dynamic_tool_name(conn_id, server_name)
+        assert PROVIDER_NAME_RE.match(catalog_name), catalog_name
+    assert (mcp_tools._dynamic_tool_name(conn_id, "mail.search_messages")
+            == f"mcp__{conn_id}__mail_search_messages")
+
+
+def test_catalog_name_stays_within_the_provider_length_limit():
+    """The fixed prefix is reserved first, so the whole name stays <= 64."""
+    import core.mcp_tools as mcp_tools
+
+    conn_id = "7ecc48cb"
+    for server_name in ("x" * 500, "a" + "." * 200 + "b", ""):
+        catalog_name = mcp_tools._dynamic_tool_name(conn_id, server_name)
+        assert PROVIDER_NAME_RE.match(catalog_name), catalog_name
+        assert len(catalog_name) <= 64, catalog_name
+
+
+def test_duplicate_after_sanitizing_keeps_one_entry():
+    """'mail.x' and 'mail_x' collapse to one key; the first name wins."""
+    import core.mcp_tools as mcp_tools
+
+    normalized = mcp_tools._normalize_tools([
+        {"name": "mail.search_messages"},
+        {"name": "mail_search_messages"},
+        {"name": "other"},
+    ])
+    assert [t["name"] for t in normalized] == ["mail_search_messages", "other"]
+    assert normalized[0]["server_name"] == "mail.search_messages"
+
+
+def test_dynamic_fn_exposes_the_catalog_name():
+    """The callable name must match the catalog entry it is registered under."""
+    import core.mcp_tools as mcp_tools
+
+    conn_id = "7ecc48cb"
+    fn = mcp_tools._make_dynamic_fn(conn_id, "mail.search_messages")
+    assert fn.__name__ == mcp_tools._dynamic_tool_name(conn_id, "mail.search_messages")
+    assert PROVIDER_NAME_RE.match(fn.__name__), fn.__name__
+
+
 # ─── secret hygiene ─────────────────────────────────────────────────────────
+
+
+def test_every_catalog_name_is_a_valid_provider_function_name():
+    """An end-to-end guard over the LIVE catalogs of every orchestrator.
+
+    The provider rejects the whole ``tools`` array on one invalid name, so a
+    single unsanitized entry silences the agent entirely.  This test walks the
+    real catalogs (including the dynamic MCP tools of enabled connections) and
+    checks the rule the provider enforces.
+    """
+    from core.orchestrator_tools import build_tool_catalog
+    from core.orchestrators import list_orchestrators
+
+    broken = []
+    for item in list_orchestrators():
+        slug = item["slug"]
+        for entry in build_tool_catalog(slug):
+            if not PROVIDER_NAME_RE.match(entry["name"]):
+                broken.append(f"{slug}:{entry['name']}")
+    assert broken == [], f"catalog names a provider would reject: {broken}"
 
 
 def test_env_json_secret_never_appears_in_catalog_or_payload(orch_slug):
