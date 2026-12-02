@@ -440,9 +440,15 @@ class UniversalDevAgent(OrchestratorToolsMixin):
                 self._pop_mcp_tools()
             return
         module = importlib.import_module(module_path)
-        registry.register_family(self._extra, names, module)
         if service == "mcp":
+            # The static MCP tools take a connector_id argument, so the module
+            # functions are registered only in their slug-bound form: an
+            # unbound copy would accept any connection id of the installation,
+            # including a connection this orchestrator never enabled.
+            self._extra.update(module.build_scoped_static_tools(slug))
             self._extra.update(module.build_dynamic_tools(slug))
+            return
+        registry.register_family(self._extra, names, module)
 
     def attach_orchestrator_catalog(self, slug: str) -> None:
         """Add the orchestrator's custom functions to the tool catalog.

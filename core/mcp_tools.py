@@ -320,10 +320,20 @@ def _describe_dynamic_tool(conn_id: str, tool: Dict[str, Any]) -> str:
     return " ".join(parts)[:_MAX_DESC_LEN]
 
 
-def _make_dynamic_fn(conn_id: str, server_name: str):
-    """Return a dispatcher-compatible callable for one server tool."""
+def _make_dynamic_fn(conn_id: str, server_name: str,
+                     orchestrator_slug: str = ""):
+    """Return a dispatcher-compatible callable for one server tool.
+
+    *orchestrator_slug* binds the callable to the orchestrator that built
+    it: the connection is re-checked against that orchestrator's enabled
+    list at call time, so a dispatcher that outlived a config change can
+    never call a connection its orchestrator no longer has. An empty slug
+    keeps the historical unbound behaviour used by direct callers.
+    """
 
     def _invoke(**kwargs: Any) -> Dict[str, Any]:
+        if orchestrator_slug and conn_id not in _enabled_mcp_conn_ids(orchestrator_slug):
+            return _scope_refusal(conn_id)
         return _call_server_tool(conn_id, server_name, kwargs)
 
     _invoke.__name__ = _dynamic_tool_name(conn_id, server_name)
@@ -432,6 +442,66 @@ def mcp_call_tool(**kwargs: Any) -> Dict[str, Any]:
         return {"ok": False, "error": f"MCP tool failed: {e}"}
 
 
+def _scope_refusal(conn_id: str) -> Dict[str, Any]:
+    """Return the refusal dict for a connection outside the enabled list."""
+    return {
+        "ok": False,
+        "error": (
+            f"MCP connection '{conn_id}' is not enabled for this "
+            "orchestrator; enable it first, then retry"
+        ),
+    }
+
+
+def build_scoped_static_tools(orchestrator_slug: str) -> Dict[str, Any]:
+    """Return slug-bound ``mcp_list_tools`` / ``mcp_call_tool`` callables.
+
+    Both static tools take a ``connector_id`` argument, so an unbound copy
+    registered in a dispatcher would reach any MCP server of the
+    installation - including a connection that no orchestrator has
+    enabled at all. The returned callables close over *orchestrator_slug*
+    and refuse a connection id outside ``_enabled_mcp_conn_ids``, making
+    the enabled list the only addressable set.
+
+    The check runs at CALL time, not at build time, so enabling or
+    disabling a connection takes effect without rebuilding the dispatcher.
+    An empty or missing ``connector_id`` is passed through: the tools
+    report their own missing-argument error for it.
+    """
+
+    def _refused(kwargs: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        conn_id = str(kwargs.get("connector_id") or "").strip()
+        if not conn_id:
+            return None
+        if conn_id in _enabled_mcp_conn_ids(orchestrator_slug):
+            return None
+        return _scope_refusal(conn_id)
+
+    def list_tools(**kwargs: Any) -> Dict[str, Any]:
+        refusal = _refused(kwargs)
+        if refusal is not None:
+            return refusal
+        return mcp_list_tools(**kwargs)
+
+    def call_tool(**kwargs: Any) -> Dict[str, Any]:
+        refusal = _refused(kwargs)
+        if refusal is not None:
+            return refusal
+        return mcp_call_tool(**kwargs)
+
+    list_tools.__name__ = "mcp_list_tools"
+    list_tools.__doc__ = (
+        "List the tools of an MCP server connection enabled for this "
+        "orchestrator."
+    )
+    call_tool.__name__ = "mcp_call_tool"
+    call_tool.__doc__ = (
+        "Call a tool of an MCP server connection enabled for this "
+        "orchestrator."
+    )
+    return {"mcp_list_tools": list_tools, "mcp_call_tool": call_tool}
+
+
 def test_connection(conn_id: str) -> Dict[str, Any]:
     """Validate an mcp connection: start the server if needed and list tools.
 
@@ -506,7 +576,8 @@ def build_dynamic_tools(orchestrator_slug: str) -> Dict[str, Any]:
             name = _dynamic_tool_name(conn_id, tool["server_name"])
             fresh_names.append(name)
             MCP_DYNAMIC_REGISTRY[name] = (conn_id, tool["server_name"])
-            result[name] = _make_dynamic_fn(conn_id, tool["server_name"])
+            result[name] = _make_dynamic_fn(
+                conn_id, tool["server_name"], orchestrator_slug)
     previous = _last_build_conns.get(orchestrator_slug, set())
     for name, (_conn_id, _svc) in list(MCP_DYNAMIC_REGISTRY.items()):
         if _conn_id in previous and name not in fresh_names:

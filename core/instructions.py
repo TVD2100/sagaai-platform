@@ -152,6 +152,45 @@ def _connector_services_for_instruction(iid: str) -> Optional[set]:
         return None
 
 
+def enabled_connector_services(orchestrator_slug: str) -> set:
+    """Return the connector services the orchestrator has enabled.
+
+    An instruction that belongs to a connector service (see
+    :func:`_connector_services_for_instruction`) is relevant only while a
+    connection of that service is enabled. Best effort: an unreadable
+    connection list yields an empty set, so a connector-backed instruction
+    stays hidden instead of polluting a prompt it does not belong to.
+    """
+    try:
+        from core.orchestrators import get_enabled_connections
+        enabled_ids = get_enabled_connections(orchestrator_slug)
+        if not enabled_ids:
+            return set()
+        from core.connectors import get_connection
+        services = set()
+        for cid in enabled_ids:
+            conn = get_connection(cid)
+            svc = (conn or {}).get("service")
+            if svc:
+                services.add(str(svc))
+        return services
+    except Exception:
+        return set()
+
+
+def is_instruction_available(instruction_id: str, enabled_services: set) -> bool:
+    """Return True when *instruction_id* may be offered to an orchestrator.
+
+    A plain instruction (one that names no connector service) is always
+    available; a connector-backed one requires at least one enabled
+    connection of a matching service.
+    """
+    services = _connector_services_for_instruction(instruction_id)
+    if services is None:
+        return True
+    return bool(services & (enabled_services or set()))
+
+
 def list_instructions_for(orchestrator_slug: str) -> List[Dict[str, Any]]:
     """Return global instructions available to the given orchestrator.
 
@@ -162,24 +201,10 @@ def list_instructions_for(orchestrator_slug: str) -> List[Dict[str, Any]]:
     all_instructions = list_instructions()
     if not all_instructions:
         return []
-    try:
-        from core.orchestrators import get_enabled_connections
-        enabled_ids = get_enabled_connections(orchestrator_slug)
-        enabled_services = set()
-        if enabled_ids:
-            from core.connectors import get_connection
-            for cid in enabled_ids:
-                conn = get_connection(cid)
-                svc = (conn or {}).get("service")
-                if svc:
-                    enabled_services.add(str(svc))
-    except Exception:
-        enabled_services = set()
+    enabled_services = enabled_connector_services(orchestrator_slug)
     result = []
     for inst in all_instructions:
-        iid = inst.get("id")
-        services = _connector_services_for_instruction(iid)
-        if services is not None and not (services & enabled_services):
+        if not is_instruction_available(inst.get("id"), enabled_services):
             continue
         result.append(inst)
     return result

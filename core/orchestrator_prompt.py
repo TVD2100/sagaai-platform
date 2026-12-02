@@ -543,11 +543,20 @@ def _extend_prompt_with_instructions_impl(prompt: str, orchestrator_slug: str = 
     Returns the original prompt when there are no instructions or on error.
     """
     try:
+        from core.instructions import enabled_connector_services, is_instruction_available
         from core.instructions import list_instructions_for as list_global_instructions
         from core.orchestrator_folders import list_orchestrator_instructions as list_orch_instructions
 
+        # Both lists obey the same gate: an instruction that belongs to a
+        # connector service is offered only while a connection of that
+        # service is enabled. The local list is kept in the orchestrator
+        # folder, not filtered by the storage layer, so the gate is applied
+        # here for it as well - otherwise a disabled connector would still
+        # leave its instruction in the prompt.
+        enabled_services = enabled_connector_services(orchestrator_slug)
         local = [i for i in list_orch_instructions(orchestrator_slug)
-                 if isinstance(i, dict) and i.get("id")]
+                 if isinstance(i, dict) and i.get("id")
+                 and is_instruction_available(i.get("id"), enabled_services)]
         glob = [i for i in list_global_instructions(orchestrator_slug)
                 if isinstance(i, dict) and i.get("id")]
         if not local and not glob:

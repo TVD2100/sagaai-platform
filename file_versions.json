@@ -6,7 +6,7 @@
     "ru": "Навык, который поставляется каталогом, больше не предустанавливается из встроенных defaults, и установка такого навыка не создаёт вторую папку. Навык apple_vision_ocr объявлен поставляемым каталогом: при включённом маркетплейсе его папку не создаёт предустановка, и он ставится только из каталога. Синтетическая запись local/<папка>, которую получает папка, найденная до появления каталога, больше не считается сторонним владельцем: установка принимает существующую папку (adopt) вместо создания копии с суффиксом _2, а уникальность (type, runtime_slug) оставляет на одну папку ровно одну запись реестра.",
     "en": "A catalog-shipped skill is no longer preinstalled from the bundled defaults, and installing it does not create a second folder. The apple_vision_ocr skill is declared catalog-shipped: with the marketplace on, nothing seeds its folder and it installs from the catalog only. The synthetic local/<folder> row that a folder found before the catalog receives no longer counts as a foreign owner: the install adopts the existing folder instead of creating a suffixed _2 copy, and the UNIQUE (type, runtime_slug) constraint keeps exactly one registry row per folder."
   },
-  "updated": "2026-11-30T21:20:57+00:00",
+  "updated": "2026-12-02T08:10:46+00:00",
   "units": {
     "core": {
       "version": "3.6.1",
@@ -148,8 +148,12 @@
           }
         },
         "core/instructions.py": {
-          "version": "1.1.2",
-          "sha256": "87f3451844bb1461588802429e8f36af02cc9585be3c274f556ac08b73f4a44b"
+          "version": "1.2.0",
+          "sha256": "0881782baac13986f05df9bd532e44952966a0fb4b0b72b8e3697fdf170d5a60",
+          "note": {
+            "ru": "Гейт доступности инструкций коннектора вынесен в общие помощники enabled_connector_services и is_instruction_available; тот же гейт применяется к локальным инструкциям оркестратора.",
+            "en": "The connector-instruction availability gate is factored into the shared helpers enabled_connector_services and is_instruction_available; the same gate now applies to an orchestrator local instructions."
+          }
         },
         "core/multimodal.py": {
           "version": "1.2.2",
@@ -344,11 +348,11 @@
           }
         },
         "dev_agent/universal_agent.py": {
-          "version": "1.28.1",
-          "sha256": "627d4edcaa7659a9bab7c812f938621d454e106ec23e2393ebc93b9a0a4c9ae2",
+          "version": "1.28.2",
+          "sha256": "d73a0b0ae558221e281ee2d0a10522b18df890b2be44da5be4dc40ea3c68df25",
           "note": {
-            "ru": "Фасад рабочего слоя DevAgent: диспетчер workspace-инструментов, управление оркестраторами, соединениями и памятью. Данные каталога, валидация вызовов, помощники документов, правила поиска по диалогам и реестр connection-инструментов живут в отдельных модулях пакета.",
-            "en": "Facade of the DevAgent workspace layer: the workspace tool dispatcher, orchestrator, connection and memory management. Catalog data, call validation, document helpers, dialog-search rules and the connection-tool registry live in separate modules of the package."
+            "ru": "Семейство MCP регистрируется в диспетчере связанным со слагом оркестратора: инструменты приходят из фабрик build_scoped_static_tools и build_dynamic_tools вместо модульных функций.",
+            "en": "The MCP family is registered in the dispatcher bound to the orchestrator slug: tools come from the build_scoped_static_tools and build_dynamic_tools factories instead of module-level functions."
           }
         },
         "dev_agent/workspace_binding.py": {
@@ -1364,11 +1368,11 @@
           }
         },
         "core/mcp_tools.py": {
-          "version": "1.1.2",
-          "sha256": "08325703735cb69696c2e8ac9abb4238c2b89931ac746017bbb8ddb1815cd85b",
+          "version": "1.2.0",
+          "sha256": "ed4c101fa9c3b94235779dfd6cbac188e78fa277a3c9f3da3bb27b0a7da9b65e",
           "note": {
-            "ru": "MCP: имя инструмента приводится к провайдерскому паттерну [A-Za-z0-9_-] и укладывается в 64 символа вместе с префиксом mcp__<коннектор>__, поэтому серверное имя с точкой больше не рушит native-tools запрос целиком.",
-            "en": "MCP: имя инструмента приводится к провайдерскому паттерну [A-Za-z0-9_-] и укладывается в 64 символа вместе с префиксом mcp__<коннектор>__, поэтому серверное имя с точкой больше не рушит native-tools запрос целиком."
+            "ru": "Статические MCP-инструменты получают слаг вызывающего оркестратора и сверяют connector_id с его включёнными подключениями на каждом вызове; динамические mcp__-инструменты перепроверяют подключение так же.",
+            "en": "The static MCP tools now carry the calling orchestrator slug and check connector_id against its enabled connections on every call; dynamic mcp__ tools re-check the connection the same way."
           }
         },
         "tests/fixtures/mcp_demo_server.py": {
@@ -3128,8 +3132,12 @@
           "sha256": "ee572df28cdaa9f8e0c06a791c0644fda94d02cefad5928e6ca091c9c2bcd06e"
         },
         "core/orchestrator_prompt.py": {
-          "version": "1.3.0",
-          "sha256": "3391240657424150b85b0a4bb2b55ca726822e153927e3e2dc646d1d9266e5ef"
+          "version": "1.3.1",
+          "sha256": "56a0812c7bf3313260f733b294afe90c41a34028ec48394661e39401ec9eada4",
+          "note": {
+            "ru": "Локальные инструкции оркестратора проходят гейт по сервису подключения так же, как глобальные: инструкция коннектора не попадает в промпт без включённого подключения.",
+            "en": "An orchestrator local instruction now passes the connector-service gate exactly like a global one: a connector instruction never reaches the prompt without an enabled connection."
+          }
         },
         "core/orchestrator_models.py": {
           "version": "1.0.0",
@@ -3900,11 +3908,11 @@
   },
   "selectable": {
     "ARCHITECTURE.md": {
-      "version": "1.89.3",
-      "sha256": "420379777509dc2379037125a5033e97a5d11ca4e61b4b1808752b1a76604313",
+      "version": "1.89.4",
+      "sha256": "56751c460a32dfbfe6ae68c6ca66c6ec41a01f4ca6da73441bf303ca190ca14f",
       "note": {
-        "ru": "MCP: каталожное имя динамического инструмента санитизируется под паттерн провайдера с бюджетом длины на префикс, а исходное серверное имя остаётся ключом обратного реестра.",
-        "en": "MCP: каталожное имя динамического инструмента санитизируется под паттерн провайдера с бюджетом длины на префикс, а исходное серверное имя остаётся ключом обратного реестра."
+        "ru": "Скоупинг инструментов коннектора по вызывающему: фабрики со слагом, сверка на каждом вызове, enabled_connections как единственный адресуемый набор.",
+        "en": "Connector-tool scoping by the caller: slug-bound factories, a per-call check and enabled_connections as the only addressable set."
       }
     },
     "LICENSE": {
@@ -3916,11 +3924,11 @@
       }
     },
     "PROJECT_MAP.md": {
-      "version": "1.88.3",
-      "sha256": "4a4bffd1985d622cd50cd5ff6521e6bf3cc430a47c51d18013088e3201ac8b0b",
+      "version": "1.88.4",
+      "sha256": "2ef5e65f49b5ef0ceac78b30317b24984046966a0b3626a7ab8c7b73387f8284",
       "note": {
-        "ru": "Карта пересобрана после введения провайдерского правила для имён инструментов: роли core/mcp_tools.py, core/api_native_tools.py и новых тестов.",
-        "en": "The map is regenerated after the provider tool-name rule: roles of core/mcp_tools.py, core/api_native_tools.py and the new tests."
+        "ru": "Карта перегенерирована под новый набор символов модулей коннекторов и инструкций.",
+        "en": "The map is regenerated for the new symbol set of the connector and instruction modules."
       }
     },
     "README.md": {
@@ -4324,11 +4332,11 @@
       }
     },
     "AGENT.md": {
-      "version": "1.69.3",
-      "sha256": "6b73dcfddf6108cdf3de61ac18a6efe01c0df5cae51e8ccf5161efa0dd7ffa04",
+      "version": "1.69.4",
+      "sha256": "3c3c946d6506c9e92aec21ba2b3ae189d9a2c24d02f033dc293e7ae854fd4620",
       "note": {
-        "ru": "Нативный канал инструментов: имя инструмента обязано матчить ^[a-zA-Z0-9_-]{1,64}$ - провайдер отклоняет весь массив tools из-за одной записи, поэтому каталог санитизирует имя, а сборка спецификаций отбрасывает недопустимое с предупреждением и агент продолжает работать.",
-        "en": "Нативный канал инструментов: имя инструмента обязано матчить ^[a-zA-Z0-9_-]{1,64}$ - провайдер отклоняет весь массив tools из-за одной записи, поэтому каталог санитизирует имя, а сборка спецификаций отбрасывает недопустимое с предупреждением и агент продолжает работать."
+        "ru": "Правило изоляции по подключениям: каталог инструментов, аргумент connector_id и набор инструкций сверяются с включёнными подключениями вызывающего сотрудника.",
+        "en": "The connection-isolation rule: the tool catalog, the connector_id argument and the instruction set are all checked against the calling employee enabled connections."
       }
     },
     "defaults/orchestrators/dev_agent/instructions/connector_creator.md": {
