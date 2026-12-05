@@ -30,6 +30,7 @@ from ..sandbox_approval import approvals_granted, consume_transport_approval
 from ..sandbox_env import build_child_env, discard_env_home
 from .deps import ToolMixin
 from .exec_support import (
+    blocked_result,
     confirmation_result,
     inline_command,
     result_payload,
@@ -67,8 +68,14 @@ class ExecTools(ToolMixin):
             }
 
         code_hash = hashlib.sha256(subject.encode("utf-8", errors="replace")).hexdigest()
+        # The deny floor is consulted BEFORE the gate and regardless of it: a
+        # child has nobody to ask, an owner may have switched the confirmation
+        # off, and neither makes a destroyed disk an acceptable outcome.
+        floor = tool_needs_confirmation(tool, subject)
+        if floor.blocked:
+            return blocked_result(floor)
         if self._safety_enabled and not approvals_granted():
-            assessment = tool_needs_confirmation(tool, subject)
+            assessment = floor
             if assessment.dangerous:
                 # A transport cannot click: its answer is a ticket for THIS
                 # tool and THESE arguments, consumed once. No ticket means

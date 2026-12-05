@@ -65,6 +65,12 @@ def input_ceiling(window, max_tokens=0) -> int:
         declared = max(0, int(max_tokens or 0))
     except Exception:
         declared = 0
+    # A declared output limit at or above the window would zero the ceiling
+    # and collapse the history budget to nothing, although the provider
+    # accepts a prompt as long as the ANSWER is smaller. Half the window is
+    # the widest output limit a provider can honour together with an input,
+    # so the ceiling never falls below half the window.
+    declared = min(declared, max(1, (window + 1) // 2))
     return max(0, window - declared)
 
 
@@ -85,11 +91,19 @@ def input_budget(window, max_tokens=0, prompt_tokens=0) -> int:
     return max(0, int(ceiling * _INPUT_BUDGET_RATIO) - prompt)
 
 
-def _output_reserve(window, max_tokens) -> int:
+def _output_reserve(window, max_tokens, reserved_for=0) -> int:
     """Return the output reserve: ``min(max_out, max(4096, 0.25 * window))``.
 
     A falsy *max_tokens* (no declared output limit) keeps the previous
     behaviour: no reserve is subtracted from the history budget.
+
+    *reserved_for* is the number of tokens the request cannot give up - the
+    fixed prompt plus the user message. The reserve is a preference, not a
+    constraint: it yields when holding it would push an otherwise sendable
+    request over the hard cap. Without that yield a large prompt is refused
+    on an EMPTY history purely because the reserve claims room the prompt
+    already needs. A request whose *reserved_for* alone exceeds the hard cap
+    is still refused by the caller - correctly, since no answer would fit.
     """
     try:
         want = max(_MIN_OUTPUT_RESERVE, int(int(window) * _OUTPUT_RESERVE_RATIO))
@@ -99,7 +113,20 @@ def _output_reserve(window, max_tokens) -> int:
         declared = max(0, int(max_tokens or 0))
     except Exception:
         declared = 0
-    return min(declared, want)
+    reserve = min(declared, want)
+    if not reserve:
+        return 0
+    try:
+        used = max(0, int(reserved_for or 0))
+    except Exception:
+        used = 0
+    try:
+        room = int(int(window) * _HARD_RATIO) - used
+    except Exception:
+        room = 0
+    # One token stays free: an empty history still estimates as one token, so
+    # a reserve of exactly the remaining room would sit one token over the cap.
+    return max(0, min(reserve, room - 1))
 
 
 def history_cap(window, max_tokens=0, prompt_tokens=0) -> int:
@@ -146,7 +173,10 @@ def apply_context_guard(hist_msgs, user_content, assistant=None, max_tokens=0,
         return hist_msgs
     fixed = estimate_tokens(str(assistant.get('text', '') or ''))
     fixed += estimate_tokens(user_content or '')
-    fixed += _output_reserve(window, max_tokens)
+    # The reserve yields to the fixed part: a prompt that already fills the
+    # window must not be refused on an empty history because the answer
+    # reserve claims more room on top of it.
+    fixed += _output_reserve(window, max_tokens, reserved_for=fixed)
     soft = int(window * _SOFT_RATIO)
     hard = int(window * _HARD_RATIO)
     keep = _head_keep_count(hist_msgs)

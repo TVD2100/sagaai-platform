@@ -12,7 +12,7 @@ The catalog reader is passed in rather than imported: the facade patches
 ``core.orchestrators._get_services`` in tests and during a settings edit, and
 an injected callable keeps that patching in force.
 """
-from typing import Any, Callable, Dict, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from core.orchestrator_strong import strong_pair
 from core.services import (
@@ -48,6 +48,10 @@ def native_tool_specs(orchestrator_slug: str, service: str, model: str,
     families (Cloud.ru serves OpenAI, Anthropic and GigaChat side by side)
     declares the accepted prefixes, and only those models receive the
     argument schemas and the tools at all.
+
+    The catalog is filtered by ``disabled_tools`` exactly like the prompt
+    block: a tool the user switched off must not reach the wire either, or
+    the provider would offer a function the dispatcher refuses to run.
     """
     if not service or not model:
         return []
@@ -58,10 +62,110 @@ def native_tool_specs(orchestrator_slug: str, service: str, model: str,
         catalog = get_services().get(service) or {}
         if not native_tools_enabled(catalog, model):
             return []
-        return build_native_tool_specs(build_tool_catalog(orchestrator_slug),
-                                       WORKSPACE_TOOL_ARGS)
+        entries = build_tool_catalog(orchestrator_slug,
+                                     disabled=_disabled_tools(orchestrator_slug))
+        args_map = _signature_arg_specs(entries)
+        # A hand-written argument map wins: it is curated where a signature
+        # only reflects the current parameter list of one method.
+        args_map.update(WORKSPACE_TOOL_ARGS)
+        return build_native_tool_specs(entries, args_map)
     except Exception:  # pragma: no cover - the text protocol always remains
         return []
+
+
+def _disabled_tools(orchestrator_slug: str) -> set:
+    """Return the canonical disabled-tool set of *orchestrator_slug*."""
+    try:
+        from core.orchestrator_tools import normalize_disabled
+        from core.orchestrators import get_disabled_tools
+        return set(normalize_disabled(get_disabled_tools(orchestrator_slug)))
+    except Exception:
+        return set()
+
+
+def _signature_arg_specs(entries) -> Dict[str, Any]:
+    """Derive argument schemas from the tool methods' own signatures.
+
+    The hand-written argument map covers the workspace tools; every other tool
+    would reach the provider with an empty ``properties`` object, which tells
+    the model nothing about how to call it. The dispatcher already validates a
+    call against the method signature, so the same signature is the honest
+    schema source: the names exist there and no second list can drift away
+    from it.
+
+    Only names are declared, not types: the dispatcher coerces numeric and
+    boolean strings itself, and a wrong type in a schema would reject a call
+    the platform would have accepted.
+    """
+    methods = _tool_methods()
+    if not methods:  # pragma: no cover - the catalog is optional
+        return {}
+    specs: Dict[str, Any] = {}
+    for entry in entries or []:
+        name = str(entry.get("name") or "").strip()
+        if not name or name in specs:
+            continue
+        method = methods.get(name)
+        if method is None:
+            continue
+        spec = _one_signature_spec(method)
+        if spec is not None:
+            specs[name] = spec
+    return specs
+
+
+def _tool_methods() -> Dict[str, Any]:
+    """Return every callable tool of the executor and the agent, by name.
+
+    The tools live in two places: the executor's mixins carry the file, patch,
+    execution and library tools, while the workspace and code-search tools sit
+    on the agent itself - they need the project root and the scan settings.
+    Both are read, so a tool is described by whichever class implements it.
+    """
+    out: Dict[str, Any] = {}
+    classes: list = []
+    try:
+        from dev_agent.tool_executor import ToolExecutor
+        classes.append(ToolExecutor)
+    except Exception:  # pragma: no cover - the catalog is optional
+        pass
+    try:
+        from dev_agent.universal_agent import UniversalDevAgent
+        classes.append(UniversalDevAgent)
+    except Exception:  # pragma: no cover - the agent is optional too
+        pass
+    for cls in classes:
+        for attr in dir(cls):
+            if attr.startswith("_"):
+                continue
+            member = getattr(cls, attr, None)
+            if callable(member) and attr not in out:
+                out[attr] = member
+    return out
+
+
+def _one_signature_spec(method) -> Optional[Dict[str, Any]]:
+    """Return ``{required, optional}`` of one bound-style method, or None."""
+    import inspect
+    try:
+        sig = inspect.signature(method)
+    except (TypeError, ValueError):
+        return None
+    required: list = []
+    optional: list = []
+    for param in sig.parameters.values():
+        if param.kind in (inspect.Parameter.VAR_POSITIONAL,
+                          inspect.Parameter.VAR_KEYWORD):
+            continue
+        if param.name == "self":
+            continue
+        if param.default is inspect.Parameter.empty:
+            required.append(param.name)
+        else:
+            optional.append(param.name)
+    if not required and not optional:
+        return None
+    return {"required": sorted(required), "optional": sorted(optional)}
 
 
 def build_assistant_payload(prompt: str, cfg: dict, orchestrator_slug: str,

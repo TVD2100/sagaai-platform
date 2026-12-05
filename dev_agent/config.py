@@ -127,6 +127,13 @@ _CORE_PROTECTED_FILES = (
 )
 PROTECTED_FILES = _CORE_PROTECTED_FILES if WORKING_ON_INSTALL else ()
 
+# Entries inside a repository's ``.git`` that a write tool may never touch:
+# git EXECUTES hooks, and the config can name a program to run (core.fsmonitor,
+# core.hooksPath, a ``!`` alias), so writing them converts a file write into
+# code execution outside the sandbox. Mirrors the sandbox policy, which denies
+# the same entries to a confined child.
+_GIT_PROTECTED_ENTRIES = ("hooks", "config", "modules")
+
 # ─── Limits & safety ───────────────────────────────────────────────────────────
 MAX_BACKUPS_PER_FILE = 50          # rotate oldest backups beyond this count
 MAX_TEST_TIMEOUT_SEC = 180         # run_test child-process timeout
@@ -563,13 +570,44 @@ def _thread_files_relative(sub: str) -> str:
 
 
 def is_protected(path) -> bool:
-    """True if the given path targets one of the inviolable-core files."""
+    """True if the given path may not be written by an agent tool.
+
+    Two kinds of path are protected:
+
+    * the inviolable core of the installation (see ``PROTECTED_FILES``);
+    * the git entries that turn a written file into EXECUTED code - hooks,
+      config and modules. The sandbox already denies them, but the write
+      tools (``propose_file`` / ``apply_patch``) do not run inside it, so
+      without this check an injected instruction could plant a hook and gain
+      execution on the next platform git command in that repository. The rest
+      of ``.git`` stays writable: staging and committing are ordinary work.
+    """
     try:
         rel = to_project_relative(path)
     except ValueError:
         # A traversal attempt is treated as protected (deny by default).
         return True
-    return rel in PROTECTED_FILES
+    if rel in PROTECTED_FILES:
+        return True
+    return _touches_git_exec_entries(rel)
+
+
+def _touches_git_exec_entries(rel: str) -> bool:
+    """True when *rel* writes a git entry that can execute a command.
+
+    Both the entry itself and anything below it count: ``hooks`` is a
+    directory of executables and ``config`` is a file, and a write into either
+    reaches the same effect.
+    """
+    parts = [part for part in str(rel or "").replace("\\", "/").split("/") if part]
+    for index, part in enumerate(parts):
+        if part != ".git":
+            continue
+        tail = parts[index + 1:]
+        if not tail:
+            return False
+        return tail[0] in _GIT_PROTECTED_ENTRIES
+    return False
 
 
 def resolve_in_project(path) -> Path:

@@ -268,6 +268,57 @@ class UniversalDevAgent(OrchestratorToolsMixin):
             return set(spec["required"]) | set(spec["optional"])
         return None
 
+    def _external_call_gate(self, tool_name: str, args: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Refuse or park a call that executes a command on another machine.
+
+        These tools never pass the child-process path of ``run_code``, so
+        nothing else would analyse the command they carry: an injected payload
+        could hand ``ssh_exec`` a destructive command and the call would run.
+        The same scanner is applied here.
+
+        Two outcomes are possible and they are not the same decision:
+
+        * a deny-floor rule matched - the call is refused outright, because no
+          confirmation can make a destroyed disk acceptable;
+        * another rule matched - the run parks for a confirmation when the
+          gate is on; the loop refuses it in a child, which has nobody to ask.
+          With the gate off the owner has already answered for the whole
+          class, so the call proceeds.
+
+        Returns None when nothing was matched, so the caller proceeds.
+        """
+        from core.dangerous import assess_external_call
+
+        assessment = assess_external_call(tool_name, args or {})
+        if not assessment.dangerous:
+            return None
+        reasons = list(assessment.reasons)
+        if assessment.blocked:
+            return {
+                "ok": False,
+                "blocked": True,
+                "error_code": "blocked_operation",
+                "error": (
+                    f"Tool '{tool_name}' was not called: the command it carries "
+                    "destroys data or the machine itself, which no confirmation "
+                    "can make safe. Reasons: " + "; ".join(reasons)
+                ),
+                "danger_reasons": reasons,
+            }
+        gate_on = bool(getattr(self.core, "_safety_enabled", False))
+        if not gate_on:
+            return None
+        return {
+            "ok": False,
+            "confirmation_required": True,
+            "tool": tool_name,
+            "danger_assessment": assessment.to_dict(),
+            "error": (
+                "This call requires user confirmation before it runs. The agent "
+                "loop will stop and show a confirmation dialog."
+            ),
+        }
+
     def _dispatch_impl(self, tool_name: str, args: Dict[str, Any]) -> Dict[str, Any]:
         """Route to core ToolExecutor or an extra workspace tool.
 
@@ -312,6 +363,9 @@ class UniversalDevAgent(OrchestratorToolsMixin):
         if role_guard is not None:
             return role_guard
         if tool_name in self._extra:
+            gate = self._external_call_gate(tool_name, args)
+            if gate is not None:
+                return gate
             args = _coerce_numeric_args(self._extra[tool_name], args)
             args = coerce_structured_args(self._extra[tool_name], args)
             result = self._extra[tool_name](**args)

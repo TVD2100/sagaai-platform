@@ -565,7 +565,10 @@ def _resolve_generation_settings(assistant: dict, svc: dict) -> tuple:
 
 
 def _compose_user_content(assistant: dict, file_context: str,
-                          user_message: str) -> str:
+                          user_message: str,
+                          enable_injection_protection: bool = True,
+                          sanitized_callback=None,
+                          approved_paths=None) -> str:
     """Build the final user turn from file context, auto-RAG and the message.
 
     Untrusted content (assistant attachments, user-provided file context) is
@@ -573,7 +576,24 @@ def _compose_user_content(assistant: dict, file_context: str,
     ``rag_search`` function tool search their bases themselves through the
     function-calling loop, so the automatic context is skipped for them: it
     would duplicate the search and would use the raw message without history.
+
+    A tool-result document is untrusted for the CURRENT turn as well: the
+    agent loop feeds each result back as the next user message, and a file or
+    a fetched page it names can carry text addressed to the model. Such a
+    message goes through the same policy as a history payload - scrubbed of
+    control characters, fenced as data, and withheld (with a callback) when it
+    matches an injection signature - so a result cannot be read as an
+    instruction just because it arrived in this turn.
     """
+    if is_tool_result_text(user_message):
+        protected = _protect_history(
+            [{"role": "user", "content": user_message}],
+            enable_injection_protection=enable_injection_protection,
+            sanitized_callback=sanitized_callback,
+            approved_paths=approved_paths,
+        )
+        user_message = str(protected[0].get("content", user_message))
+
     assistant_file_ctx = load_assistant_files_context(assistant.get("id", ""))
     combined_file_ctx = combine_nonempty([
         f"**Материалы помощника:**\n{assistant_file_ctx}" if assistant_file_ctx else "",
@@ -729,7 +749,12 @@ def send_request(user_message: str, assistant: Optional[dict] = None, file_conte
         assistant = {}
     cfg, services, svc_name, svc = _resolve_chat_service(assistant)
     model, temp, sys_text, max_tokens = _resolve_generation_settings(assistant, svc)
-    user_content = _compose_user_content(assistant, file_context, user_message)
+    user_content = _compose_user_content(
+        assistant, file_context, user_message,
+        enable_injection_protection=enable_injection_protection,
+        sanitized_callback=sanitized_callback,
+        approved_paths=sanitized_approved_paths,
+    )
 
     auth_type = svc.get("auth_type", "bearer")
     base_url  = svc.get("base_url", "")

@@ -11,8 +11,8 @@
     "core": {
       "version": "3.6.1",
       "note": {
-        "ru": "Пакет кода 3.6.1: навык, поставляемый каталогом, больше не предустанавливается из встроенных defaults при включённом маркетплейсе, а установка навыка с уже существующей папкой принимает её вместо создания копии с суффиксом - один навык занимает одну папку.",
-        "en": "Code package 3.6.1: a catalog-shipped skill is no longer preinstalled from the bundled defaults while the marketplace is on, and installing a skill whose folder already exists adopts it instead of creating a suffixed copy - one skill occupies one folder."
+        "ru": "Песочница: реальный запрет разрушительных операций при выключенном подтверждении, редакция секретов в выводе, блок-лист окружения при отключённой изоляции, закрытие ключа платформы от чтения, своё pid-пространство имён в bwrap и честная гарантия записи в WSL.",
+        "en": "Sandbox: destructive operations are refused even with confirmation off, secrets are redacted from output, a block-list replaces the copied environment when isolation is off, the platform key is unreadable from a child, bwrap gets its own pid namespace, and WSL stops claiming a write guarantee it cannot enforce."
       },
       "files": {
         "__init__.py": {
@@ -36,8 +36,8 @@
           "sha256": "ab1bc7012d2d7d261ca2bfdff8dbe7f767a875390be8bda6f18d4058a8bad8a4"
         },
         "core/api_layer.py": {
-          "version": "2.5.0",
-          "sha256": "49d4e4f683f40a42df84b0e883c8ac28703921f6952deeece6c3cef1f6947ba8"
+          "version": "2.6.0",
+          "sha256": "94d554fb06ad86b06877366c36231212a429277e3ccbc0551b6a9ec71aa83a14"
         },
         "core/assistant_creator.py": {
           "version": "1.0.2",
@@ -80,16 +80,16 @@
           }
         },
         "core/context_guard.py": {
-          "version": "1.2.1",
-          "sha256": "9523c9977e647aeed26e1ace13f1ddd8a41e981a54e2814d2f98209e97086d08"
+          "version": "1.3.0",
+          "sha256": "2f67d4fa4fe780d35a2046b8101c96ad64caedb9b67bbc5e30fee5568aeec318"
         },
         "core/crypto.py": {
           "version": "1.0.1",
           "sha256": "a8cb424b24598c983769fa2fc3de0b74376b87f7cfe6f2c313b18169f35aaf7a"
         },
         "core/dangerous.py": {
-          "version": "1.0.3",
-          "sha256": "7c6539f8290c8792a39a395d7a4d59ee270ec13b45d6af294cd12a8885260354"
+          "version": "1.1.0",
+          "sha256": "e756e8c171075e2b8a77ec59fdd4f3e0570a0a8e7c317c2342aff9b6c77dbc94"
         },
         "core/default_imports.py": {
           "version": "1.7.0",
@@ -172,8 +172,8 @@
           "sha256": "4f40a4acf45a15107cbe8ac2ed62d34e2ff12658a42fdd2c980a860c8b76108b"
         },
         "core/orchestrator_tools.py": {
-          "version": "1.8.2",
-          "sha256": "684fdf2b73e3d1f43d0a74c0e5c03aa3a792f7842f65ee3ce2042a4e0f119736",
+          "version": "1.9.0",
+          "sha256": "28e1661b79b67820fd9c187cb6c9052bb2dbdc1f1c8224c15d6681a42e0323b6",
           "note": {
             "ru": "subagent_result в каталоге делегации: виден модели без дополнительной настройки.",
             "en": "subagent_result in the delegation catalog: visible to the model without extra configuration."
@@ -192,8 +192,8 @@
           "sha256": "68f529add6d1703a0cc48bfba0ff00b5e6131fb4c7a7879307ba22c3e523920b"
         },
         "core/prompt_guard.py": {
-          "version": "1.1.1",
-          "sha256": "01dfb3a64195616ffe87a6e204f24d9fde0e29e2de0e10940bb0c6e35b96b285"
+          "version": "1.2.0",
+          "sha256": "f3e40a5fa708f24414f066f9be1c9e10ea8a3e6863f445f734c5beeb10fb530c"
         },
         "core/prompt_improver.py": {
           "version": "1.1.2",
@@ -268,8 +268,8 @@
           "sha256": "cee027076dc9dd1afebe6751fbe4b93acd564fa41deaeee08601684f1da86837"
         },
         "core/threads_devagent.py": {
-          "version": "1.8.1",
-          "sha256": "f3aa904463b1a782d7328c4266589bfc660c7b1350a08fcc658e76a16f117951"
+          "version": "1.9.0",
+          "sha256": "e89c596bad19039cc596e6ac90dc8866f61dcab5161ffe78a4628a68ff1c40a8"
         },
         "core/tools_utils.py": {
           "version": "1.2.1",
@@ -316,8 +316,8 @@
           "sha256": "581317be1aba87ef7b2a236a67325fb2a292b9538187eb3f6217eeafcde6deed"
         },
         "dev_agent/config.py": {
-          "version": "1.8.0",
-          "sha256": "392e5568fb369c571e40510e4b3eb0df8b54fecfc14304d62bf740a30a6a03ac",
+          "version": "1.9.0",
+          "sha256": "f005d5c27dc92f4ec2ba564f3d35f55e136aacd9a6147728ef89cb7017a6624d",
           "note": {
             "ru": "Относительный путь, повторивший корень проекта, исправляется, а не превращается во вложенную папку; исправление возвращается вызывающему заметкой. workspace_path_hint называет базу относительных путей после переключения.",
             "en": "A relative path that repeated the project root is corrected instead of nesting one level deeper, and the correction returns to the caller as a note. workspace_path_hint names the base of relative paths after a switch."
@@ -332,8 +332,8 @@
           "sha256": "d0df95822424d40712ca63af67d49e80a39b41a3f625b72d4670d04ddae6751d"
         },
         "dev_agent/task_state.py": {
-          "version": "1.8.0",
-          "sha256": "9a6d9c5b0fdff100ded149d334c18557557e0389cf585901230affc628145c5f",
+          "version": "1.9.0",
+          "sha256": "be2ad6b9670f3afb99810aebb5ca23697188a1718b509a2483be48513d42c7ab",
           "note": {
             "ru": "Журнал задач живёт в папке диалога (history/<tid>/task_states) с миграцией старого места; атомарный резолв треда, архивация с планом и verification-строками.",
             "en": "Task journals live in the dialog folder (history/<tid>/task_states) with migration from the old location; atomic thread resolution, archiving keeps the plan and verification lines."
@@ -348,8 +348,8 @@
           }
         },
         "dev_agent/universal_agent.py": {
-          "version": "1.28.2",
-          "sha256": "d73a0b0ae558221e281ee2d0a10522b18df890b2be44da5be4dc40ea3c68df25",
+          "version": "1.29.0",
+          "sha256": "ab3dce7915664c157a69627f27ef63deff39c06e67a1ecec1856a3ac1dab6b57",
           "note": {
             "ru": "Семейство MCP регистрируется в диспетчере связанным со слагом оркестратора: инструменты приходят из фабрик build_scoped_static_tools и build_dynamic_tools вместо модульных функций.",
             "en": "The MCP family is registered in the dispatcher bound to the orchestrator slug: tools come from the build_scoped_static_tools and build_dynamic_tools factories instead of module-level functions."
@@ -364,8 +364,8 @@
           }
         },
         "dev_agent/workspace_tools.py": {
-          "version": "1.4.8",
-          "sha256": "5bad701ab305469ac1516d56fed2cf9c48ac53ddaf81ede8406f14ca4024df6c",
+          "version": "1.5.0",
+          "sha256": "e6201e5b7ee43d2c4a546596f64f42000ebc55baab326cc7abf5700411e76eb2",
           "note": {
             "ru": "set_workspace возвращает path_hint: база относительных путей сменилась, и старый префикс больше не является частью пути.",
             "en": "set_workspace returns path_hint: the base of relative paths changed, so the old prefix is no longer part of the path."
@@ -384,8 +384,8 @@
           "sha256": "1cfa1d0cedbf4a75ea5435d566b1d00a145252bc374cd9445eac4bda5bc44103"
         },
         "scripts/regenerate_project_map.py": {
-          "version": "1.16.2",
-          "sha256": "2075df8c4070476f4c14e137207e0b7598cc49f0bd0852258d74387d5cbdcce1",
+          "version": "1.16.4",
+          "sha256": "34daa880624c4999e6be1b0635bb2ea1602e97fd7f100ddee4f0db58e60072db",
           "note": {
             "ru": "Описания ролей: санитайзер имён MCP-инструментов, защитная фильтрация native-спецификаций, тесты обоих уровней и ранее не описанный core/api_native_tools.py.",
             "en": "Role descriptions: the MCP tool-name sanitizer, the native-spec name guard, the tests of both layers and the previously undescribed core/api_native_tools.py."
@@ -704,8 +704,8 @@
           "sha256": "0bdb08f61993d410d3f56e8185975d79ad9da463085cb5024165e20afd9003e7"
         },
         "tests/test_agent_loop_snapshot_chain.py": {
-          "version": "1.0.1",
-          "sha256": "0e549f51b0cb3013948b1f5e0ddd83da078dd42e0d6743312e7626fcb8650a30"
+          "version": "1.0.2",
+          "sha256": "c0beb6ea9403174d6e222b8c9230649419d2e7c245997a261d775f5d42555d2c"
         },
         "tests/test_agent_loop_snapshot_persistence.py": {
           "version": "1.0.1",
@@ -768,8 +768,8 @@
           "sha256": "a5163e398897c32c134d0be541fd24d513891c3c112cf79e20d8d12be1378ed3"
         },
         "tests/test_context_window_guard.py": {
-          "version": "1.1.3",
-          "sha256": "b748c6ef8efad3a12f33ced21563ba5e584792ba4f6d98f1facc74cd023fced4"
+          "version": "1.1.4",
+          "sha256": "92644c576ea179e35718ca7331cb9994d180d16583d87ddfe485deacc4c1dda0"
         },
         "tests/test_core_api_json_schema.py": {
           "version": "1.0.3",
@@ -1104,8 +1104,8 @@
           "sha256": "ce4e2859447dbc6fee2a90b1d0668ad56ec7a1475977ea09c47391ad0e458f78"
         },
         "tests/test_task_state.py": {
-          "version": "1.4.0",
-          "sha256": "738169bcc82c09c40b3a4e0bbc2b752151bd3b445fd6cb6abee366f1a9dd57ef",
+          "version": "1.4.1",
+          "sha256": "45afb856b650d22de310dc578551de19b764e267084997866e7bd872479bb63d",
           "note": {
             "ru": "Тесты журнала: новое место хранения, миграция, архивация с планом и verification-строками.",
             "en": "Journal tests: the new storage location, migration, archiving with the plan and verification lines."
@@ -2636,20 +2636,20 @@
           "sha256": "f8b98d4cf6c92274f4a4961591526707b2e851326b19d9038af1fae1cd0e17c6"
         },
         "tests/fixtures/loop_golden/batch_calls.json": {
-          "version": "1.0.0",
-          "sha256": "98f62da7c3d887cd952910e41311c6c993f91425e28b3fb12d6c0be0f9cc6edd"
+          "version": "1.0.1",
+          "sha256": "3492b2c4054b7ac1fbcd80ae15c9ded2b18cb6b19886463b5ad624ce47d178c0"
         },
         "tests/fixtures/loop_golden/dsml_fallback.json": {
           "version": "1.0.1",
           "sha256": "10ad86743619b142a5be8a123a11ef874b3fcc2b09aa04d387b880f073627365"
         },
         "tests/fixtures/loop_golden/economy_window.json": {
-          "version": "1.0.0",
-          "sha256": "879f4483de5e2300cbc771eedcd3cdf94026fff00a4bc40cea17a557b496c693"
+          "version": "1.0.1",
+          "sha256": "983d67f77f42b13191ad1a4a3138dc3bddc4a869d8e33ddb3712d75c540cba0d"
         },
         "tests/fixtures/loop_golden/manual_mode_gated.json": {
-          "version": "1.0.0",
-          "sha256": "88b262cc6de458285da7de57eca05b9580d07228d08aa7193bb910b37520ba36"
+          "version": "1.0.1",
+          "sha256": "e39f11261c1e67e8a093d6adb4db5456bce477435e6c4c439f9e873c8678e4ad"
         },
         "tests/fixtures/loop_golden/plan_awaiting.json": {
           "version": "1.0.0",
@@ -2660,12 +2660,12 @@
           "sha256": "40b02a916dd6d2235d86acd082a114cfd46dd7d6c839ffe7e070ed1bc4f7cca6"
         },
         "tests/fixtures/loop_golden/read_tool.json": {
-          "version": "1.0.0",
-          "sha256": "e8d0686dfe776f345254c5767c6f1ea6392d24d617e6e01dbc700a51d0f81f4d"
+          "version": "1.0.1",
+          "sha256": "e1f6120e100b2e054ba67dbd592ecfa0ba5f2a07530024277cd3e5b13741e388"
         },
         "tests/fixtures/loop_golden/tool_error_feedback.json": {
-          "version": "1.0.0",
-          "sha256": "92f5925ac4554c3263f16e9fd33c606792b4ac24778cd2b0393238700fe9f336"
+          "version": "1.0.1",
+          "sha256": "1e4f009a7a42cac8fd3509051938d905dd49b25141f66100e722aea6b1eb47db"
         },
         "dev_agent/loop/__init__.py": {
           "version": "1.0.0",
@@ -2716,8 +2716,8 @@
           }
         },
         "dev_agent/loop/context.py": {
-          "version": "1.0.1",
-          "sha256": "eefae2ceee0ae1fcd7a0c912b4320d3fe54ef76a0a3d1bab646b92db02e5f3a6"
+          "version": "1.1.0",
+          "sha256": "62708186e2a795cc43d3b72bb66ae43fb5ded587de8add28926fee59b09175f3"
         },
         "dev_agent/loop/steps/__init__.py": {
           "version": "1.0.0",
@@ -2736,8 +2736,8 @@
           }
         },
         "dev_agent/loop/steps/models.py": {
-          "version": "1.2.0",
-          "sha256": "a866ee6150b9a9115e527d4997b66694230ba3064af325871ce8a518065a8ea1",
+          "version": "1.3.0",
+          "sha256": "7a81c356584b4137d403e0845ecd0268a1a6f347f62daf343c6c902dfce6eaf4",
           "note": {
             "ru": "Шаг цикла передаёт session_id в запрос (кеш промпта привязан к диалогу) и снимает рассуждения с assistant_text до записи в историю и до события, поэтому CoT не попадает ни в чат, ни в историю.",
             "en": "The loop step passes session_id with the request (a prompt cache is bound to a dialogue) and strips reasoning from assistant_text before the history write and the event, so CoT reaches neither the chat nor the history."
@@ -2796,12 +2796,12 @@
           "sha256": "9c9b69472b1d3649d59d68f2d35db2b5b5b31d7a3de5d330201b28e7dd5f92fc"
         },
         "dev_agent/tools/exec.py": {
-          "version": "1.2.0",
-          "sha256": "f3a6cc40d4ebd2054dcda2aa976d43b56e30f2ac6822ab8963f16a773dc893ea"
+          "version": "1.3.0",
+          "sha256": "02c0550f3525b9572c6271be0d8d9fac70d3d848af8675e7a71f912d44b2ae94"
         },
         "dev_agent/tools/files.py": {
-          "version": "1.0.2",
-          "sha256": "c33ab404afd3e541a629aae7dc9cfaecbb1589180a9d238aa422d0dd5cf7992f"
+          "version": "1.1.0",
+          "sha256": "96e8214712ad59a7c904e3c26c65e14ed03d73c69549312794491c7827be5803"
         },
         "dev_agent/tools/history.py": {
           "version": "1.0.0",
@@ -2848,8 +2848,8 @@
           }
         },
         "ui/pages/orchestrator_text.py": {
-          "version": "1.3.2",
-          "sha256": "906c90d9377eb727916466b80741c26e9c12d6909a16e4a423cef7e4c8931921",
+          "version": "1.4.0",
+          "sha256": "1612682bbef29a1eee6e16ce288de51c5f51ac1352d13cca558a7d64f10c8d7c",
           "note": {
             "ru": "Добавлена build_state_keys - карта ключей session_state диалога, принимающая настройки и константы страницы аргументами.",
             "en": "Added build_state_keys - the chat session-state key map, taking the page settings and constants as arguments."
@@ -2892,8 +2892,8 @@
           }
         },
         "dev_agent/tool_catalog_data.py": {
-          "version": "1.2.2",
-          "sha256": "4b8978a734b965e76e86676291478398ea408bef29e43c3fa03d7812978d09a5",
+          "version": "1.3.0",
+          "sha256": "b251c0527b00abd71b756a87b3e0748d48fcceac5dd5e9cdb7df284a4d5b89d9",
           "note": {
             "ru": "Описания set_workspace и current_workspace: заглушка пустого состояния не выбирается, папку нового проекта создаёт сам set_workspace.",
             "en": "set_workspace and current_workspace descriptions: the empty-state placeholder is not selectable and set_workspace itself creates a new project folder."
@@ -3088,8 +3088,8 @@
           "sha256": "1ebf360acdbf73a2ae16a7ca57bdd1daaf0cb37ccb50e98742786627eb05ea5c"
         },
         "ui/pages/orchestrator_chat.py": {
-          "version": "1.0.2",
-          "sha256": "a86da037b2a118e7e650ca8ea4b50647efcdde087470eaff41ec699e4d6135d5"
+          "version": "1.1.0",
+          "sha256": "ae349a4a80e6c83e8e7cad733e45a65dada40afd1c034cc30171f56ea3a96f33"
         },
         "ui/pages/orchestrator_chat_input.py": {
           "version": "1.4.0",
@@ -3132,8 +3132,8 @@
           "sha256": "ee572df28cdaa9f8e0c06a791c0644fda94d02cefad5928e6ca091c9c2bcd06e"
         },
         "core/orchestrator_prompt.py": {
-          "version": "1.3.1",
-          "sha256": "56a0812c7bf3313260f733b294afe90c41a34028ec48394661e39401ec9eada4",
+          "version": "1.4.0",
+          "sha256": "072cc7d6a599a818f7e572b9b95be7589f245dfa86dc4b330224d930f5905643",
           "note": {
             "ru": "Локальные инструкции оркестратора проходят гейт по сервису подключения так же, как глобальные: инструкция коннектора не попадает в промпт без включённого подключения.",
             "en": "An orchestrator local instruction now passes the connector-service gate exactly like a global one: a connector instruction never reaches the prompt without an enabled connection."
@@ -3188,16 +3188,16 @@
           "sha256": "033e80b88955c039f75e138228d2c464cc674067b0aa80e57a67856d64adf2bb"
         },
         "dev_agent/tools/exec_support.py": {
-          "version": "1.1.2",
-          "sha256": "727e79ded1cd923a8bc6d214e23a741018276c54448a108e6497873c43644279"
+          "version": "1.1.3",
+          "sha256": "03912fcb92114b4921496b12db73d116468d40e6a4a34f7ee1d7ca52c70bfc18"
         },
         "dev_agent/sandbox_env.py": {
-          "version": "1.3.0",
-          "sha256": "ad5ed12fcd404539e3751296d6ff99f089656beae6f8148df38187b10511cc16"
+          "version": "1.3.1",
+          "sha256": "7821c3142d4c23d6c64eb321e6061c5ed788b0fe89dc46c34af2825961985d1f"
         },
         "dev_agent/sandbox_proc.py": {
-          "version": "1.0.0",
-          "sha256": "a6f75015e178679f18d488721aff1582ddf10a3b3c7102198fb1ba71341befdd"
+          "version": "1.0.1",
+          "sha256": "b84d9864cafe398e36d50837e1ecb800ff48436c9859993456630eb7cb751709"
         },
         "dev_agent/sandbox_approval.py": {
           "version": "1.0.0",
@@ -3284,28 +3284,28 @@
           "sha256": "951aaa3705d93825729789ac36e327553b7b8060b23ed2653ba14731789b8259"
         },
         "core/sandbox/providers/bwrap.py": {
-          "version": "1.1.2",
-          "sha256": "5af4ac5f5e85f6c88d2af11a05b19552dc31153ee4b8cf58c9642ef344d24832"
+          "version": "1.1.3",
+          "sha256": "2b90aec0864ca5fdbb39b33e321fc938a241a95a9c7737faf28b6963481708d6"
         },
         "core/sandbox/providers/container.py": {
           "version": "1.0.0",
           "sha256": "690414158e6a7abcc08409d651ed7d4574bbc23126eee97e9b610400a2d87e77"
         },
         "core/sandbox/providers/seatbelt.py": {
-          "version": "1.0.1",
-          "sha256": "aeebe9ecdc940b6d64b595a285e7e1bac6165cf8e1a9211a35586e0a9c60103e"
+          "version": "1.0.2",
+          "sha256": "a90944b810c150ba4109e91f73d5a3a81188c6bdf2fa69ec7aad8b2abb183285"
         },
         "core/sandbox/providers/wsl.py": {
-          "version": "1.0.0",
-          "sha256": "5cd7c8016a3e69ae888ec8f56a4baa3320a0c73b1e6086ce515ccb94882bb4bc"
+          "version": "1.1.0",
+          "sha256": "d4e72f9eb76f739d117ae26fd3f555ec7b7dcfd97a08374679e89adccda6f1b4"
         },
         "migrations/versions/0010_sandbox_cancelled.py": {
           "version": "1.0.0",
           "sha256": "d2217dffce5c099156f4b7273c066e1b92d16d22256f5345d8d430ec94f0d12b"
         },
         "tests/test_sandbox_phase3.py": {
-          "version": "1.0.1",
-          "sha256": "0c3655f263e454e419759faf5f580d685ea31b802d6372232025c75b000ffd52"
+          "version": "1.1.0",
+          "sha256": "cfb267c7165409791a1f5fdc07bb0fb7a78776a5056f2c922319aacd8d1efacf"
         },
         "tests/test_sandbox_security.py": {
           "version": "1.1.0",
@@ -3536,8 +3536,8 @@
           "sha256": "2c3e0dca7779576110ea76c161c462423f8bbce7092a4c61290671b10c65059e"
         },
         "tests/test_sandbox_full_access.py": {
-          "version": "1.0.0",
-          "sha256": "c4adc9f3aafdf1db2eb4f2332dda148d9823d3934c7dda5e278e59ce3d2c6397"
+          "version": "1.0.1",
+          "sha256": "42db3e34f192145629726a5db55624433be262fdd534d1ce9b28be44725a53db"
         },
         "core/memory_profile.py": {
           "version": "1.0.0",
@@ -3752,8 +3752,8 @@
           }
         },
         "core/orchestrator_payload.py": {
-          "version": "1.0.1",
-          "sha256": "d3374f168aca77b24843a42c39b6f7e714b2d3cef35b70f4ae4eeff5bc1ad0db"
+          "version": "1.1.0",
+          "sha256": "073258ef023a4dd7b6aa005543dad486267c8260de83c4960d9dab21e4baabf6"
         },
         "tests/test_dotjson_markup.py": {
           "version": "1.0.0",
@@ -3902,14 +3902,54 @@
         "tests/scenarios/test_marketplace_preseed_duplicate_scenario.py": {
           "version": "1.0.0",
           "sha256": "ffba59dfc90bd6cc5cb02d3e7d7a354b2ef2bc5b5aced836ae80c0c46be61d48"
+        },
+        "core/orchestrator_tool_channel.py": {
+          "version": "1.0.0",
+          "sha256": "d8b8d2584a145b0c70791e000b2a3ad379fdf38a9ad4de70f328f6e615215378"
+        },
+        "dev_agent/workspace_docs.py": {
+          "version": "1.0.0",
+          "sha256": "98684ea2379a50c51330a9ff3a467ae679796845fa86d1d1168e107d7edd64db"
+        },
+        "tests/test_native_catalog_dedup.py": {
+          "version": "1.0.0",
+          "sha256": "19201831b32c6168c5cc2e6410a843668d87cfbc783e417966eae07248f423c1"
+        },
+        "tests/test_search_coverage_and_doc_window.py": {
+          "version": "1.0.0",
+          "sha256": "e2261af85fa9554ba7aa00dbfa464737b55481a19c744aac7325a28d8e65740c"
+        },
+        "tests/test_untrusted_seams.py": {
+          "version": "1.0.0",
+          "sha256": "eacb3ccb4349bc052bfa5f184eed72d250b29251c30882390cc9242bb5f1311f"
+        },
+        "core/secret_redaction.py": {
+          "version": "1.0.0",
+          "sha256": "d878ac1aec6d610ed783ef78043568ddd15e19feef5fdcf576d2e0c47ae53b57"
+        },
+        "tests/test_dangerous_deny_floor.py": {
+          "version": "1.0.0",
+          "sha256": "752cb2d236f0a2db35699f6c8019b4a4b49fdff5e3c2c3ce7c2db678f58c85cb"
+        },
+        "tests/test_log_redaction.py": {
+          "version": "1.0.0",
+          "sha256": "2602dff60438ebb35a0526373b6970739df00f8fa025aa0bd8a2b8168ba8b9de"
+        },
+        "tests/test_sandbox_bwrap_argv.py": {
+          "version": "1.0.0",
+          "sha256": "ce9229b8b78eb27bc0b19ab7fa2a8240687708922d5a9fc9c316d50def103713"
+        },
+        "tests/test_sandbox_sensitive_reads.py": {
+          "version": "1.0.0",
+          "sha256": "82fd2a9e3961919f8549804ff4d55226b64680396f5b443541064f6ae864c60d"
         }
       }
     }
   },
   "selectable": {
     "ARCHITECTURE.md": {
-      "version": "1.89.4",
-      "sha256": "56751c460a32dfbfe6ae68c6ca66c6ec41a01f4ca6da73441bf303ca190ca14f",
+      "version": "1.90.1",
+      "sha256": "3aad0f7126748e2a4af0dfd9ba8c1a277f6fdddfc77a0c4f74c02fafb6bb4dc2",
       "note": {
         "ru": "Скоупинг инструментов коннектора по вызывающему: фабрики со слагом, сверка на каждом вызове, enabled_connections как единственный адресуемый набор.",
         "en": "Connector-tool scoping by the caller: slug-bound factories, a per-call check and enabled_connections as the only addressable set."
@@ -3924,8 +3964,8 @@
       }
     },
     "PROJECT_MAP.md": {
-      "version": "1.88.4",
-      "sha256": "2ef5e65f49b5ef0ceac78b30317b24984046966a0b3626a7ab8c7b73387f8284",
+      "version": "1.89.1",
+      "sha256": "c200a654165991985d0cda08d76a8dd87610f5f593281458246fa53203dba32e",
       "note": {
         "ru": "Карта перегенерирована под новый набор символов модулей коннекторов и инструкций.",
         "en": "The map is regenerated for the new symbol set of the connector and instruction modules."
@@ -4012,8 +4052,8 @@
       }
     },
     "defaults/langs/en.json": {
-      "version": "1.31.2",
-      "sha256": "5b0507bb4177827acebae482c532dbc43266f094c3bb68b3f2f64eb45a8f2bab",
+      "version": "1.32.0",
+      "sha256": "18977cc9c09dae1ae553c022c0079ef80134529a9f7de97a6e1fc9de5477ffa5",
       "note": {
         "ru": "Канонические строки блока «Названия».",
         "en": "Canonical strings of the Names block."
@@ -4028,8 +4068,8 @@
       }
     },
     "defaults/langs/ru.json": {
-      "version": "1.31.2",
-      "sha256": "805e3d0c4683c675241f200d063a6e42d5e51ec65246f22fec718eb0d1d22ab5",
+      "version": "1.32.0",
+      "sha256": "76d652df9b3eef43beeb94f59e9ba1b4326384d00a1eff411c77916e18adf8c5",
       "note": {
         "ru": "Строки блока «Названия».",
         "en": "Strings of the Names block."
@@ -4044,8 +4084,8 @@
       }
     },
     "defaults/langs/zh-CN.json": {
-      "version": "1.31.2",
-      "sha256": "b26f5146fc2bb254a937b76b6f9041e3d05fd33da02bb4a637528683f966e681",
+      "version": "1.32.0",
+      "sha256": "2aa012cce62ab51ebdb290eb6e5ea7fff18d23193974cca7c06332a347ee3470",
       "note": {
         "ru": "Строки блока «Названия».",
         "en": "Strings of the Names block."
@@ -4268,8 +4308,8 @@
       }
     },
     "langs/en.json": {
-      "version": "1.30.6",
-      "sha256": "d04c2117a6c80fa7d41c36247c748f6588881bbc156f1c93ff008f23bfe7f4e4",
+      "version": "1.31.0",
+      "sha256": "ee881bd9b049f5be69ee7d6887b9a04361c5bfa96a9d7cf53accca9c1161694e",
       "note": {
         "ru": "Строки блока «Названия» и языковых подписей.",
         "en": "Strings of the Names block and language labels."
@@ -4284,8 +4324,8 @@
       }
     },
     "langs/ru.json": {
-      "version": "1.30.6",
-      "sha256": "8ad9621f6db6bd38787cdf05b8076caa06e0c76686dca56db45f66f9e8b4bc2b",
+      "version": "1.31.0",
+      "sha256": "d0358a437cac569db4f683daa3dcb0bd23ac6cb88acefafd7fcce943d7b76d88",
       "note": {
         "ru": "Строки блока «Названия» и языковых подписей.",
         "en": "Strings of the Names block and language labels."
@@ -4300,8 +4340,8 @@
       }
     },
     "langs/zh-CN.json": {
-      "version": "1.30.6",
-      "sha256": "61b28842c87f81a41d5932a7bdce02dcf6eb71680ce86fb2b1dab9e60ae31b55",
+      "version": "1.31.0",
+      "sha256": "210352b3ab6233bd60fff7d2d33e8d19fe4c84a9abc2b7acb9e0780d4480059d",
       "note": {
         "ru": "Строки блока «Названия» и языковых подписей.",
         "en": "Strings of the Names block and language labels."
@@ -4332,8 +4372,8 @@
       }
     },
     "AGENT.md": {
-      "version": "1.69.4",
-      "sha256": "3c3c946d6506c9e92aec21ba2b3ae189d9a2c24d02f033dc293e7ae854fd4620",
+      "version": "1.72.0",
+      "sha256": "f8ca28ee96e1271aa473e9828d162447bf743629821efe4d46a4d979e3edb5a9",
       "note": {
         "ru": "Правило изоляции по подключениям: каталог инструментов, аргумент connector_id и набор инструкций сверяются с включёнными подключениями вызывающего сотрудника.",
         "en": "The connection-isolation rule: the tool catalog, the connector_id argument and the instruction set are all checked against the calling employee enabled connections."
@@ -4556,8 +4596,8 @@
       }
     },
     "SECURITY.md": {
-      "version": "1.1.0",
-      "sha256": "87886315750f7993ed68a25bf380b45576e6839950dd86ce437c2a6817dc37bd",
+      "version": "1.1.1",
+      "sha256": "fbb518ef0758f1ee8268162785d0c4cb33eb8219c3b0e05133df15f7f7d62704",
       "note": {
         "ru": "Политика безопасности: как сообщить об уязвимости, поддерживаемая линия 3.x, политика каналов подписи, что гарантирует песочница исполнения кода и что нужно беречь в установке.",
         "en": "Security policy: how to report a vulnerability, the supported 3.x line, the signature channel policy, what the execution sandbox guarantees and what an installation must keep safe."

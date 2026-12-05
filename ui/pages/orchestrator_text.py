@@ -554,6 +554,22 @@ def _persist_thread_workspace_meta(tid: str) -> None:
     except Exception:
         pass
 
+
+def _loop_error_text(t, lang: str, loop_state) -> str:
+    """Return the message to show for a loop that stopped with an error.
+
+    A context overflow has a localised explanation the user can act on;
+    every other failure keeps the message the failing layer produced, which
+    names the tool or the provider that refused. ``t`` is passed in rather
+    than imported so the page keeps resolving the translator through its own
+    module globals (a test may patch it there).
+    """
+    if getattr(loop_state, "error_code", "") == "context_too_large":
+        return t("orch_error_context_too_large", lang=lang)
+    return (getattr(loop_state, "error_message", "")
+            or t("orch_unknown_error", lang=lang))
+
+
 def _tool_result_title(tool: str, ok_val, path: str) -> str:
     """Return the first header line of a tool result: icon, tool and path."""
     if path:

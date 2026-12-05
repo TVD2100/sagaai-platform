@@ -70,6 +70,13 @@ _SECRET_DIRS = (
     "personal", "connectors", "keys", "certs", "services", "system_prompts",
 )
 
+#: Stores that stay denied even when they lie INSIDE the workspace. Working on
+#: the platform is not a reason to let a generated program read the platform's
+#: credentials: the code tree stays readable, the secrets stay closed. The
+#: shipped definitions (``services``, ``system_prompts``) are not in this list -
+#: the platform's own test suite reads them and they carry no credential.
+_DENIED_INSIDE_WORKSPACE = ("personal", "connectors", "keys", "certs")
+
 
 def user_temp_dirs() -> List[str]:
     """Return the system-wide temporary trees of the current user.
@@ -214,23 +221,40 @@ def sensitive_reads(workspace: str) -> List[str]:
 
     A path that lies inside the workspace is skipped - the project is what
     the run was asked to inspect, and denying it would make the profile
-    unusable when the platform itself is the project. The same holds for a
-    path that CONTAINS the workspace: the run needs the folder it was given,
-    and the files below it stay protected individually.
+    unusable when the platform itself is the project. The exception is a
+    credential store: working on the platform's source does not require its
+    secrets, so ``personal``, ``connectors``, ``keys`` and ``certs`` stay
+    denied wherever they are. The same holds for a path that CONTAINS the
+    workspace: the run needs the folder it was given, and the files below it
+    stay protected individually.
+
+    The user's ``~/.sagaai`` folder is on the list: the platform keeps its
+    encryption key there, outside the data directory, so the folder is the
+    key to every credential the database stores.
     """
     candidates: List[str] = []
+    always_deny: set = set()
     try:
         from core.paths import DATA_DIR
 
         base = str(DATA_DIR)
         for pattern in _SECRET_GLOBS:
-            candidates.extend(sorted(glob.glob(os.path.join(base, pattern))))
+            for found in sorted(glob.glob(os.path.join(base, pattern))):
+                candidates.append(found)
+                # A database or a key file in the data directory is a
+                # credential document, not project source: it stays closed
+                # even when the installation itself is the workspace.
+                always_deny.add(found)
         for name in _SECRET_DIRS:
-            candidates.append(os.path.join(base, name))
+            candidate = os.path.join(base, name)
+            candidates.append(candidate)
+            if name in _DENIED_INSIDE_WORKSPACE:
+                always_deny.add(candidate)
     except Exception:  # pragma: no cover - a headless run has no data dir
         pass
     home = os.path.expanduser("~")
-    for name in (".ssh", ".aws", ".gnupg", ".netrc", ".config/gcloud", "Library/Keychains"):
+    for name in (".ssh", ".aws", ".gnupg", ".netrc", ".config/gcloud",
+                 "Library/Keychains", ".sagaai"):
         candidates.append(os.path.join(home, name))
 
     workspace_real = _real(workspace) if workspace else ""
@@ -239,10 +263,16 @@ def sensitive_reads(workspace: str) -> List[str]:
         real = _real(path)
         if not real or not os.path.exists(real):
             continue
+        if real in always_deny:
+            result.append(real)
+            continue
         if workspace_real and (real == workspace_real or
                                real.startswith(workspace_real + os.sep)):
             continue
         if workspace_real and workspace_real.startswith(real + os.sep):
+            # A path that CONTAINS the workspace is left alone: the run needs
+            # the folder it was given, and the secrets below it are denied
+            # individually.
             continue
         result.append(real)
     return result

@@ -28,6 +28,12 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from dev_agent import agent_loop as al
+from dev_agent.loop.context import (
+    _SNAPSHOT_UT,
+    _SNAPSHOT_UT_HEAD,
+    _ensure_user_task_visibility,
+    _tool_names_in,
+)
 
 TS_TEXT = "CURRENT TASK STATE:\ntask: demo\nprogress: 1/2"
 TC_TEXT = "## CURRENT THREAD ARTIFACTS DIR\nthread_id: t1"
@@ -122,3 +128,118 @@ def test_snapshot_content_carries_supersede_note():
     text = al._snapshot_content("BLOCK")
     assert text.startswith("BLOCK")
     assert al._SNAPSHOT_SUPERSEDE_NOTE.strip() in text
+
+
+# ── the original user request survives the front trim ───────────────────────
+
+
+def test_user_task_copy_appears_only_after_the_original_is_trimmed():
+    """The request that started the task must reach the model even when the
+    front trim pushed it out of the sent window.
+
+    While the original is still inside the window nothing is added (no cost,
+    no prefix movement); once it is gone, ONE marked copy rides at the tail.
+    """
+    state = al.AgentLoopState()
+    state.history = [
+        {"role": "user", "content": "ORIGINAL USER REQUEST"},
+        {"role": "assistant", "content": "working"},
+        {"role": "user", "content": "step 2"},
+    ]
+    # The original is still visible: no copy.
+    full = _ensure_user_task_visibility(state, list(state.history))
+    assert len(full) == 3
+    assert not any("CURRENT USER REQUEST" in str(m.get("content")) for m in full)
+
+    # The front trim dropped the original.
+    trimmed = [state.history[1], state.history[2]]
+    out = _ensure_user_task_visibility(state, list(trimmed))
+    assert len(out) == 3
+    pinned = out[-1]
+    assert str(pinned.get("content")).startswith(_SNAPSHOT_UT_HEAD)
+    assert "ORIGINAL USER REQUEST" in pinned["content"]
+    assert pinned.get("hidden") is True
+    assert al._snapshot_kind_of(pinned) == _SNAPSHOT_UT
+    # Not written into the history chain: a long task does not accumulate
+    # one copy per step.
+    assert len(state.history) == 3
+
+    # Rebuilding the payload again does not append a second copy.
+    again = _ensure_user_task_visibility(state, list(trimmed))
+    assert len(again) == 3
+    assert "CURRENT USER REQUEST" in again[-1]["content"]
+
+
+def test_user_task_pin_skips_tool_result_turns():
+    """A tool-result envelope rides in as a user message; the pin must pick
+    the first REAL user turn instead of the envelope."""
+    state = al.AgentLoopState()
+    state.history = [
+        {"role": "user", "content": '{"tool_result": {"ok": true}}'},
+        {"role": "user", "content": "THE REAL REQUEST"},
+    ]
+    out = _ensure_user_task_visibility(state, [])
+    assert "THE REAL REQUEST" in out[-1]["content"]
+    assert "tool_result" not in out[-1]["content"]
+
+
+def test_no_user_turn_means_no_pin():
+    state = al.AgentLoopState()
+    state.history = [{"role": "assistant", "content": "hi"}]
+    assert _ensure_user_task_visibility(state, []) == []
+
+
+# ── history index categories that used to be dead ──────────────────────────
+
+
+def test_classify_marks_tool_call_turns():
+    """A turn that carries a fenced call block is a tool_call, not "other".
+
+    ``_CATEGORY_TOOL_CALL`` was defined but never returned, so the index could
+    not tell a working turn from a chatty one and the summary fell back to raw
+    prose.
+    """
+    msg = {
+        "role": "assistant",
+        "content": 'Reading it.\n```json\n{"tool": "read_file", "args": {}}\n```',
+    }
+    category = al._classify_message(msg)
+    assert category == al._CATEGORY_TOOL_CALL
+    summary = al._make_short_summary(msg, category)
+    assert summary == "tool call: read_file"
+
+
+def test_classify_marks_context_summary_turns():
+    """The condensed-state block gets its own index category.
+
+    ``[CONTEXT SUMMARY]`` is the one place where earlier decisions are
+    restated; without a category the index buried it under "other".
+    """
+    msg = {
+        "role": "assistant",
+        "content": "## [CONTEXT SUMMARY]\n- Files changed: a.py\n- Tests: 3 passed",
+    }
+    category = al._classify_message(msg)
+    assert category == al._CATEGORY_SUMMARY
+    summary = al._make_short_summary(msg, category)
+    assert summary.startswith("context summary:")
+    assert "Files changed" in summary
+
+
+def test_classify_tool_call_outranks_progress_prose():
+    msg = {
+        "role": "assistant",
+        "content": 'Step 1 completed.\n```json\n{"tool": "apply_patch", "args": {}}\n```',
+    }
+    assert al._classify_message(msg) == al._CATEGORY_TOOL_CALL
+
+
+def test_classify_plain_prose_is_not_a_tool_call():
+    """Mentioning the word \"tool\" in prose must not fake a call."""
+    msg = {"role": "assistant", "content": "The tool catalog is large."}
+    assert al._classify_message(msg) != al._CATEGORY_TOOL_CALL
+
+
+def test_tool_names_in_reads_truncated_unclosed_block():
+    text = '```json\n{"tool": "write_doc", "args": {"doc": "agent"}'
+    assert _tool_names_in(text) == ["write_doc"]

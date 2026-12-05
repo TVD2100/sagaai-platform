@@ -115,6 +115,12 @@ _CONTEXT_BUDGETS = {
     "architecture": 800,
 }
 
+# Character budget reserved for the Recent Task History slice of the
+# injection. Without a reserve the active sections (budgeted to 7300
+# characters together) left the history 47-164 characters of an 8000
+# character block, so the completed-task record was effectively invisible.
+_HISTORY_CONTEXT_BUDGET = 1200
+
 # Top-level journal sections.
 _TOP_TITLES = {"active_task": "Active Task", "task_history": "Task History"}
 
@@ -1366,6 +1372,22 @@ def _clamp_text(text: str, limit: int) -> str:
     return text[:max(0, limit - 20)].rstrip() + "\n... [truncated]"
 
 
+def _clamp_text_tail(text: str, limit: int) -> str:
+    """Return *text* capped to *limit* characters, keeping its TAIL.
+
+    Used for the task-history slice: the newest completed tasks are the ones
+    a later task needs, so the cut keeps the first line (the section heading)
+    plus the end of the body and marks where the middle went.
+    """
+    text = (text or "").strip()
+    if limit <= 0 or len(text) <= limit:
+        return text
+    head, _, body = text.partition("\n")
+    marker = "... [truncated]\n"
+    room = max(0, limit - len(head) - len(marker) - 2)
+    return head + "\n" + marker + body[-room:].lstrip("\n") if room else head
+
+
 def _plan_facts_text(plan: str, limit: int) -> str:
     """Return step headings plus the freshest context/result facts of a plan.
 
@@ -1547,7 +1569,22 @@ def task_state_for_context(max_history: int = 3) -> Optional[str]:
     body = "\n".join(parts)
     limit = max(200, MAX_STATE_CHARS - len(header))
     if len(body) > limit:
-        body = body[:limit] + "\n... [truncated]"
+        # The task history is the ONLY record of what earlier tasks produced,
+        # so it must not be the part that gets dropped first. Cut the active
+        # part alone and keep the history slice whole; when the history alone
+        # exceeds its own reserve, keep its TAIL - the freshest completed
+        # tasks, which is what a later task most often needs.
+        marker = "\n## Recent Task History\n"
+        cut = body.rfind(marker)
+        if cut < 0:
+            body = body[:limit] + "\n... [truncated]"
+        else:
+            active_part, history_part = body[:cut], body[cut:]
+            history_part = _clamp_text_tail(history_part, _HISTORY_CONTEXT_BUDGET)
+            room = max(0, limit - len(history_part) - len("\n... [truncated]"))
+            if len(active_part) > room:
+                active_part = active_part[:room] + "\n... [truncated]"
+            body = active_part + history_part
     return header + body
 # ─── Runtime handoff (run registry -> child journal) ─────────────────────────
 

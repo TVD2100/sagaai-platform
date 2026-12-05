@@ -30,17 +30,38 @@ DATA_BEGIN_PREFIX = "[DATA_BEGIN:"
 DATA_BEGIN_SUFFIX = "]"
 DATA_END_TAG = "[DATA_END]"
 
+#: Escaped form of the closing marker. Untrusted text that carries the marker
+#: verbatim would otherwise close the fence early and place its own tail
+#: outside the region the model was told to distrust. A zero-width space
+#: inside the marker keeps the bytes readable for the model while the literal
+#: prefix stops matching, so the escaped copy can no longer act as a boundary.
+DATA_END_ESCAPED = "[DATA_END\u200b]"
+#: Same treatment for an opening marker carried by the payload: without it a
+#: page could open a second fence and pass its own text off as a new source.
+_BEGIN_PREFIX = "[DATA_BEGIN"
+_BEGIN_ESCAPED = "[DATA_BEGIN\u200b"
+
+
+def _escape_fence_markers(text: str) -> str:
+    """Neutralize fence markers that appear verbatim inside untrusted data."""
+    if not text:
+        return text or ""
+    text = str(text).replace(DATA_END_TAG, DATA_END_ESCAPED)
+    return text.replace(_BEGIN_PREFIX, _BEGIN_ESCAPED)
+
 
 def wrap_data(text: str, source: str = "data") -> str:
     """Return *text* wrapped in [DATA_BEGIN: <source>] ... [DATA_END] fences.
 
     Empty or whitespace-only input is returned unchanged (wrapping nothing
     adds noise). The source label is a short ASCII string such as
-    "tool_result", "file_context", or "web_search".
+    "tool_result", "file_context", or "web_search". Fence markers carried by
+    the payload itself are escaped first, so untrusted text can never close
+    the fence early and continue outside it.
     """
     if not text or not str(text).strip():
         return text or ""
-    text = str(text)
+    text = _escape_fence_markers(str(text))
     label = re.sub(r"[^A-Za-z0-9_.-]", "_", str(source))[:40]
     # The opening marker is closed with DATA_BEGIN_SUFFIX, NOT with the end
     # tag: writing the end tag here put the payload after a stray [DATA_END]
@@ -189,7 +210,7 @@ def sanitize_fetched_page(text: str, max_len: int = MAX_FETCHED_PAGE_CHARS) -> s
     raw = re.sub(r"\n{3,}", "\n\n", raw).strip()
     if not raw:
         return ""
-    return f"[DATA_FROM_URL_FETCH]\n{raw}"
+    return f"[DATA_FROM_URL_FETCH]\n{_escape_fence_markers(raw)}"
 
 
 def sanitize_search_result(text: str, max_len: int = 6000) -> str:
@@ -208,6 +229,6 @@ def sanitize_search_result(text: str, max_len: int = 6000) -> str:
     raw = re.sub(r"\n{3,}", "\n\n", raw).strip()
     if not raw:
         return ""
-    return f"[DATA_FROM_WEB_SEARCH]\n{raw}"
+    return f"[DATA_FROM_WEB_SEARCH]\n{_escape_fence_markers(raw)}"
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0

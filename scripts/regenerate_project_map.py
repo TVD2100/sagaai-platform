@@ -415,6 +415,11 @@ roles = {
     "tests/test_github_connector_retry.py": "Unit tests for the GitHub connector GET retry policy (network errors retried; writes not retried)",
     "tests/scenarios/test_state_recovery_scenario.py": "Scenario tests: compact task-state digest and budgeted CURRENT TASK STATE injection for large journals",
     "tests/scenarios/test_github_read_retry_scenario.py": "Scenario tests: GitHub read retries via the public API (get_user_info/create_repo), no token leaks",
+    "core/orchestrator_tool_channel.py": "Tool-catalog channel selector: whether the native call channel is active for the provider and which catalog renderer the prompt gets",
+    "dev_agent/workspace_docs.py": "Managed-document reader: read_document with an absolute line window and remaining count, re-exported by workspace_tools",
+    "tests/test_native_catalog_dedup.py": "Unit: the native channel does not repeat the tool catalog in the text prompt, and disabled tools stay out of tools[]",
+    "tests/test_search_coverage_and_doc_window.py": "Unit: task states stay out of search results, coverage reports a partial scan, read_doc returns an absolute line window",
+    "tests/test_untrusted_seams.py": "Unit: .git is refused by write tools, the current tool result is fenced, an embedded DATA_END cannot close the fence",
 }
 
 # Descriptions migrated from the previous PROJECT_MAP.md revision (files

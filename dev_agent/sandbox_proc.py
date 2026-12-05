@@ -24,6 +24,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from core.secret_redaction import redact_bytes
+
 #: How much of each stream is kept in memory (head and tail).
 DEFAULT_OUTPUT_LIMIT = 64_000
 
@@ -180,8 +182,13 @@ def run_child(
     log_file = Path(log_path) if log_path else _default_log_path()
     try:
         log_file.parent.mkdir(parents=True, exist_ok=True)
+        # The log outlives the dialog and is readable by anything that can
+        # read the runtime directory, so it carries the REDACTED text: the
+        # child may have printed a key it read, and a plain copy on disk
+        # would keep that key long after the conversation forgot it.
         log_file.write_bytes(
-            b"=== stdout ===\n" + raw_out + b"\n=== stderr ===\n" + raw_err
+            b"=== stdout ===\n" + redact_bytes(raw_out)
+            + b"\n=== stderr ===\n" + redact_bytes(raw_err)
         )
     except OSError:
         log_file = Path("")

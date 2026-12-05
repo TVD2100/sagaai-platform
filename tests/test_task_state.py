@@ -789,3 +789,48 @@ def test_step_marking_never_crosses_threads(sandbox, monkeypatch):
     assert res["thread_id"] == "test_thread_123"
     journal = ts.read_task_state_at(res["path"])
     assert journal["sections"]["progress"].count("[x]") == 1
+
+
+def test_context_injection_keeps_task_history_under_pressure(sandbox):
+    """The completed-task record must not be what the cap drops first.
+
+    The active sections are budgeted to 7300 characters together, which used
+    to leave the history slice 47-164 characters of the 8000 character block:
+    a finished task was effectively invisible to the next one. The active part
+    is cut now, and the history keeps its own reserve.
+    """
+    ts.archive_and_start_task(task='First task', plan=PLAN_TEXT)
+    ts.update_plan_step_status('step_1', status='done', verification='t1 passed')
+    ts.update_plan_step_status('step_2', status='done', verification='t2 passed')
+    # Start the second task: the first one moves into Recent Task History.
+    ts.archive_and_start_task(task='Second task', plan=PLAN_TEXT)
+    # The raw journal keeps the archive under its own heading; the injected
+    # block renames it to "Recent Task History".
+    assert 'Task History' in (ts.read_task_state()['content'])
+
+    # Saturate every active section so the raw body far exceeds the cap.
+    ts.update_task_state_section('handoff', 'H' * 4000)
+    ts.update_task_state_section('analysis', 'A' * 3000)
+    ts.update_task_state_section('architecture', 'R' * 3000)
+    ts.update_plan_step_status('step_1', status='in_progress', context='C' * 3000)
+
+    block = ts.task_state_for_context()
+    assert block is not None
+    assert len(block) <= ts.MAX_STATE_CHARS + 25
+    # The active part was cut, the history survived.
+    assert '## Recent Task History' in block
+    assert 'First task' in block
+    assert '... [truncated]' in block
+
+
+def test_clamp_text_tail_keeps_heading_and_newest_records():
+    """The tail clamp keeps the section heading and the END of the body."""
+    text = '## Recent Task History\n' + 'OLD-' * 100 + 'NEWEST-MARKER'
+    out = ts._clamp_text_tail(text, 200)
+    assert len(out) <= 200
+    assert out.startswith('## Recent Task History')
+    assert 'NEWEST-MARKER' in out
+    assert 'OLD-' * 100 not in out
+    # A value that already fits is returned untouched.
+    short = '## Recent Task History\n- one entry'
+    assert ts._clamp_text_tail(short, 200) == short

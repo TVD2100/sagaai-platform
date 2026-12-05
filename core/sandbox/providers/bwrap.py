@@ -133,6 +133,7 @@ def build_argv(bwrap: str, profile: SandboxProfile, workspace: str,
         needed.append(str(workspace))
     needed += [str(path) for path in (read_paths or [])]
     argv = [bwrap, "--die-with-parent", "--new-session",
+            "--unshare-pid",
             "--ro-bind", "/", "/",
             "--dev", "/dev", "--proc", "/proc"]
     hidden = _private_trees(needed)
@@ -208,7 +209,8 @@ class BwrapProvider(SandboxProvider):
         try:
             completed = subprocess.run(
                 [executable, "--ro-bind", "/", "/", "--dev", "/dev",
-                 "--proc", "/proc", "--unshare-net", "--", "/bin/true"],
+                 "--proc", "/proc", "--unshare-pid", "--unshare-net",
+                 "--", "/bin/true"],
                 capture_output=True, timeout=15,
             )
             self._probe = completed.returncode == 0

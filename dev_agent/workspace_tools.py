@@ -29,6 +29,7 @@ from . import config
 from . import workspace_binding as wb
 from . import workspace_selection as ws
 from .backup_manager import BackupManager
+from .workspace_docs import read_document
 
 # ─── File-type filtering constants (formerly in dev_agent.constants) ──────────
 TEXT_EXTENSIONS: tuple = (
@@ -40,7 +41,7 @@ TEXT_EXTENSIONS: tuple = (
 SKIP_DIRS: set = {
     "__pycache__", ".git", "backups", "workspace", "history",
     ".pytest_cache", "node_modules", ".venv", "venv",
-    ".dev_agent",
+    ".dev_agent", "task_states",
 }
 
 
@@ -492,14 +493,28 @@ def _coerce_search_args(query, max_results, context_before, context_after):
     )
 
 
-def _search_result(query, regex, case_sensitive, results, counters, truncated):
-    """Assemble the public result dict of search_in_files."""
+def _search_result(query, regex, case_sensitive, results, counters, truncated,
+                   files_total):
+    """Assemble the public result dict of search_in_files.
+
+    ``truncated`` alone says the cap was reached, not how much of the
+    workspace that represents: a broad query hits a root ``.md`` first and the
+    scan stops after one file, while the caller reads "100 matches" as "the
+    project contains this". ``files_scanned`` next to ``files_total`` states the
+    coverage of the scan, so a full scan is distinguishable from a 0.03 %
+    sample.
+    """
+    scanned = counters["files_scanned"]
+    total = int(files_total or 0)
     return {
         "ok": True,
         "query": str(query),
         "regex": bool(regex),
         "case_sensitive": bool(case_sensitive),
-        "files_scanned": counters["files_scanned"],
+        "files_scanned": scanned,
+        "files_total": total,
+        "coverage": (round(scanned / total, 4) if total else 1.0),
+        "partial_scan": bool(truncated and total and scanned < total),
         "files_skipped_large": counters["files_skipped_large"],
         "files_unreadable": counters["files_unreadable"],
         "match_count": len(results),
@@ -562,7 +577,8 @@ def search_in_files(
         scan_files, pattern, max_results, context_before, context_after
     )
 
-    return _search_result(query, regex, case_sensitive, results, counters, truncated)
+    return _search_result(query, regex, case_sensitive, results, counters,
+                          truncated, len(scan_files))
 
 
 def scan_folder() -> Dict[str, Any]:
@@ -1037,29 +1053,12 @@ def write_doc(doc: str, content: Optional[str] = None) -> Dict[str, Any]:
     return {"ok": True, "path": str(target), "size_bytes": len(text.encode(config.DEFAULT_ENCODING))}
 
 
-def read_doc(doc: str) -> Dict[str, Any]:
-    """Read a managed project document (map, agent, architecture, changelog, readme)."""
-    mapping = {
-        "map": config.PROJECT_MAP_FILE,
-        "agent": config.AGENT_FILE,
-        "spec": config.AGENT_FILE,  # legacy alias
-        "architecture": config.ARCHITECTURE_FILE,
-        "changelog": config.CHANGELOG_FILE,
-        "readme": config.README_FILE,
-    }
-    target = mapping.get(doc)
-    if target is None:
-        return {"ok": False, "error": f"Unknown doc: {doc}. Use map|agent|architecture|changelog|readme ('spec' is a legacy alias of 'agent')."}
-    if not target.exists():
-        return {"ok": False, "exists": False, "error": f"Document not found: {doc}"}
-    try:
-        content = target.read_text(encoding=config.DEFAULT_ENCODING)
-    except OSError as e:
-        return {"ok": False, "error": str(e)}
-    return {"ok": True, "exists": True, "doc": doc, "path": str(target), "content": content}
+def read_doc(doc: str, offset: Optional[int] = None,
+            limit: Optional[int] = None) -> Dict[str, Any]:
+    """Read a managed document, optionally as a line window."""
+    return read_document(doc, offset=offset, limit=limit)
 
 
-# ─── System-wide backup / restore ─────────────────────────────────────────────
 def _snapshot_dir() -> Path:
     return config.BACKUPS_DIR / "_snapshots"
 

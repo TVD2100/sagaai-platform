@@ -179,6 +179,91 @@ _ALWAYS_DANGEROUS_COMMANDS: Set[str] = {
 }
 
 
+# ─── Deny floor: operations no confirmation can make safe ───────────────────
+#
+# The confirmation gate is a courtesy of the owner: it can be switched off,
+# and a delegated child has nobody to click Allow. That leaves a small set of
+# operations that must be refused in EVERY configuration - the ones whose only
+# outcome is destroyed data or a lost machine. They are kept apart from the
+# confirm rules above because a confirmation is not an answer to them: the
+# block action is what the caller honours, before the gate is consulted.
+
+_FLOOR_RULES: List[DangerRule] = [
+    DangerRule(
+        r"\brm\s+(-[a-z]*[rf][a-z]*\s+)+(/|~|\$HOME|/\*)(?=[\s\"'`,;)\]]|$)",
+        "Удаление корня файловой системы или домашнего каталога. Восстановление невозможно.",
+        action="block",
+    ),
+    DangerRule(
+        r"\brm\s+(-[a-z]*[rf][a-z]*\s+)+--no-preserve-root\b",
+        "Удаление с отключённой защитой корня уничтожает всю файловую систему.",
+        action="block",
+    ),
+    DangerRule(
+        r"\bmkfs(\.\w+)?\s",
+        "Форматирование раздела стирает всё содержимое устройства.",
+        action="block",
+    ),
+    DangerRule(
+        r"\bdd\s+[^\n]*of=/dev/(sd|nvme|disk|hd|mmcblk)",
+        "Прямая запись в блочное устройство уничтожает диск.",
+        action="block",
+    ),
+    DangerRule(
+        r">\s*/dev/(sd|nvme|disk|hd|mmcblk)[a-z0-9]*\b",
+        "Перенаправление вывода в блочное устройство уничтожает диск.",
+        action="block",
+    ),
+    DangerRule(
+        r"\b(curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|k)?sh\b",
+        "Выполнение скачанного скрипта без просмотра: его содержимое неизвестно.",
+        action="block",
+    ),
+    DangerRule(
+        r"\b(shutdown|reboot|halt|poweroff|init\s+0|init\s+6)\b",
+        "Остановка или перезагрузка машины прерывает работу платформы.",
+        action="block",
+    ),
+    DangerRule(
+        r":\(\)\s*\{[^}]*:\|:&",
+        "Fork-бомба исчерпывает таблицу процессов и вешает машину.",
+        action="block",
+    ),
+    DangerRule(
+        r"\bfind\s+/(\s|$)[^\n]*(-delete|-exec\s+rm)\b",
+        "Рекурсивное удаление от корня файловой системы: восстановить нечего.",
+        action="block",
+    ),
+]
+
+_FLOOR_COMPILED: List[tuple[re.Pattern, DangerRule]] = [
+    (re.compile(r.pattern, re.IGNORECASE | re.MULTILINE), r) for r in _FLOOR_RULES
+]
+
+#: Tools that execute a command on another machine. Their payload never passes
+#: the local child-process path, so the scanner is reached from the dispatcher;
+#: without this set every one of them sat outside the analysis.
+EXTERNAL_COMMAND_TOOLS = frozenset({"ssh_exec"})
+
+#: Tools whose arguments are handed to a remote program that may execute them.
+EXTERNAL_PAYLOAD_TOOLS = frozenset({"mcp_call_tool"})
+
+#: Tools that change a remote repository. They execute no shell command, so the
+#: deny floor does not apply; what they do instead is overwrite or delete work
+#: that nobody can recover from this side, which is exactly what a confirmation
+#: exists for. They are listed so the gate covers them at all - before this
+#: they were dispatched without any check.
+GITHUB_WRITE_TOOLS = frozenset({
+    "ghr_upload_file",
+    "ghr_update_file",
+    "ghr_delete_file",
+    "ghr_batch_commit",
+    "ghr_batch_commit_paths",
+    "ghr_batch_upsert",
+    "ghr_create_repo",
+})
+
+
 _PYTHON_RULES: List[DangerRule] = [
     DangerRule(
         r"\b(?:shutil\.)?rmtree\s*\(",
@@ -291,6 +376,10 @@ class DangerAssessment:
     reasons: List[str]   # human-readable explanations
     tool: str = ""
     code_snippet: str = ""  # truncated (or full) code shown in the UI
+    # True when a deny-floor rule matched. A confirmation cannot answer such
+    # a call, so the caller must refuse it instead of parking the run - this
+    # is the "block" action the module documents.
+    blocked: bool = False
 
     def to_dict(self) -> dict:
         return {
@@ -427,6 +516,21 @@ ANALYSIS_LIMIT_CHARS = 1_000_000
 DISPLAY_SNIPPET_CHARS = 20_000
 
 
+def _check_floor_rules(code: str) -> tuple[bool, List[str]]:
+    """Return whether a deny-floor rule matched, and its reasons.
+
+    The floor is checked on the text as written: the rules of this section
+    name whole programs (a formatter, a redirection into a block device), and
+    dropping comments first would let ``rm -rf /`` hide behind a trailing
+    comment on the same line.
+    """
+    reasons: List[str] = []
+    for pattern, rule in _FLOOR_COMPILED:
+        if pattern.search(code):
+            reasons.append(rule.reason)
+    return bool(reasons), reasons
+
+
 def assess_code(code: str, tool: str = "") -> DangerAssessment:
     """Assess whether a code snippet is potentially dangerous.
 
@@ -443,7 +547,9 @@ def assess_code(code: str, tool: str = "") -> DangerAssessment:
     """
     full = str(code or "")
     analysed = full[:ANALYSIS_LIMIT_CHARS]
-    reasons = _check_shell_rules(analysed)
+    blocked, floor_reasons = _check_floor_rules(analysed)
+    reasons = list(floor_reasons)
+    reasons.extend(_check_shell_rules(analysed))
     # Additive: Python rules also apply (the code may be Python that spawns shells)
     reasons.extend(_check_python_rules(analysed))
     # Deduplicate while preserving order
@@ -460,23 +566,77 @@ def assess_code(code: str, tool: str = "") -> DangerAssessment:
         reasons=unique_reasons,
         tool=tool,
         code_snippet=snippet,
+        blocked=blocked,
     )
+
+
+def assess_external_call(tool: str, args: dict) -> DangerAssessment:
+    """Assess a call of a tool that executes a command off this machine.
+
+    Such a tool never reaches the child-process path, so its command text was
+    never analysed: an injection could hand ``ssh_exec`` a destructive command
+    and nothing on the way would look at it. The same rules are applied here,
+    plus the deny floor, which applies even when the owner switched the
+    confirmation gate off.
+
+    Returns an assessment whose ``code_snippet`` is the analysed text and
+    whose ``blocked`` flag tells the caller that a confirmation cannot help.
+    """
+    name = str(tool or "")
+    payload = ""
+    if name in EXTERNAL_COMMAND_TOOLS:
+        payload = str((args or {}).get("command", "") or "")
+    elif name in EXTERNAL_PAYLOAD_TOOLS or name.startswith("mcp__"):
+        raw = (args or {}).get("arguments")
+        tool_name = str((args or {}).get("tool_name", "") or "")
+        if isinstance(raw, str):
+            # The tool itself accepts a JSON string here, so the scanner must
+            # read the same form the remote program will receive.
+            body = raw
+        elif isinstance(raw, dict):
+            import json as _json
+
+            body = _json.dumps(raw, ensure_ascii=False, sort_keys=True)
+        else:
+            body = str(raw or "")
+        payload = tool_name + "\n" + body
+    elif name in GITHUB_WRITE_TOOLS:
+        target = str((args or {}).get("path", "") or "")
+        repo = str((args or {}).get("repo", "") or "")
+        return DangerAssessment(
+            dangerous=True,
+            reasons=[
+                "Изменение удалённого репозитория: перезапись или удаление "
+                "файлов на GitHub не отменяется локальной отменой."
+            ],
+            tool=name,
+            code_snippet=(repo + " " + target).strip(),
+        )
+    if not payload.strip():
+        return DangerAssessment(dangerous=False, reasons=[], tool=name, code_snippet="")
+    return assess_code(payload, tool=name)
 
 
 def tool_needs_confirmation(tool: str, code: str) -> DangerAssessment:
     """Decide whether the given tool call needs user confirmation.
 
-    Returns a DangerAssessment; ``dangerous=True`` means confirmation is required.
+    Returns a DangerAssessment; ``dangerous=True`` means confirmation is required
+    and ``blocked=True`` means a confirmation is NOT enough - the call must be
+    refused, because a deny-floor rule matched.
 
     Rules:
-      - ``run_code``: ALWAYS assessed; dangerous if any pattern matches.
-      - ``run_test``: assessed the same way; dangerous if any pattern matches.
+      - ``run_code`` / ``run_test``: assessed in full; any match asks.
+      - a tool that executes a command elsewhere (``ssh_exec``) or hands its
+        arguments to a remote program (``mcp_call_tool``) is analysed as well:
+        it never passes the child-process path, so nothing else would look.
       - Other tools: never dangerous by this module.
     """
-    if tool not in ("run_code", "run_test"):
-        return DangerAssessment(dangerous=False, reasons=[], tool=tool,
+    name = str(tool or "")
+    if name not in ("run_code", "run_test", *EXTERNAL_COMMAND_TOOLS,
+                    *EXTERNAL_PAYLOAD_TOOLS):
+        return DangerAssessment(dangerous=False, reasons=[], tool=name,
                                 code_snippet=str(code or "")[:DISPLAY_SNIPPET_CHARS])
-    return assess_code(str(code or ""), tool=tool)
+    return assess_code(str(code or ""), tool=name)
 
 
 def format_reasons_for_ui(reasons: List[str]) -> str:

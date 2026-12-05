@@ -382,5 +382,68 @@ def render_available_tools_block(
         desc = str(t.get("desc") or "").strip()
         lines.append(f"- `{name}`{suffix} - {desc}")
     return "\n".join(lines)
+
+
+def render_available_tool_names_block(
+        orchestrator_slug: str = "dev_agent",
+        disabled: Optional[Set[str]] = None,
+) -> str:
+    """Render the same catalog as names plus one-line purposes only.
+
+    A provider on the native tool channel already receives every description
+    in ``tools[].description``: repeating the full text in the prompt pays for
+    the same words twice. This form keeps the rule, the list and a short
+    purpose - what the model needs to CHOOSE a tool - while the arguments
+    travel in the schema.
+
+    It is not a silent substitute: the block states that the argument names
+    are in the schema, because a model that finds no argument list here would
+    otherwise try to guess parameter names.
+    """
+    entries = build_tool_catalog(orchestrator_slug, disabled=disabled)
+    if not entries:
+        return ""
+    custom_names = {t["name"] for t in _custom_function_catalog(orchestrator_slug)}
+    lines = [
+        "## Available tools",
+        "",
+        "The following tools are available to you (system tools and custom",
+        "functions of this orchestrator). Emit every call as a fenced JSON",
+        'block: one short comment line, then {"tool": "<name>", "args": {...}}.',
+        "This is the only format a call is read in. Use only the documented",
+        "argument names - never invent parameters,",
+        "and never call a tool that is not listed here.",
+        "The argument names and types of every tool below are declared in the",
+        "function schema sent with this request; the short purpose here is for",
+        "choosing the right tool.",
+        "",
+    ]
+    for t in entries:
+        name = t["name"]
+        suffix = " (custom function)" if name in custom_names else ""
+        purpose = _short_purpose(str(t.get("desc") or ""))
+        lines.append(f"- `{name}`{suffix} - {purpose}")
+    return "\n".join(lines)
+
+
+def _short_purpose(desc: str, limit: int = 110) -> str:
+    """Return the first sentence of *desc*, cut at a word boundary.
+
+    The purpose answers "should I call this tool"; the arguments answer "how",
+    and on the native channel they arrive separately as a schema.
+    """
+    text = " ".join(desc.split())
+    if not text:
+        return ""
+    cut = len(text)
+    for stop in (". ", "? ", "! "):
+        found = text.find(stop)
+        if found != -1:
+            cut = min(cut, found + 1)
+    text = text[:cut].strip()
+    if len(text) <= limit:
+        return text
+    head = text[:limit].rsplit(" ", 1)[0].rstrip(",;:")
+    return head + " ..."
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0

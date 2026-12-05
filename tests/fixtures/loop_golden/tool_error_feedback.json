@@ -43,8 +43,8 @@
      "content": "```json\n{\"tool\": \"apply_patch\", \"args\": {\"path\": \"a.py\", \"edits\": []}}\n```",
      "ts": "<ts>",
      "_index": 1,
-     "_category": "other",
-     "_summary": "```json\n{\"tool\": \"apply_patch\", \"args\": {\"path\": \"a.py\", \"edits\": []}}\n```"
+     "_category": "tool_call",
+     "_summary": "tool call: apply_patch"
     }
    ],
    "lang": null,

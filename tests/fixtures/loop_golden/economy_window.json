@@ -58,8 +58,8 @@
      "content": "```json\n{\"tool\": \"read_file\", \"args\": {\"path\": \"e1.py\"}}\n```",
      "ts": "<ts>",
      "_index": 1,
-     "_category": "other",
-     "_summary": "```json\n{\"tool\": \"read_file\", \"args\": {\"path\": \"e1.py\"}}\n```"
+     "_category": "tool_call",
+     "_summary": "tool call: read_file"
     }
    ],
    "lang": null,
@@ -103,8 +103,18 @@
      "content": "```json\n{\"tool\": \"read_file\", \"args\": {\"path\": \"e2.py\"}}\n```",
      "ts": "<ts>",
      "_index": 3,
-     "_category": "other",
-     "_summary": "```json\n{\"tool\": \"read_file\", \"args\": {\"path\": \"e2.py\"}}\n```"
+     "_category": "tool_call",
+     "_summary": "tool call: read_file"
+    },
+    {
+     "role": "system",
+     "content": "## CURRENT USER REQUEST\n\nEconomy task\n\nNote: if several snapshots of this kind appear, the LAST one is current.",
+     "hidden": true,
+     "ts": "<ts>",
+     "_snapshot_kind": "user_task",
+     "_index": 4,
+     "_category": "system_notice",
+     "_summary": "context snapshot: user_task"
     }
    ],
    "lang": null,
@@ -139,7 +149,7 @@
      "content": "{\"tool_result\": {\"ok\": true, \"tool\": \"read_file\", \"path\": \"e.py\", \"content\": \"v = 5\\n\"}}",
      "ts": "<ts>",
      "hidden": true,
-     "_index": 4,
+     "_index": 5,
      "_category": "tool_result",
      "_summary": "File e.py updated"
     },
@@ -147,9 +157,19 @@
      "role": "assistant",
      "content": "```json\n{\"tool\": \"read_file\", \"args\": {\"path\": \"e3.py\"}}\n```",
      "ts": "<ts>",
-     "_index": 5,
-     "_category": "other",
-     "_summary": "```json\n{\"tool\": \"read_file\", \"args\": {\"path\": \"e3.py\"}}\n```"
+     "_index": 6,
+     "_category": "tool_call",
+     "_summary": "tool call: read_file"
+    },
+    {
+     "role": "system",
+     "content": "## CURRENT USER REQUEST\n\nEconomy task\n\nNote: if several snapshots of this kind appear, the LAST one is current.",
+     "hidden": true,
+     "ts": "<ts>",
+     "_snapshot_kind": "user_task",
+     "_index": 7,
+     "_category": "system_notice",
+     "_summary": "context snapshot: user_task"
     }
    ],
    "lang": null,

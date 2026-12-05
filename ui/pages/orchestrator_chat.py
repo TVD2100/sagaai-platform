@@ -34,6 +34,7 @@ from ui.pages.orchestrator_state import (
 from ui.pages.orchestrator_text import (
     _is_agent_active,
     _last_assistant_index,
+    _loop_error_text,
     _strip_tool_calls_for_message,
 )
 
@@ -290,8 +291,7 @@ def _render_loop_status(slug: str, lang: str, loop_state) -> None:
     if loop_state is None:
         return
     if loop_state.phase == "error":
-        st.error(loop_state.error_message or t("orch_unknown_error", lang=lang))
-        return
+        st.error(_loop_error_text(t, lang, loop_state))
     if loop_state.phase != "done":
         return
     status = loop_state.final_status

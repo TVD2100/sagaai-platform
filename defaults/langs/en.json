@@ -1363,5 +1363,6 @@
   "orch_security_env_full": "Environment: the process receives the platform environment, provider keys included. What it prints is redacted from the tool result.",
   "orch_security_saved": "✅ Access mode saved: {mode}.",
   "orch_security_save_error": "❌ Could not save the access mode.",
-  "orch_sandbox_profile_off": "sandbox disabled"
+  "orch_sandbox_profile_off": "sandbox disabled",
+  "orch_error_context_too_large": "Request too large: the message and history do not fit the model context window. Shorten the message or start a new dialog."
 }

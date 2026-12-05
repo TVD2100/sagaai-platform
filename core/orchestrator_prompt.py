@@ -17,6 +17,7 @@ from core.orchestrator_defaults import (
 )
 from core.orchestrator_links import get_orchestrator_rag_bases
 from core.orchestrator_shared import late
+from core.orchestrator_tool_channel import extend_prompt_with_tools, native_channel_active
 from core.prompt_blocks import (
     DIALOG_RULES_CHILD,
     DIALOG_RULES_PARENT,
@@ -306,25 +307,30 @@ def _extend_prompt_with_connections_impl(prompt: str, orchestrator_slug: str = D
     return block
 
 
+def _native_channel_active(orchestrator_slug: str) -> bool:
+    """True when this orchestrator's model receives native tool schemas.
+
+    The decision itself lives in ``core.orchestrator_tool_channel``, which is
+    also the module the transport reads; this name stays here because callers
+    and tests resolve it through this module.
+    """
+    return native_channel_active(orchestrator_slug, get_orchestrator, _get_services)
+
+
 def _extend_prompt_with_tools_impl(prompt: str, orchestrator_slug: str = DEVAGENT_SLUG) -> str:
     """Append the '## Available tools' block to an orchestrator prompt.
 
-    Lists every tool the orchestrator may call (system tools, enabled
-    connection tools and custom functions), excluding the tools disabled via
-    the ``disabled_tools`` config key. Returns the original prompt when the
-    catalog is empty or unreadable (best effort).
+    The block and the channel decision live in ``core.orchestrator_tool_channel``;
+    the facade globals are passed in so a patch installed on this module keeps
+    reaching both.
     """
-    try:
-        from core.orchestrator_tools import render_available_tools_block
-        disabled = set(get_disabled_tools(orchestrator_slug))
-        block = render_available_tools_block(orchestrator_slug, disabled=disabled)
-        if not block:
-            return prompt
-        if prompt.strip():
-            return f"{prompt}\n\n{block}"
-        return block
-    except Exception:
-        return prompt
+    return extend_prompt_with_tools(
+        prompt, orchestrator_slug,
+        get_orch=get_orchestrator,
+        get_services=_get_services,
+        get_disabled=get_disabled_tools,
+        channel_active=_native_channel_active,
+    )
 
 
 def _extend_prompt_with_tool_format_reminder_impl(prompt: str) -> str:

@@ -11,7 +11,7 @@ from .files_verify import verify_file_result
 # Directory names never listed or descended into by list_files.
 _SKIP_DIRS = frozenset({
     "__pycache__", ".git", ".dev_agent", "backups", "workspace", "history",
-    ".pytest_cache", "node_modules", ".venv", "venv",
+    ".pytest_cache", "node_modules", ".venv", "venv", "task_states",
 })
 
 

@@ -38,6 +38,18 @@ PROVIDER_NAME = "wsl"
 #: Windows drive path, e.g. ``C:\\Users\\...``.
 _DRIVE_RE = re.compile(r"^([A-Za-z]):[\\/](.*)$")
 
+#: The wrapper a write-confined run is started in. ``bwrap`` inside the
+#: distribution is the only way this provider can make the guarantee real:
+#: the distribution itself mounts whole Windows drives, so an unwrapped child
+#: writes anywhere the user can. The plan turns the root read-only, binds the
+#: workspace back and gives the interpreter a small writable temporary tree.
+_CONFINEMENT_BINARY = "bwrap"
+#: Probe of the same plan; a distribution without ``bwrap`` or without the
+#: namespace feature fails it, and the provider then claims nothing.
+_CONFINEMENT_PROBE = (_CONFINEMENT_BINARY, "--ro-bind", "/", "/",
+                      "--dev", "/dev", "--proc", "/proc",
+                      "--unshare-pid", "--tmpfs", "/tmp", "--", "/bin/true")
+
 
 def _resolve_wsl() -> Optional[str]:
     """Return the WSL launcher, or None when this machine has none."""
@@ -110,7 +122,7 @@ def translate_argv(argv: List[str]) -> List[str]:
 
 
 def build_argv(wsl: str, profile: SandboxProfile, request: SandboxRequest,
-               isolate_network: bool) -> List[str]:
+               isolate_network: bool, confine_writes: bool = False) -> List[str]:
     """Return the ``wsl`` argv that implements *profile*.
 
     Args:
@@ -120,15 +132,32 @@ def build_argv(wsl: str, profile: SandboxProfile, request: SandboxRequest,
         isolate_network: True only when the distribution proved it can drop
             the network namespace; without that proof the flag is omitted and
             the capability is not claimed.
+        confine_writes: True only when the distribution proved it can start
+            the child inside ``bwrap``. Without that proof the run is not
+            wrapped, and the provider does not claim ``write-confined`` - a
+            caller that needs the guarantee is refused by the policy instead
+            of receiving a run that silently lacks it.
     """
     workspace = to_wsl_path(request.workspace or "")
     workdir = to_wsl_path(request.cwd or "") or workspace or "/"
     # ``--cd`` is an option of the LAUNCHER, so it must come before
     # ``--exec``; after it the words belong to the program being run.
     argv = [wsl, "--cd", workdir, "--exec"]
-    if isolate_network and not profile.network:
-        argv += ["unshare", "-n", "--"]
-    return argv + translate_argv(list(request.argv))
+    wrapper: List[str] = []
+    if confine_writes:
+        wrapper = [_CONFINEMENT_BINARY, "--die-with-parent",
+                   "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
+                   "--unshare-pid", "--tmpfs", "/tmp",
+                   "--setenv", "HOME", "/tmp", "--setenv", "TMPDIR", "/tmp"]
+        if workspace:
+            wrapper += ["--bind", workspace, workspace] if profile.writable else \
+                       ["--ro-bind", workspace, workspace]
+        if isolate_network and not profile.network:
+            wrapper.append("--unshare-net")
+        wrapper.append("--")
+    elif isolate_network and not profile.network:
+        wrapper = ["unshare", "-n", "--"]
+    return argv + wrapper + translate_argv(list(request.argv))
 
 
 class WslProvider(SandboxProvider):
@@ -142,20 +171,43 @@ class WslProvider(SandboxProvider):
         self._subprocess = subprocess_module
         self._probe: Optional[bool] = None
         self._network_probe: Optional[bool] = None
+        self._write_probe: Optional[bool] = None
 
     @property
     def capabilities(self):
         """What this distribution really enforces, not what it promises.
 
-        ``write-confined`` holds: the distribution sees the mounted drives,
-        and a profile that grants writes makes the workspace writable. The
-        network is a separate probe, so the capability is claimed only when
-        ``unshare -n`` actually worked.
+        The distribution mounts whole Windows drives, so an unwrapped child
+        writes anywhere the user can. ``write-confined`` is therefore claimed
+        only when a ``bwrap`` probe inside the distribution succeeded, and the
+        network only when ``unshare -n`` did. A profile that needs a
+        capability this provider cannot prove is refused by the policy - the
+        run never proceeds with a guarantee that exists only on paper.
         """
-        declared = ["write-confined"]
+        declared = []
+        if self._can_confine_writes():
+            declared.append("write-confined")
         if self._can_isolate_network():
             declared.append("network-off")
         return tuple(declared)
+
+    def _can_confine_writes(self) -> bool:
+        """True when the distribution can start a child inside ``bwrap``."""
+        if self._write_probe is not None:
+            return self._write_probe
+        self._write_probe = False
+        executable = _resolve_wsl()
+        if not executable:
+            return False
+        try:
+            completed = subprocess.run(
+                [executable, "--exec", *_CONFINEMENT_PROBE],
+                capture_output=True, timeout=25,
+            )
+            self._write_probe = completed.returncode == 0
+        except Exception:
+            self._write_probe = False
+        return self._write_probe
 
     def _can_isolate_network(self) -> bool:
         """Return True when the distribution can drop the network namespace."""
@@ -212,7 +264,8 @@ class WslProvider(SandboxProvider):
                                         f"{blocked}. The run was refused "
                                         "instead of being started against "
                                         "a different file."))
-        argv = build_argv(executable, profile, request, self._can_isolate_network())
+        argv = build_argv(executable, profile, request, self._can_isolate_network(),
+                          confine_writes=self._can_confine_writes())
         return run_wrapped(self.name, self.isolation, [], request, limits,
                            subprocess_module=self._subprocess, argv=argv)
 

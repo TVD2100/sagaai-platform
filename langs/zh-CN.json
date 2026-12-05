@@ -1362,5 +1362,6 @@
   "orch_security_env_full": "环境：进程获得平台环境（包括提供程序密钥）。它打印的内容会从工具结果中移除。",
   "orch_security_saved": "✅ 访问模式已保存：{mode}。",
   "orch_security_save_error": "❌ 无法保存访问模式。",
-  "orch_sandbox_profile_off": "无沙箱"
+  "orch_sandbox_profile_off": "无沙箱",
+  "orch_error_context_too_large": "请求过大：消息与历史记录超出模型上下文窗口。请缩短消息或开启新对话。"
 }

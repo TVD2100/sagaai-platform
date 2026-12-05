@@ -14,52 +14,17 @@ Two helpers carry a security decision rather than a formatting one:
 from __future__ import annotations
 
 import os
-import re
 import tempfile
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
+from core.secret_redaction import redact_secrets as redact_secrets
+
 from .. import config
-
-#: Pattern of values that must never leave the process in a tool result.
-_SECRET_VALUE_RE = re.compile(
-    r"(?i)((?:api[_-]?key|token|secret|password|passwd|authorization)"
-    r"\s*[:=]\s*)([^\s'\",;]{8,})"
-)
-
-#: A long opaque value next to no marker is still suspicious when it looks
-#: like a provider key (a prefix followed by a long random body).
-_SECRET_SHAPE_RE = re.compile(r"\b(?:sk|pk|ghp|gho|xoxb|AKIA|tvly)-[A-Za-z0-9_\-]{16,}")
-
-#: Assignment to an environment-style NAME whose credential word sits at the
-#: end (``SAGAAI_YANDEXAI_KEY=...``). The field pattern above looks for the
-#: word immediately before the separator, so a name like this slips past it
-#: although it carries exactly the value a full-access child can print.
-_SECRET_ENV_RE = re.compile(
-    r"(?im)(\b[A-Z][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?))"
-    r"[ \t]*[:=][ \t]*(\S{4,})"
-)
 
 #: Upper bound for a script read from ``path``. Larger files are refused:
 #: analysing a huge blob is not useful and the caller gets a clear reason.
 MAX_SCRIPT_BYTES = 512 * 1024
-
-
-def redact_secrets(text: str) -> str:
-    """Replace credential-looking values in *text* with a marker.
-
-    The child process can print anything it can read; a printed key would
-    otherwise travel into the conversation, into the history and to the model
-    provider. The marker keeps the shape of the finding (which field leaked)
-    without the value. Both the ``field=value`` form and the
-    ``ENVIRONMENT_NAME=value`` form are covered, because a full-access child
-    can dump the whole environment it received.
-    """
-    if not text:
-        return text
-    redacted = _SECRET_VALUE_RE.sub(lambda m: m.group(1) + "[REDACTED]", text)
-    redacted = _SECRET_ENV_RE.sub(lambda m: m.group(1) + "=[REDACTED]", redacted)
-    return _SECRET_SHAPE_RE.sub("[REDACTED]", redacted)
 
 
 def read_script_text(path: Path) -> Tuple[Optional[str], Optional[str]]:
@@ -124,6 +89,31 @@ def confirmation_result(tool: str, assessment, *, path: Optional[Path] = None,
         "error": (
             "This execution requires user confirmation before it runs. "
             "The agent loop will stop and show a confirmation dialog."
+        ),
+    }
+
+
+def blocked_result(floor) -> Dict[str, Any]:
+    """Build the result of an operation the deny floor refuses outright.
+
+    The refusal is not a confirmation request: no answer can make a
+    destructive operation safe, so the payload tells the caller what was
+    refused and that repeating it in another spelling will not help.
+    """
+    return {
+        "ok": False,
+        "blocked": True,
+        "error_code": "blocked_operation",
+        "error": (
+            "This operation is refused in every configuration: it destroys "
+            "data or the machine itself, so no confirmation can make it "
+            "safe. Reasons: " + "; ".join(floor.reasons)
+        ),
+        "danger_reasons": list(floor.reasons),
+        "next_action": (
+            "Do not retry the same command and do not try to spell it "
+            "differently. Use a bounded alternative that touches only the "
+            "paths this task owns."
         ),
     }
 

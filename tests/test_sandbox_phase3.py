@@ -211,7 +211,65 @@ def test_wsl_claims_network_off_only_after_a_successful_probe(monkeypatch):
     monkeypatch.setattr(wsl_mod, "subprocess", _Bad)
     refused = wsl_mod.WslProvider()
     assert "network-off" not in refused.capabilities
-    assert "write-confined" in refused.capabilities
+
+
+def test_wsl_claims_write_confined_only_after_a_successful_probe(monkeypatch):
+    """The distribution mounts whole Windows drives, so writing is unlimited.
+
+    Only a ``bwrap`` wrapper inside the distribution makes the write promise
+    real. Without the probe the capability must NOT be advertised: the policy
+    then refuses a profile that needs it instead of running the child with the
+    whole user's file system writable.
+    """
+    monkeypatch.setattr(wsl_mod, "_resolve_wsl", lambda: "wsl")
+
+    class _Ok:
+        returncode = 0
+
+        @staticmethod
+        def run(argv, **kwargs):
+            return _Ok()
+
+    class _Bad:
+        returncode = 1
+
+        @staticmethod
+        def run(argv, **kwargs):
+            return _Bad()
+
+    monkeypatch.setattr(wsl_mod, "subprocess", _Ok)
+    assert "write-confined" in wsl_mod.WslProvider().capabilities
+
+    monkeypatch.setattr(wsl_mod, "subprocess", _Bad)
+    refused = wsl_mod.WslProvider()
+    assert "write-confined" not in refused.capabilities
+    assert refused.capabilities == ()
+
+
+def test_a_write_confined_run_is_wrapped_inside_the_distribution():
+    """The guarantee is carried by the command, not only by the claim."""
+    request = SandboxRequest(tool="run_code", argv=("python.exe", "x.py"),
+                             cwd="C:\\work", env={}, workspace="C:\\work")
+
+    wrapped = wsl_mod.build_argv("wsl", _profile(isolation="os"), request, False,
+                                 confine_writes=True)
+
+    assert "bwrap" in wrapped
+    assert "--ro-bind" in wrapped and "/mnt/c/work" in wrapped
+    assert "--bind" in wrapped  # the writable workspace is bound back
+    assert wrapped[-1] == "x.py"
+
+
+def test_an_unproven_distribution_is_not_wrapped_and_not_claimed():
+    """Without the probe the command runs unwrapped - and the claim is absent."""
+    request = SandboxRequest(tool="run_code", argv=("python.exe", "x.py"),
+                             cwd="C:\\work", env={}, workspace="C:\\work")
+
+    plain = wsl_mod.build_argv("wsl", _profile(isolation="os"), request, False,
+                               confine_writes=False)
+
+    assert "bwrap" not in plain
+    assert "--ro-bind" not in plain
 
 
 def test_the_network_flag_reaches_the_command_only_when_provable():

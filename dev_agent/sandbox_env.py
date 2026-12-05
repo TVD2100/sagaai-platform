@@ -6,10 +6,14 @@ directory, and a child started by the agent can print or forward any of it.
 The builder therefore copies a fixed allowlist and adds explicit paths.
 
 An employee the owner granted full access to is the one exception: its child
-receives the platform environment unchanged, because a task that manages the
-machine needs the credentials the platform itself uses. The grant is a single
-switch of the employee settings, off by default; the output redaction of the
-execution tools still applies, so a printed value does not reach the provider.
+receives the machine environment, because a task that manages the machine
+needs the paths, proxies and toolchain settings the platform itself uses.
+That copy is filtered by one rule: the platform's master secrets - the
+encryption key and any variable named as one - are never forwarded, because a
+master key is not a property of the machine but the key to every credential
+the platform stores. The grant is a single switch of the employee settings,
+off by default; the output redaction of the execution tools still applies, so
+a printed value does not reach the provider.
 
 This module is dependency-free on purpose (stdlib only) so it can be imported
 from anywhere in the tool layer without an import cycle.
@@ -48,6 +52,38 @@ SANDBOX_GRANTS_VAR = "SAGAAI_SANDBOX_GRANTS"
 #: check is a safety net for callers that pass an extra mapping.
 _BLOCKED_PREFIXES = ("SAGAAI_", "AWS_", "GITHUB_", "OPENAI_", "ANTHROPIC_",
                      "YANDEX_", "DEEPSEEK_", "CLOUD_")
+
+
+#: Platform-owned master secrets that are NEVER forwarded, not even under the
+#: full-access grant. Full access exists so a task can manage the machine, and
+#: the machine environment is what it gets - but the encryption key decrypts
+#: every secret the platform stores, so handing it over turns one granted run
+#: into a permanent key to the whole database. The provider keys an
+#: administrative task may legitimately need are not listed here.
+FULL_ACCESS_BLOCKED_NAMES = (
+    "SAGAAI_ENCRYPTION_KEY",
+    "SAGAAI_KEY_FILE",
+)
+
+#: Suffixes that identify a master key regardless of the exact name it was
+#: given in a deployment: a variable that names itself an encryption key is
+#: treated as one. The check is on the whole name, not a prefix, so ordinary
+#: provider keys (``SAGAAI_YANDEXAI_KEY``) keep passing through.
+FULL_ACCESS_BLOCKED_SUFFIXES = ("_ENCRYPTION_KEY", "_MASTER_KEY")
+
+
+def _is_platform_master_secret(name: str) -> bool:
+    """True when *name* is a platform master key that must never be forwarded.
+
+    The full-access grant widens the child to the machine, and the machine
+    environment is what the child receives. A master key is not a property of
+    the machine: it is the key to every stored credential, so it is removed
+    from the copy rather than granted along with the rest.
+    """
+    upper = str(name or "").upper()
+    if upper in FULL_ACCESS_BLOCKED_NAMES:
+        return True
+    return any(upper.endswith(suffix) for suffix in FULL_ACCESS_BLOCKED_SUFFIXES)
 
 
 class _BlockedEnv(dict):
@@ -144,10 +180,10 @@ def build_child_env(*, project_root: Optional[Path],
         sandbox_home: explicit home directory; a temp one is created when
             omitted and the child is isolated.
         isolate_env: ``True`` builds the environment from the allowlist;
-            ``False`` is the full-access grant - the platform environment is
-            copied unchanged, with the project on ``PYTHONPATH`` ahead of any
-            inherited entry. The default is the isolated form: a caller that
-            says nothing grants nothing.
+            ``False`` is the full-access grant - the machine environment is
+            copied, minus the platform's master secrets, with the project on
+            ``PYTHONPATH`` ahead of any inherited entry. The default is the
+            isolated form: a caller that says nothing grants nothing.
         extra: additional variables, filtered through the same rules.
 
     Returns:
@@ -162,11 +198,15 @@ def build_child_env(*, project_root: Optional[Path],
             if value:
                 env[name] = value
     else:
-        # Full access: the platform environment is exactly what a task that
-        # manages the machine needs, so it is copied unchanged. The hard
-        # block list of the isolated path exists to keep secrets from a
-        # child that must not have them and does not apply here.
-        env = dict(os.environ)
+        # Full access: the machine environment is copied, because a task that
+        # manages the machine needs it (a real HOME, proxies, toolchain
+        # paths). The copy is filtered, not blind: the platform's master
+        # secrets are removed. Full access grants the MACHINE, and the
+        # encryption key is not a property of the machine - it decrypts every
+        # credential the platform stores, so a single granted run would
+        # otherwise hand out a key that outlives the run.
+        env = {name: value for name, value in os.environ.items()
+               if not _is_platform_master_secret(name)}
 
     home: Optional[Path] = Path(sandbox_home) if sandbox_home else None
     if home is None and isolated:
@@ -213,7 +253,13 @@ def build_child_env(*, project_root: Optional[Path],
         env[SANDBOX_GRANTS_VAR] = inherited
 
     if extra:
-        env.update(extra)
+        # The same category rule applies to an explicitly passed mapping: a
+        # caller adding a variable must not be able to reintroduce the key the
+        # copy above just removed.
+        for name, value in extra.items():
+            if _is_platform_master_secret(name):
+                continue
+            env[name] = value
     return dict(env)
 
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.

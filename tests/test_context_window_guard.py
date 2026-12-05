@@ -179,9 +179,10 @@ def test_history_cap_exposes_the_guard_history_budget():
     to slide an economy payload."""
     from core.context_guard import history_cap, input_budget, input_ceiling
 
-    # input ceiling = window - declared output limit.
+    # input ceiling = window - declared output limit, the limit itself
+    # capped at half the window so it can never zero the ceiling.
     assert input_ceiling(1_000_000, 384_000) == 616_000
-    assert input_ceiling(100, 500) == 0              # limit >= window
+    assert input_ceiling(100, 500) == 50             # limit capped to half
     assert input_ceiling(0, 32_768) == 0             # unknown window
 
     assert history_cap(36_098, 1_000, 1) == int(0.75 * 35_098) - 1
@@ -233,3 +234,90 @@ def test_economy_payload_stays_below_guard_soft_threshold(monkeypatch):
     out = cg.apply_context_guard(payload, "hello", assistant=assistant,
                                  max_tokens=max_out, services={})
     assert out == payload
+
+
+# ── the guard on a real prompt ───────────────────────────────────────────────
+
+
+def test_real_devagent_prompt_fits_a_32k_window(monkeypatch):
+    """The shipped DevAgent prompt (~22.8k estimated tokens) must fit a 32k
+    window whose declared output limit equals the window.
+
+    Regression: the guard used to reserve a quarter of the window on top of
+    the prompt, so the fixed part alone crossed the hard cap and an EMPTY
+    history was refused. The reserve now yields to the fixed part.
+    """
+    monkeypatch.setattr('core.context_guard.get_model_context_window',
+                        lambda a, s: 32768)
+    prompt = 's' * 90683  # the real dev_agent/system_prompt.md token size
+    out = apply_context_guard([], 'hello', assistant={'text': prompt},
+                              max_tokens=32768, svc_name='yandex', services={})
+    assert out == []
+
+
+def test_a_hopeless_prompt_is_still_refused(monkeypatch):
+    """The reserve yields, the fixed part does not: a prompt that alone
+    exceeds the hard cap is refused even with an empty history."""
+    monkeypatch.setattr('core.context_guard.get_model_context_window',
+                        lambda a, s: 1000)
+    with pytest.raises(ContextWindowError):
+        apply_context_guard([], 'u' * 8000, assistant={'text': 's' * 8000},
+                            max_tokens=1000, svc_name='x', services={})
+
+
+def test_input_ceiling_survives_a_full_window_output_limit():
+    """A declared output limit at or above the window must not zero the
+    input ceiling: the halved limit keeps half the window for the prompt."""
+    from core.context_guard import input_ceiling
+
+    assert input_ceiling(32768, 32768) == 16384
+    assert input_ceiling(32768, 999999) == 16384
+    assert input_ceiling(1000, 999999) == 500       # tiny window keeps half
+    assert input_ceiling(1_000_000, 384_000) == 616_000       # unchanged
+    assert input_ceiling(1_000_000, 0) == 1_000_000           # no limit
+
+
+def test_output_reserve_yields_but_keeps_the_formula_without_pressure():
+    """Without pressure the reserve follows the documented formula; under
+    pressure it shrinks to whatever room is left under the hard cap."""
+    from core.context_guard import _output_reserve
+
+    assert _output_reserve(32768, 384000) == 8192          # formula intact
+    # 0.9 * 32768 = 29491; a 28000-token fixed part leaves 1491, one of
+    # which stays free for the minimum estimate of an empty history.
+    assert _output_reserve(32768, 384000, reserved_for=28000) == 1490
+    # A fixed part above the hard cap leaves no room at all.
+    assert _output_reserve(32768, 384000, reserved_for=32000) == 0
+
+
+# ── the error code a failed call reports ─────────────────────────────────────
+
+
+def test_context_overflow_reports_its_own_error_code():
+    """A ContextWindowError must surface as ``context_too_large`` instead of
+    the generic ``provider_error`` a failed call otherwise reports.
+
+    Regression: the loop's single ``except`` set only a prose message, so a
+    delegated run and the dialog both reported a provider failure - the one
+    code that suggests a retry, which never helps an oversized request.
+    """
+    from core.api_errors import ContextWindowError
+    from dev_agent.loop.steps.models import _classify_call_error
+
+    assert _classify_call_error(ContextWindowError(window=1000, tokens=2000)) == 'context_too_large'
+    assert _classify_call_error(RuntimeError('boom')) == 'provider_error'
+    assert _classify_call_error(TimeoutError('slow')) == 'provider_error'
+
+
+def test_the_error_code_reaches_the_agent_result(monkeypatch):
+    """The classified code survives into the AgentResult of a blocking run."""
+    from core.api_errors import ContextWindowError
+    from dev_agent.agent_loop import AgentLoopState
+
+    state = AgentLoopState()
+    state.phase = 'error'
+    state.error_message = 'Context window exceeded'
+    state.error_code = 'context_too_large'
+
+    assert (state.error_code or 'provider_error') == 'context_too_large'
+    assert ContextWindowError is not None

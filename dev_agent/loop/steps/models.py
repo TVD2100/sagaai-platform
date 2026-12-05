@@ -27,6 +27,7 @@ from core.i18n import t
 from dev_agent.loop.context import (
     _classify_message,
     _ensure_snapshot_visibility,
+    _ensure_user_task_visibility,
     _index_message,
     build_economy_context,
     refresh_context_snapshots,
@@ -92,6 +93,23 @@ def _deliver_notices(state: AgentLoopState, runtime: LoopRuntime) -> None:
         )
 
 
+def _classify_call_error(exc: Exception) -> str:
+    """Return the orchestration error code for a failed model call.
+
+    Only a context overflow gets its own code: it is the one failure the
+    user can act on directly (shorten the request), and it must not be
+    reported as a provider outage. Everything else stays ``provider_error``,
+    which the run record already uses for a call that never produced text.
+    """
+    try:
+        from core.api_errors import ContextWindowError
+    except Exception:  # pragma: no cover - api_errors is always importable
+        return "provider_error"
+    if isinstance(exc, ContextWindowError):
+        return "context_too_large"
+    return "provider_error"
+
+
 def _outgoing_history(state: AgentLoopState, assistant: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Build the history window sent with this call.
 
@@ -105,7 +123,11 @@ def _outgoing_history(state: AgentLoopState, assistant: Dict[str, Any]) -> List[
         effective_history = build_economy_context(state, assistant)
     else:
         effective_history = list(state.history)
-    return _ensure_snapshot_visibility(state, effective_history)
+    effective_history = _ensure_snapshot_visibility(state, effective_history)
+    # The request that started the task outranks later turns: once the front
+    # trim pushes it out, one marked copy rides at the tail so the model
+    # never works on a task whose wording it can no longer see.
+    return _ensure_user_task_visibility(state, effective_history)
 
 
 def call_model(state: AgentLoopState, runtime: LoopRuntime, assistant: Dict[str, Any]) -> AgentLoopState:
@@ -231,6 +253,12 @@ def call_model(state: AgentLoopState, runtime: LoopRuntime, assistant: Dict[str,
         runtime.emit(state, {"type": "error", "error": str(exc)})
         state.phase = "error"
         state.error_message = str(exc)
+        # A context overflow is not a provider hiccup: naming it lets the
+        # dialog, the feed and a delegated run report "message too large"
+        # instead of a generic provider failure, and tells the user the one
+        # action that helps - shorten the request. The error code survives to
+        # the run record; a code already set by an inner layer wins.
+        state.error_code = state.error_code or _classify_call_error(exc)
         return state
 
     _append_assistant_message(state, runtime)
