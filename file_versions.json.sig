@@ -2,7 +2,7 @@
   "algorithm": "ed25519",
   "key_id": "75579089d2cb61b3",
   "schema": "sagaai.marketplace.signature/1",
-  "signature": "72M5De8V/Ai0Kwn5LaCPsWgaap3WWOxcHBgChZXALBeF6lc9CWk/WDm5MJwK78ujI9pi9er8oCUAw+o4eCNgAw==",
-  "signed_at": "2026-12-05T15:00:22Z",
-  "signed_sha256": "aae9e138da9a5f0c5be40525a2553c34aada243a244e15cf3af7b4d88e6a0450"
+  "signature": "vWzLpTa1u9S4mYGKOGKsnl3V4/5uQLGtpeLdV1H72ZqfX+lmCwzyNuad8wxbFZn6zF++3ssGS2g9swzsgGraAA==",
+  "signed_at": "2026-12-06T11:17:26Z",
+  "signed_sha256": "58a9c467c60018851bf4adb19b3a63bd204cff5f792c2e46c4af383b94119da1"
 }

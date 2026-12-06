@@ -1,18 +1,18 @@
 {
   "schema": 1,
-  "app_version": "3.6.1",
+  "app_version": "3.7.0",
   "channel": "https://raw.githubusercontent.com/TVD2100/sagaai-platform/main",
   "release_note": {
-    "ru": "Навык, который поставляется каталогом, больше не предустанавливается из встроенных defaults, и установка такого навыка не создаёт вторую папку. Навык apple_vision_ocr объявлен поставляемым каталогом: при включённом маркетплейсе его папку не создаёт предустановка, и он ставится только из каталога. Синтетическая запись local/<папка>, которую получает папка, найденная до появления каталога, больше не считается сторонним владельцем: установка принимает существующую папку (adopt) вместо создания копии с суффиксом _2, а уникальность (type, runtime_slug) оставляет на одну папку ровно одну запись реестра.",
-    "en": "A catalog-shipped skill is no longer preinstalled from the bundled defaults, and installing it does not create a second folder. The apple_vision_ocr skill is declared catalog-shipped: with the marketplace on, nothing seeds its folder and it installs from the catalog only. The synthetic local/<folder> row that a folder found before the catalog receives no longer counts as a foreign owner: the install adopts the existing folder instead of creating a suffixed _2 copy, and the UNIQUE (type, runtime_slug) constraint keeps exactly one registry row per folder."
+    "ru": "Платформа выходит из статуса предрелиза: поведение, интерфейс и форматы данных зафиксированы, минорные релизы сохраняют обратную совместимость. Вместе с релизом поставляется документация на трёх языках: README сокращён до витрины, подробности переехали в docs/ru, docs/en и docs/cn, где каждая страница размечена по Open Knowledge Format, а история лицензирования вынесена на отдельную страницу.",
+    "en": "The platform leaves the prerelease status: behaviour, interface and data formats are fixed, and minor releases keep backward compatibility. The release ships three-language documentation: the README is reduced to a landing page, the details moved to docs/ru, docs/en and docs/cn, where every page follows the Open Knowledge Format, and the licensing history lives on a page of its own."
   },
-  "updated": "2026-12-02T08:10:46+00:00",
+  "updated": "2026-12-06T10:28:47+00:00",
   "units": {
     "core": {
-      "version": "3.6.1",
+      "version": "3.7.0",
       "note": {
-        "ru": "Песочница: реальный запрет разрушительных операций при выключенном подтверждении, редакция секретов в выводе, блок-лист окружения при отключённой изоляции, закрытие ключа платформы от чтения, своё pid-пространство имён в bwrap и честная гарантия записи в WSL.",
-        "en": "Sandbox: destructive operations are refused even with confirmation off, secrets are redacted from output, a block-list replaces the copied environment when isolation is off, the platform key is unreadable from a child, bwrap gets its own pid namespace, and WSL stops claiming a write guarantee it cannot enforce."
+        "ru": "Платформа 3.7.0 - стабильный релиз: снят статус предрелиза в версии, README и на странице приветствия; версия платформы зафиксирована как 3.7.0.",
+        "en": "Platform 3.7.0 is a stable release: the prerelease status is removed from the version module, the README files and the welcome page; the platform version is fixed at 3.7.0."
       },
       "files": {
         "__init__.py": {
@@ -164,8 +164,8 @@
           }
         },
         "core/orchestrator_folders.py": {
-          "version": "2.0.1",
-          "sha256": "e35b76732ec05ecfe9aa6ad80e1a3b873f5ffdc4183ad5d9fa0a1f1493b5dcc2"
+          "version": "2.0.2",
+          "sha256": "f6087eeb6c9c553b5ed0bdf151055e80c0b82856aeee4fac37da80ddba3cb9d9"
         },
         "core/orchestrator_nav.py": {
           "version": "1.0.1",
@@ -240,8 +240,8 @@
           "sha256": "f3ea88106ca454e0d54a8e048e97fbb3234579e0f9bf8d19a5df32c4030786c5"
         },
         "core/services.py": {
-          "version": "1.5.0",
-          "sha256": "34f37709336523b765c9de5dcd087a5148f482448a52fb25bbab6a5e12ed3c21"
+          "version": "1.5.1",
+          "sha256": "033e8b242997d13aefcd95d0d2291cfd8ee17872d83fe5beeb838f7c25e172a3"
         },
         "core/skills.py": {
           "version": "1.0.2",
@@ -268,8 +268,8 @@
           "sha256": "cee027076dc9dd1afebe6751fbe4b93acd564fa41deaeee08601684f1da86837"
         },
         "core/threads_devagent.py": {
-          "version": "1.9.0",
-          "sha256": "e89c596bad19039cc596e6ac90dc8866f61dcab5161ffe78a4628a68ff1c40a8"
+          "version": "1.9.1",
+          "sha256": "f3aa904463b1a782d7328c4266589bfc660c7b1350a08fcc658e76a16f117951"
         },
         "core/tools_utils.py": {
           "version": "1.2.1",
@@ -284,11 +284,11 @@
           "sha256": "9ae8ea5d08921be75d8146deb2d01ecdb20401544fa5cc5279266b544b6b445e"
         },
         "core/version.py": {
-          "version": "3.6.1",
-          "sha256": "d9ac0d309494886b24eee39dd7cc17f4535d2d24a36986c9296ec1e41cf97f7a",
+          "version": "3.7.1",
+          "sha256": "c381913e5c3ab88a241bcaf63ef64e3c5ddcf062e066ec9911a4cdafd508f709",
           "note": {
-            "ru": "Версия платформы 3.6.1: навык каталога не предустанавливается из defaults, а существующая папка навыка принимается вместо создания копии с суффиксом.",
-            "en": "Platform version 3.6.1: a catalog skill is no longer preinstalled from the defaults, and an existing skill folder is adopted instead of duplicated with a suffix."
+            "ru": "Версия платформы 3.7.0: стабильный релиз, статус предрелиза снят, минорные версии сохраняют обратную совместимость.",
+            "en": "Platform version 3.7.0: a stable release, the prerelease status is gone, and minor versions keep backward compatibility."
           }
         },
         "dev_agent/__init__.py": {
@@ -384,11 +384,11 @@
           "sha256": "1cfa1d0cedbf4a75ea5435d566b1d00a145252bc374cd9445eac4bda5bc44103"
         },
         "scripts/regenerate_project_map.py": {
-          "version": "1.16.4",
-          "sha256": "34daa880624c4999e6be1b0635bb2ea1602e97fd7f100ddee4f0db58e60072db",
+          "version": "1.17.2",
+          "sha256": "464488e87fa78b320a34b823f7713d8ffb3e9c81547856ed70c4ceb37898c9a0",
           "note": {
-            "ru": "Описания ролей: санитайзер имён MCP-инструментов, защитная фильтрация native-спецификаций, тесты обоих уровней и ранее не описанный core/api_native_tools.py.",
-            "en": "Role descriptions: the MCP tool-name sanitizer, the native-spec name guard, the tests of both layers and the previously undescribed core/api_native_tools.py."
+            "ru": "Описания ролей: 51 страница справочного бандла docs/ и README как короткая витрина.",
+            "en": "Role descriptions: the 51 pages of the docs/ reference bundle and the README as a short landing page."
           }
         },
         "scripts/verify_manifest.py": {
@@ -416,8 +416,8 @@
           }
         },
         "storage/repository.py": {
-          "version": "1.3.0",
-          "sha256": "5a047355fa313f29f570459f843afdf58f2eb9f2de3f646afffb319fa00284df"
+          "version": "1.3.1",
+          "sha256": "9b647ca7aa6ba540695d1d7546763ebf6f0081fe8f4ae87011c7344a37bb6809"
         },
         "storage/repository_devagent.py": {
           "version": "1.3.1",
@@ -536,8 +536,8 @@
           "sha256": "0eda442021938db69707e231cb2fd772b40152fdf18f09ed3a537173484ac8fe"
         },
         "tests/scenarios/test_license_consistency_scenario.py": {
-          "version": "1.1.0",
-          "sha256": "75663353b463c728b22cfa6581635914244cfa08594970e112a5071c32936dba"
+          "version": "1.1.1",
+          "sha256": "633d358cd230795403427cfc6e86bb744e5a3e25016ea7fd70458615fbea9857"
         },
         "tests/scenarios/test_loop_stuck_protection_scenarios.py": {
           "version": "1.0.0",
@@ -704,8 +704,8 @@
           "sha256": "0bdb08f61993d410d3f56e8185975d79ad9da463085cb5024165e20afd9003e7"
         },
         "tests/test_agent_loop_snapshot_chain.py": {
-          "version": "1.0.2",
-          "sha256": "c0beb6ea9403174d6e222b8c9230649419d2e7c245997a261d775f5d42555d2c"
+          "version": "1.0.3",
+          "sha256": "f7fa660167c70f1276b7fa76e2691598b098b5308b58ba904ad032672887bea2"
         },
         "tests/test_agent_loop_snapshot_persistence.py": {
           "version": "1.0.1",
@@ -1316,8 +1316,8 @@
           "sha256": "e21a8333e0700b95aaf36f4a66ad56982a8279c1ef8b87f7388b21c6842bffb8"
         },
         "ui/pages/welcome.py": {
-          "version": "1.0.2",
-          "sha256": "0a09a22b1a04f358bbdabf2fa98881ce7ecf0c23af02bdcfe8d263e16e6f9d3a"
+          "version": "1.0.3",
+          "sha256": "037cbbb2c0c2b03e06789c4d4c1daa69f3bdd8d9b9350dd6362694f5d0ef7366"
         },
         "tests/scenarios/test_dsml_fallback_scenarios.py": {
           "version": "1.0.1",
@@ -1360,8 +1360,8 @@
           "sha256": "a12424702ba93690bd5ce37f6ff3392a35717d970b92655636407e17095eee66"
         },
         "core/mcp_client.py": {
-          "version": "1.3.0",
-          "sha256": "8eb8b2e1f2a496b898218236a3941eb71888c31ed9af2b724a45f74bb849d91f",
+          "version": "1.3.1",
+          "sha256": "e1fefc5adea536641e370054a2ed3a97cd2d7111b29cd0da33e6bed35e8bf9e3",
           "note": {
             "ru": "core/mcp_client.py: HTTP-транспорт повторяет согласованную в initialize версию протокола заголовком MCP-Protocol-Version в каждом последующем запросе; отказ -32020 объясняется в тексте ошибки.",
             "en": "core/mcp_client.py: the HTTP transport repeats the version negotiated in initialize via the MCP-Protocol-Version header on every later request; a -32020 rejection is explained in the error text."
@@ -2268,8 +2268,8 @@
           "sha256": "c22ffea7b8b98a66a8ed2af1b5af232bb2f5afa3139b2039b9dd5fa07b65ddcd"
         },
         "core/schedules/model.py": {
-          "version": "1.0.1",
-          "sha256": "33afc82e0bd360683692ab8c66c4ab68ae4cbfb001ab84d2ad30bc3adeb1e8a3"
+          "version": "1.0.2",
+          "sha256": "0b76186ef52103c720e38de81586465d968b702bd8bec9cdfeb0ca4225620f84"
         },
         "core/schedules/calc.py": {
           "version": "1.0.0",
@@ -2464,8 +2464,8 @@
           "sha256": "83b1bb4251a3227ed5bf000b5118f0756c6b79fe138115a6799c4448d5e0f2e0"
         },
         "sagaai/commands/run.py": {
-          "version": "1.0.0",
-          "sha256": "ed3126bd2d04c81b2922f8200fcbc1c4c8d53c0e36f05a0777f4ab377c029cda"
+          "version": "1.0.1",
+          "sha256": "43b2e6b3ee4ee7d35cce75369f841e229de9590542fcd9ac3c94bcf7b1f5f7d8"
         },
         "sagaai/commands/serve.py": {
           "version": "1.0.0",
@@ -2596,8 +2596,8 @@
           "sha256": "fa4d24ecc1e4fcd67e996461ee7ec7169874fa51d74d0db22922ef7bcf5b8900"
         },
         "pyright_budget.json": {
-          "version": "1.0.3",
-          "sha256": "eff734722bc52a9cf24ca4a005b2f919507258e9db343c8204d722fa39d86952",
+          "version": "1.0.4",
+          "sha256": "131ca4e107f2592817af0d5e420511c6cf8ddf9afd3631a4e07cb7d09ac864b3",
           "note": {
             "ru": "Потолок ошибок типов снижен 420 -> 409: гейт больше не зависит от окружения, находки по опциональным пакетам и ложные Optional-контракты устранены.",
             "en": "The type-error ceiling lowered 420 -> 409: the gate no longer depends on the checking environment, findings from an optional package and false Optional contracts are fixed."
@@ -2644,8 +2644,8 @@
           "sha256": "10ad86743619b142a5be8a123a11ef874b3fcc2b09aa04d387b880f073627365"
         },
         "tests/fixtures/loop_golden/economy_window.json": {
-          "version": "1.0.1",
-          "sha256": "983d67f77f42b13191ad1a4a3138dc3bddc4a869d8e33ddb3712d75c540cba0d"
+          "version": "1.0.2",
+          "sha256": "d94f7d5056be41300572c2b756f83db32036b9a896b0be4ac00c6252a8d81dd5"
         },
         "tests/fixtures/loop_golden/manual_mode_gated.json": {
           "version": "1.0.1",
@@ -2716,8 +2716,8 @@
           }
         },
         "dev_agent/loop/context.py": {
-          "version": "1.1.0",
-          "sha256": "62708186e2a795cc43d3b72bb66ae43fb5ded587de8add28926fee59b09175f3"
+          "version": "2.0.0",
+          "sha256": "51117276858303883b588eaf959dc8c84ea8e6029c064424e7c7bbae6c1dc74c"
         },
         "dev_agent/loop/steps/__init__.py": {
           "version": "1.0.0",
@@ -2736,8 +2736,8 @@
           }
         },
         "dev_agent/loop/steps/models.py": {
-          "version": "1.3.0",
-          "sha256": "7a81c356584b4137d403e0845ecd0268a1a6f347f62daf343c6c902dfce6eaf4",
+          "version": "1.3.1",
+          "sha256": "55c0eef6ef57981c7f8ebbe8d918720a3d83e0d3ec1a103b7ec0a1a4a12a660e",
           "note": {
             "ru": "Шаг цикла передаёт session_id в запрос (кеш промпта привязан к диалогу) и снимает рассуждения с assistant_text до записи в историю и до события, поэтому CoT не попадает ни в чат, ни в историю.",
             "en": "The loop step passes session_id with the request (a prompt cache is bound to a dialogue) and strips reasoning from assistant_text before the history write and the event, so CoT reaches neither the chat nor the history."
@@ -3132,8 +3132,8 @@
           "sha256": "ee572df28cdaa9f8e0c06a791c0644fda94d02cefad5928e6ca091c9c2bcd06e"
         },
         "core/orchestrator_prompt.py": {
-          "version": "1.4.0",
-          "sha256": "072cc7d6a599a818f7e572b9b95be7589f245dfa86dc4b330224d930f5905643",
+          "version": "1.4.1",
+          "sha256": "2c9bfdc07ca4bd4b490123b4d3ec57a9cbb2d923e83f093f668d03cca7fb3147",
           "note": {
             "ru": "Локальные инструкции оркестратора проходят гейт по сервису подключения так же, как глобальные: инструкция коннектора не попадает в промпт без включённого подключения.",
             "en": "An orchestrator local instruction now passes the connector-service gate exactly like a global one: a connector instruction never reaches the prompt without an enabled connection."
@@ -3400,8 +3400,8 @@
           "sha256": "a211b40a80453ce8b550d1b8a09ec38e7392c7e95f876bb40fbfd176864ff43f"
         },
         "core/naming_backfill.py": {
-          "version": "1.0.0",
-          "sha256": "af18a04065ffe187c9aaa1d0649c2ca3828540057a0a56f96e7964d8ee29f858"
+          "version": "1.0.1",
+          "sha256": "e05288f5b0a4718a3d86b0a7b1b71ff34816f58ff38d14fa4052cd76bdf33c2c"
         },
         "core/naming_runtime.py": {
           "version": "1.0.1",
@@ -3540,8 +3540,8 @@
           "sha256": "42db3e34f192145629726a5db55624433be262fdd534d1ce9b28be44725a53db"
         },
         "core/memory_profile.py": {
-          "version": "1.0.0",
-          "sha256": "835ad6e8590303906da029a3bc1d23fcd20cc2ad9634196095277ee913920363"
+          "version": "1.0.1",
+          "sha256": "806aa2edcdd6ad92031c94622a48cf978a6960bf8c2d84ea3cf8a438384fca97"
         },
         "core/prompt_dialog.py": {
           "version": "1.0.0",
@@ -3600,8 +3600,8 @@
           "sha256": "d38d97d41f35d4d40b0402a4357dae65f9c813e5170a31d4bfbaae08fe6fc6e4"
         },
         "core/orchestrator_steps_migration.py": {
-          "version": "1.1.0",
-          "sha256": "10ebe7be2d4cb5b0c9888ce384c7ae9a54ca4bac1f21825e6b1271e72d6fe351"
+          "version": "1.1.2",
+          "sha256": "d9ce0f72aa6856f6f08c043e08c16975ac971b0bb6890a5d0870069f2d36d589"
         },
         "tests/test_orchestrator_security_tab.py": {
           "version": "1.0.1",
@@ -3948,8 +3948,8 @@
   },
   "selectable": {
     "ARCHITECTURE.md": {
-      "version": "1.90.1",
-      "sha256": "3aad0f7126748e2a4af0dfd9ba8c1a277f6fdddfc77a0c4f74c02fafb6bb4dc2",
+      "version": "1.90.2",
+      "sha256": "1bec252f2921ef991f0c4ed7d6a688066e1a32bb6658bb5f7b74c75fe909f1d1",
       "note": {
         "ru": "Скоупинг инструментов коннектора по вызывающему: фабрики со слагом, сверка на каждом вызове, enabled_connections как единственный адресуемый набор.",
         "en": "Connector-tool scoping by the caller: slug-bound factories, a per-call check and enabled_connections as the only addressable set."
@@ -3964,19 +3964,19 @@
       }
     },
     "PROJECT_MAP.md": {
-      "version": "1.89.1",
-      "sha256": "c200a654165991985d0cda08d76a8dd87610f5f593281458246fa53203dba32e",
+      "version": "1.90.6",
+      "sha256": "bae364fdd51a1f4ac6ae5aa3f6d381fe22d9ee5e0c9de7697667512489b7a9c7",
       "note": {
-        "ru": "Карта перегенерирована под новый набор символов модулей коннекторов и инструкций.",
-        "en": "The map is regenerated for the new symbol set of the connector and instruction modules."
+        "ru": "Карта перегенерирована: добавлены описания 51 страницы справочного бандла docs/ и обновлено описание README как короткой витрины.",
+        "en": "The map is regenerated: descriptions of the 51 pages of the docs/ reference bundle are added and the README description is updated to the short landing page."
       }
     },
     "README.md": {
-      "version": "1.64.15",
-      "sha256": "9b0a29050fe32c176255689070d70ceb0b79ab88f925504b92bc3dbdabffd475",
+      "version": "1.65.2",
+      "sha256": "49401355b4a7d28bd85a9e244ee26f93db6834c45b014b5e1d499ed8ac58a156",
       "note": {
-        "ru": "Строка статуса версии приведена к текущей версии платформы 3.6.1.",
-        "en": "The version status line is brought in line with the current platform version 3.6.1."
+        "ru": "README переписан как короткая витрина (177 строк вместо 442): добавлен раздел «Три способа работать», таблица возможностей и карта разделов docs/. Подробности перенесены в docs/ (Open Knowledge Format).",
+        "en": "README rewritten as a short landing page (177 lines instead of 442): a three-transport section, a capability table and a map of the docs/ sections. The details moved to docs/ (Open Knowledge Format)."
       }
     },
     "defaults/README.md": {
@@ -4372,11 +4372,11 @@
       }
     },
     "AGENT.md": {
-      "version": "1.72.0",
-      "sha256": "f8ca28ee96e1271aa473e9828d162447bf743629821efe4d46a4d979e3edb5a9",
+      "version": "1.73.2",
+      "sha256": "f788338cf11477543778b3a28a63cc807c9e94903755b14702d396af5f035406",
       "note": {
-        "ru": "Правило изоляции по подключениям: каталог инструментов, аргумент connector_id и набор инструкций сверяются с включёнными подключениями вызывающего сотрудника.",
-        "en": "The connection-isolation rule: the tool catalog, the connector_id argument and the instruction set are all checked against the calling employee enabled connections."
+        "ru": "Конвенция 9: документация разделена по назначению - README как короткая витрина, docs/ в формате Open Knowledge Format с обязательным type, index.md в каждом каталоге и регистрацией файла в манифесте и карте проекта.",
+        "en": "Convention 9: documentation is split by purpose - README as a short landing page, docs/ in Open Knowledge Format with a mandatory type, an index.md per directory and registration of every file in the manifest and the project map."
       }
     },
     "defaults/orchestrators/dev_agent/instructions/connector_creator.md": {
@@ -4689,6 +4689,1278 @@
       "note": {
         "ru": "Навык локального распознавания текста на macOS: помощник на Swift и запускающая обёртка с разовой сборкой в кэш пользователя.",
         "en": "Local text recognition on macOS as a skill: the Swift helper and the runner that builds it once into the user cache."
+      }
+    },
+    "docs/ru/agents/delegation.md": {
+      "version": "1.0.0",
+      "sha256": "3be9ebde69a5176aa6aab7bcdcb5a11d809990618f5a7610eaa61d9139dfe4cc",
+      "note": {
+        "ru": "Субагенты: права, инструменты, лимиты, фоновые запуски, вопросы родителю, верификация.",
+        "en": "Subagents: permissions, tools, limits, background runs, parent questions and verification."
+      }
+    },
+    "docs/en/agents/delegation.md": {
+      "version": "1.0.0",
+      "sha256": "11414931651f6c441e234cad7badfc5ba16d6ba4172ed222689d35bcc78e27cf",
+      "note": {
+        "ru": "English translation of Субагенты: права, инструменты, лимиты, фоновые запуски, вопросы родителю, верификация.",
+        "en": "English translation of Subagents: permissions, tools, limits, background runs, parent questions and verification."
+      }
+    },
+    "docs/cn/agents/delegation.md": {
+      "version": "1.0.0",
+      "sha256": "43d66b4fdf010441a76183fc896ac916b7f55c084b23783389de1245302764a1",
+      "note": {
+        "ru": "Chinese translation of Субагенты: права, инструменты, лимиты, фоновые запуски, вопросы родителю, верификация.",
+        "en": "Chinese translation of Subagents: permissions, tools, limits, background runs, parent questions and verification."
+      }
+    },
+    "docs/ru/agents/dev-agent-tools.md": {
+      "version": "1.0.0",
+      "sha256": "d377ad4dcb375a62f08806c658d4d71f3ee6e2efcbed45f68d752970617276a6",
+      "note": {
+        "ru": "Справочник инструментов агента по группам с аргументами.",
+        "en": "A grouped reference of the agent tools with their arguments."
+      }
+    },
+    "docs/en/agents/dev-agent-tools.md": {
+      "version": "1.0.0",
+      "sha256": "13ac277b8469685e9a94991be0fbdd09b9e8c0c837f393acb60a3cde1a6a5680",
+      "note": {
+        "ru": "English translation of Справочник инструментов агента по группам с аргументами.",
+        "en": "English translation of A grouped reference of the agent tools with their arguments."
+      }
+    },
+    "docs/cn/agents/dev-agent-tools.md": {
+      "version": "1.0.0",
+      "sha256": "9bc9c36e05bf1c3f79de8f5796796ea9372040e9df14f5a2cf034814b0ce966e",
+      "note": {
+        "ru": "Chinese translation of Справочник инструментов агента по группам с аргументами.",
+        "en": "Chinese translation of A grouped reference of the agent tools with their arguments."
+      }
+    },
+    "docs/ru/agents/dev-agent-workflow.md": {
+      "version": "1.0.0",
+      "sha256": "55e02d0a40b333d2621b90a76cc6943a70f36916873961821a4ce5a4296e3f62",
+      "note": {
+        "ru": "Этапы работы агента и уровни проверки, определяющие готовность задачи.",
+        "en": "The stages of the agent workflow and the verification tiers that define done."
+      }
+    },
+    "docs/en/agents/dev-agent-workflow.md": {
+      "version": "1.0.0",
+      "sha256": "ba9bb0559fe28bc566c44574a6d83d49bf5a20060ac81b4ec59b61db9f641b92",
+      "note": {
+        "ru": "English translation of Этапы работы агента и уровни проверки, определяющие готовность задачи.",
+        "en": "English translation of The stages of the agent workflow and the verification tiers that define done."
+      }
+    },
+    "docs/cn/agents/dev-agent-workflow.md": {
+      "version": "1.0.0",
+      "sha256": "937e073a2ba05ab28fa24f97f4ba014131dab55a89727a59bf13ea92ad8a3acf",
+      "note": {
+        "ru": "Chinese translation of Этапы работы агента и уровни проверки, определяющие готовность задачи.",
+        "en": "Chinese translation of The stages of the agent workflow and the verification tiers that define done."
+      }
+    },
+    "docs/ru/agents/dev-agent.md": {
+      "version": "1.0.0",
+      "sha256": "55b67ad71b2bb16ebb7680c3c099363c405f86af44d9c55418da23402be63e46",
+      "note": {
+        "ru": "Назначение DevAgent, режимы утверждения, ограничители и отличия от обычного сотрудника.",
+        "en": "What DevAgent is for, its approval modes, guardrails and how it differs from a regular employee."
+      }
+    },
+    "docs/en/agents/dev-agent.md": {
+      "version": "1.0.0",
+      "sha256": "33845ea01b047a2f5ed3fc5226f8a50d0304557e3f09e0380fae4916301000b2",
+      "note": {
+        "ru": "English translation of Назначение DevAgent, режимы утверждения, ограничители и отличия от обычного сотрудника.",
+        "en": "English translation of What DevAgent is for, its approval modes, guardrails and how it differs from a regular employee."
+      }
+    },
+    "docs/cn/agents/dev-agent.md": {
+      "version": "1.0.0",
+      "sha256": "609019173087a8f0a8b179f9a7802854983085885769d5109264e4b640a90271",
+      "note": {
+        "ru": "Chinese translation of Назначение DevAgent, режимы утверждения, ограничители и отличия от обычного сотрудника.",
+        "en": "Chinese translation of What DevAgent is for, its approval modes, guardrails and how it differs from a regular employee."
+      }
+    },
+    "docs/ru/agents/index.md": {
+      "version": "1.0.0",
+      "sha256": "bde4dc18788028250c74793bd8dd769ce6e713c429842a9bb07ca6ce4ac8279f",
+      "note": {
+        "ru": "Раздел «Агенты»: DevAgent, делегирование, память и журнал задач.",
+        "en": "The agents section: DevAgent, delegation, memory and the task journal."
+      }
+    },
+    "docs/en/agents/index.md": {
+      "version": "1.0.0",
+      "sha256": "dde2f818ac7d5144064307667e8583d612491a18b6161a536c35e7ac44c82c90",
+      "note": {
+        "ru": "English translation of Раздел «Агенты»: DevAgent, делегирование, память и журнал задач.",
+        "en": "English translation of The agents section: DevAgent, delegation, memory and the task journal."
+      }
+    },
+    "docs/cn/agents/index.md": {
+      "version": "1.0.0",
+      "sha256": "e78e99607c05c050a7acdd992a6a3c62d7510981c65fda09cf97062ed951a030",
+      "note": {
+        "ru": "Chinese translation of Раздел «Агенты»: DevAgent, делегирование, память и журнал задач.",
+        "en": "Chinese translation of The agents section: DevAgent, delegation, memory and the task journal."
+      }
+    },
+    "docs/ru/agents/memory.md": {
+      "version": "1.0.0",
+      "sha256": "99deabe5d2259ac9f2810a134806138d42be9f2249fcbd45976cf6adc8b441c8",
+      "note": {
+        "ru": "Три независимых хранилища памяти, их срок жизни, область и способ доступа.",
+        "en": "The three independent memory stores, their lifetime, scope and access method."
+      }
+    },
+    "docs/en/agents/memory.md": {
+      "version": "1.0.0",
+      "sha256": "120c361fa0fabf5567a7340b508a8651dff29ea88a65983cdb6589b764d90102",
+      "note": {
+        "ru": "English translation of Три независимых хранилища памяти, их срок жизни, область и способ доступа.",
+        "en": "English translation of The three independent memory stores, their lifetime, scope and access method."
+      }
+    },
+    "docs/cn/agents/memory.md": {
+      "version": "1.0.0",
+      "sha256": "111a7c1fea82cd27200b55152e0bfa298c5b856c55df24a3e26865be9cc007bd",
+      "note": {
+        "ru": "Chinese translation of Три независимых хранилища памяти, их срок жизни, область и способ доступа.",
+        "en": "Chinese translation of The three independent memory stores, their lifetime, scope and access method."
+      }
+    },
+    "docs/ru/agents/task-journal.md": {
+      "version": "1.0.0",
+      "sha256": "2919bf6d490ffd3cc7e2cc24ccc6a750bf181d7d0ae5424983bf4058d284b548",
+      "note": {
+        "ru": "Структура журнала задачи, правила ведения и содержимое архива.",
+        "en": "The task journal structure, maintenance rules and what the archive keeps."
+      }
+    },
+    "docs/en/agents/task-journal.md": {
+      "version": "1.0.0",
+      "sha256": "3c2a60bc0b6240089912a7f1e3b26d198b49c4d26e7832d7ed06540b51cc6fdd",
+      "note": {
+        "ru": "English translation of Структура журнала задачи, правила ведения и содержимое архива.",
+        "en": "English translation of The task journal structure, maintenance rules and what the archive keeps."
+      }
+    },
+    "docs/cn/agents/task-journal.md": {
+      "version": "1.0.0",
+      "sha256": "00f4a8a94beb8b40c6f39b595fa5bfcf298ef3397370c7fc7510d0c8bd5633f1",
+      "note": {
+        "ru": "Chinese translation of Структура журнала задачи, правила ведения и содержимое архива.",
+        "en": "Chinese translation of The task journal structure, maintenance rules and what the archive keeps."
+      }
+    },
+    "docs/ru/api/authentication.md": {
+      "version": "1.0.0",
+      "sha256": "d1b46b1b6bd96d4d7983508c0cf5412a68c6a7f1cc017d402a253e41b8b6f4f4",
+      "note": {
+        "ru": "Bearer-токены: формат, хранение хешем, области действия и порядок проверки.",
+        "en": "Bearer tokens: format, hash-only storage, scopes and the verification order."
+      }
+    },
+    "docs/en/api/authentication.md": {
+      "version": "1.0.0",
+      "sha256": "b860cdd6f29662ae0ab1eb17da03f8673c59bec50392f1c3a3d91f11ea638568",
+      "note": {
+        "ru": "English translation of Bearer-токены: формат, хранение хешем, области действия и порядок проверки.",
+        "en": "English translation of Bearer tokens: format, hash-only storage, scopes and the verification order."
+      }
+    },
+    "docs/cn/api/authentication.md": {
+      "version": "1.0.0",
+      "sha256": "83503b95c2b48f068617cc66c11adf5f57fc690ef6b7148c35d31e27f32b968d",
+      "note": {
+        "ru": "Chinese translation of Bearer-токены: формат, хранение хешем, области действия и порядок проверки.",
+        "en": "Chinese translation of Bearer tokens: format, hash-only storage, scopes and the verification order."
+      }
+    },
+    "docs/ru/api/cli.md": {
+      "version": "1.0.0",
+      "sha256": "40318117c3f795e4215a3f70424596d4e6afef31d41af5c178a37c538874d93a",
+      "note": {
+        "ru": "Справочник консольных команд, флагов, кодов возврата и формы JSON-вывода.",
+        "en": "A reference of console commands, flags, exit codes and the JSON output shape."
+      }
+    },
+    "docs/en/api/cli.md": {
+      "version": "1.0.0",
+      "sha256": "8b6daab0e3fd7bb0ae02c80e275b2ea0ac3cffa17a469f68c78e2bc4662f6dc3",
+      "note": {
+        "ru": "English translation of Справочник консольных команд, флагов, кодов возврата и формы JSON-вывода.",
+        "en": "English translation of A reference of console commands, flags, exit codes and the JSON output shape."
+      }
+    },
+    "docs/cn/api/cli.md": {
+      "version": "1.0.0",
+      "sha256": "fdc56681c6c17b2f694ce851308f149e77be3014b929a5a338a5e49caacebf8a",
+      "note": {
+        "ru": "Chinese translation of Справочник консольных команд, флагов, кодов возврата и формы JSON-вывода.",
+        "en": "Chinese translation of A reference of console commands, flags, exit codes and the JSON output shape."
+      }
+    },
+    "docs/ru/api/errors.md": {
+      "version": "1.0.0",
+      "sha256": "122015be47c7580bc7ae1b811135465a4e0e5c1eda3a52daa4a8a95a60ca7347",
+      "note": {
+        "ru": "Конверт ошибок, коды, HTTP-статусы и политика повторов.",
+        "en": "The error envelope, codes, HTTP statuses and retry policy."
+      }
+    },
+    "docs/en/api/errors.md": {
+      "version": "1.0.0",
+      "sha256": "a42d93481454cb305429ee2cda1e3c80f84f6d20de460af564d032fe657d6e36",
+      "note": {
+        "ru": "English translation of Конверт ошибок, коды, HTTP-статусы и политика повторов.",
+        "en": "English translation of The error envelope, codes, HTTP statuses and retry policy."
+      }
+    },
+    "docs/cn/api/errors.md": {
+      "version": "1.0.0",
+      "sha256": "05b07b7605d903ac72e6afc90b01e084bbb9eeb4760dd60f64d1984129a3ba99",
+      "note": {
+        "ru": "Chinese translation of Конверт ошибок, коды, HTTP-статусы и политика повторов.",
+        "en": "Chinese translation of The error envelope, codes, HTTP statuses and retry policy."
+      }
+    },
+    "docs/ru/api/http-api.md": {
+      "version": "1.0.0",
+      "sha256": "58bd3f2d95bf1204b5d7f14406e5081d48f0479beefe481174b3087b384b6771",
+      "note": {
+        "ru": "Справочник 17 маршрутов, схемы запросов и ответов, поведенческие факты контракта.",
+        "en": "A reference of the 17 routes, request and response schemas and contract behaviours."
+      }
+    },
+    "docs/en/api/http-api.md": {
+      "version": "1.0.0",
+      "sha256": "5d7d9dd15685b154063680192630a1ddb4332673502cf3e7341bfeb58b73e716",
+      "note": {
+        "ru": "English translation of Справочник 17 маршрутов, схемы запросов и ответов, поведенческие факты контракта.",
+        "en": "English translation of A reference of the 17 routes, request and response schemas and contract behaviours."
+      }
+    },
+    "docs/cn/api/http-api.md": {
+      "version": "1.0.0",
+      "sha256": "dd4d8cc3a9413f4aedaa6b08cd6385310f2ba01b53c7157539004a0dfea848eb",
+      "note": {
+        "ru": "Chinese translation of Справочник 17 маршрутов, схемы запросов и ответов, поведенческие факты контракта.",
+        "en": "Chinese translation of A reference of the 17 routes, request and response schemas and contract behaviours."
+      }
+    },
+    "docs/ru/api/index.md": {
+      "version": "1.0.0",
+      "sha256": "fda294785812e84bc3b985b54cf79c84691f2209585fe40f5402ad16077d6ca7",
+      "note": {
+        "ru": "Раздел «API и консоль»: три транспорта и общее ядро.",
+        "en": "The API and console section: three transports over one core."
+      }
+    },
+    "docs/en/api/index.md": {
+      "version": "1.0.0",
+      "sha256": "01752452463818f74fa06dc20b532e4ab69fe7070dfada3a9f22b31928d1bec1",
+      "note": {
+        "ru": "English translation of Раздел «API и консоль»: три транспорта и общее ядро.",
+        "en": "English translation of The API and console section: three transports over one core."
+      }
+    },
+    "docs/cn/api/index.md": {
+      "version": "1.0.0",
+      "sha256": "f4cb2c02da03b4ac01aa9b17ad1e469e2f67b0ca327eaf694c78510a72fe5dc6",
+      "note": {
+        "ru": "Chinese translation of Раздел «API и консоль»: три транспорта и общее ядро.",
+        "en": "Chinese translation of The API and console section: three transports over one core."
+      }
+    },
+    "docs/ru/development/architecture.md": {
+      "version": "1.0.0",
+      "sha256": "96dd0637e750ca9b13d8298dc553a659197014fd9e7ccd3c04d82c47fb1f1489",
+      "note": {
+        "ru": "Слои, транспортно-нейтральное ядро и ключевые архитектурные решения.",
+        "en": "The layers, the transport-neutral core and the key architectural decisions."
+      }
+    },
+    "docs/en/development/architecture.md": {
+      "version": "1.0.0",
+      "sha256": "464577f52012d56ef791eaad866defca7772ab737d479ca97fa364e5475be831",
+      "note": {
+        "ru": "English translation of Слои, транспортно-нейтральное ядро и ключевые архитектурные решения.",
+        "en": "English translation of The layers, the transport-neutral core and the key architectural decisions."
+      }
+    },
+    "docs/cn/development/architecture.md": {
+      "version": "1.0.0",
+      "sha256": "e33b083d2b785b905cd8057e9eff0995084bc8cb917ce607a3ae6e1126361ec9",
+      "note": {
+        "ru": "Chinese translation of Слои, транспортно-нейтральное ядро и ключевые архитектурные решения.",
+        "en": "Chinese translation of The layers, the transport-neutral core and the key architectural decisions."
+      }
+    },
+    "docs/ru/development/ci.md": {
+      "version": "1.0.0",
+      "sha256": "ce2319559c5bb88bf0dc814a155e5d7d5e8dd6a226a26793cf83af0e107d1854",
+      "note": {
+        "ru": "Ворота качества в ci_check.py, бюджеты и действия при падении.",
+        "en": "The quality gates in ci_check.py, the budgets and what to do on failure."
+      }
+    },
+    "docs/en/development/ci.md": {
+      "version": "1.0.0",
+      "sha256": "ba5307b7aa5a8279bcaa2b375b988d18b949001522b01afc9b52e9c711f514c6",
+      "note": {
+        "ru": "English translation of Ворота качества в ci_check.py, бюджеты и действия при падении.",
+        "en": "English translation of The quality gates in ci_check.py, the budgets and what to do on failure."
+      }
+    },
+    "docs/cn/development/ci.md": {
+      "version": "1.0.0",
+      "sha256": "48f46d532db907f9d11b83a35f48c2c7ed05c1fb6f883c2a4074f89c0e68ef15",
+      "note": {
+        "ru": "Chinese translation of Ворота качества в ci_check.py, бюджеты и действия при падении.",
+        "en": "Chinese translation of The quality gates in ci_check.py, the budgets and what to do on failure."
+      }
+    },
+    "docs/ru/development/code-layout.md": {
+      "version": "1.0.0",
+      "sha256": "bd2c2f512f5a933e0b60c2e05c90f2a2e34e8e1f275b63f4a72a13a89c0d4152",
+      "note": {
+        "ru": "Назначение пакетов и правила размещения нового кода.",
+        "en": "What each package is for and where new code belongs."
+      }
+    },
+    "docs/en/development/code-layout.md": {
+      "version": "1.0.0",
+      "sha256": "1c0e4db86f69e0e85f4d4c350de8ce2cbef4c8c6525d2f31871702dd5bb2694e",
+      "note": {
+        "ru": "English translation of Назначение пакетов и правила размещения нового кода.",
+        "en": "English translation of What each package is for and where new code belongs."
+      }
+    },
+    "docs/cn/development/code-layout.md": {
+      "version": "1.0.0",
+      "sha256": "f7592244a8803cc0503607b3fc352a5ff444d1fe57e1db141283049488fe26fa",
+      "note": {
+        "ru": "Chinese translation of Назначение пакетов и правила размещения нового кода.",
+        "en": "Chinese translation of What each package is for and where new code belongs."
+      }
+    },
+    "docs/ru/development/index.md": {
+      "version": "1.0.0",
+      "sha256": "05ff6e88c13f15b9f0df51aca1849df37ccef34dad31c1c65697c9392924c197",
+      "note": {
+        "ru": "Раздел «Разработка»: три правила и быстрый старт разработчика.",
+        "en": "The development section: three rules and a developer quick start."
+      }
+    },
+    "docs/en/development/index.md": {
+      "version": "1.0.0",
+      "sha256": "5fba959cf4d966136fdcaae7af933b729ecc8ac432e21dc73f16148956aa173c",
+      "note": {
+        "ru": "English translation of Раздел «Разработка»: три правила и быстрый старт разработчика.",
+        "en": "English translation of The development section: three rules and a developer quick start."
+      }
+    },
+    "docs/cn/development/index.md": {
+      "version": "1.0.0",
+      "sha256": "7ea2e00ddc308f15b33519d030dd5d7148f1f3314a1477790f09a94f8ea657c3",
+      "note": {
+        "ru": "Chinese translation of Раздел «Разработка»: три правила и быстрый старт разработчика.",
+        "en": "Chinese translation of The development section: three rules and a developer quick start."
+      }
+    },
+    "docs/ru/development/readme-guidelines.md": {
+      "version": "1.0.0",
+      "sha256": "a614810710a0d594edcb38c80fd121189c158ddf6d645ca64d1b759d3806d8a4",
+      "note": {
+        "ru": "Соглашения о документации: типы страниц, формат OKF, правила содержания.",
+        "en": "Documentation conventions: page types, the OKF format and content rules."
+      }
+    },
+    "docs/en/development/readme-guidelines.md": {
+      "version": "1.0.0",
+      "sha256": "ecb661363e3d2d197dc9c2a960249fa6b31b81ec336bfd751bb0b3fb07f5a990",
+      "note": {
+        "ru": "English translation of Соглашения о документации: типы страниц, формат OKF, правила содержания.",
+        "en": "English translation of Documentation conventions: page types, the OKF format and content rules."
+      }
+    },
+    "docs/cn/development/readme-guidelines.md": {
+      "version": "1.0.0",
+      "sha256": "01979fa20053f8c04f54a213d10e691c3648598fe61f851a0f4a522de8a160d9",
+      "note": {
+        "ru": "Chinese translation of Соглашения о документации: типы страниц, формат OKF, правила содержания.",
+        "en": "Chinese translation of Documentation conventions: page types, the OKF format and content rules."
+      }
+    },
+    "docs/ru/development/release.md": {
+      "version": "1.0.0",
+      "sha256": "772530e21a651e0d77db3d8bd32e4be3653ea073e3c2583ab559daf1a0372ed4",
+      "note": {
+        "ru": "Версии файла и платформы, пересчёт хешей и пересоздание подписи.",
+        "en": "File and platform versions, hash refresh and signature recreation."
+      }
+    },
+    "docs/en/development/release.md": {
+      "version": "1.0.0",
+      "sha256": "360fb121cc48a3269f4334d26b4a99e9cc414bff7519934b83fbadaef385b1f7",
+      "note": {
+        "ru": "English translation of Версии файла и платформы, пересчёт хешей и пересоздание подписи.",
+        "en": "English translation of File and platform versions, hash refresh and signature recreation."
+      }
+    },
+    "docs/cn/development/release.md": {
+      "version": "1.0.0",
+      "sha256": "28949356adcf4b594bc35e295bdb6c8398d09b13aeffc7c424b81a8656ec1a64",
+      "note": {
+        "ru": "Chinese translation of Версии файла и платформы, пересчёт хешей и пересоздание подписи.",
+        "en": "Chinese translation of File and platform versions, hash refresh and signature recreation."
+      }
+    },
+    "docs/ru/development/testing.md": {
+      "version": "1.0.0",
+      "sha256": "11361085301f98820a9425ee48f4a32256de3359b6b922b566d7bfb9a5f1c65f",
+      "note": {
+        "ru": "Уровни тестов, изоляция, правила написания и проверка перед коммитом.",
+        "en": "Test tiers, isolation, authoring rules and the pre-commit check."
+      }
+    },
+    "docs/en/development/testing.md": {
+      "version": "1.0.0",
+      "sha256": "f6a9880e516230edba2517c8a7d38fb90d98de6f8a055ff6344fd2ae1040ed9e",
+      "note": {
+        "ru": "English translation of Уровни тестов, изоляция, правила написания и проверка перед коммитом.",
+        "en": "English translation of Test tiers, isolation, authoring rules and the pre-commit check."
+      }
+    },
+    "docs/cn/development/testing.md": {
+      "version": "1.0.0",
+      "sha256": "0123cc157d484c1e5111672ad8c1e7d3e5503a5e2b298dfe46be01dc93aa1039",
+      "note": {
+        "ru": "Chinese translation of Уровни тестов, изоляция, правила написания и проверка перед коммитом.",
+        "en": "Chinese translation of Test tiers, isolation, authoring rules and the pre-commit check."
+      }
+    },
+    "docs/ru/getting-started/first-employee.md": {
+      "version": "1.0.0",
+      "sha256": "e3f11ca0bf228aa92efc07437c60f66d0990087e64619930aa30eeb11a36dd22",
+      "note": {
+        "ru": "Создание оркестратора, выбор модели и первая задача.",
+        "en": "Creating an orchestrator, picking a model and running the first task."
+      }
+    },
+    "docs/en/getting-started/first-employee.md": {
+      "version": "1.0.0",
+      "sha256": "138eb27cf0fe4057e354c1a642e54982547fe30e6abc6b213641a95cd13a08e0",
+      "note": {
+        "ru": "English translation of Создание оркестратора, выбор модели и первая задача.",
+        "en": "English translation of Creating an orchestrator, picking a model and running the first task."
+      }
+    },
+    "docs/cn/getting-started/first-employee.md": {
+      "version": "1.0.0",
+      "sha256": "c2b4e01f4f1b8d1aabc27ae5af4b2e12f2f95f60ba25fb4a294c26342c4aaf85",
+      "note": {
+        "ru": "Chinese translation of Создание оркестратора, выбор модели и первая задача.",
+        "en": "Chinese translation of Creating an orchestrator, picking a model and running the first task."
+      }
+    },
+    "docs/ru/getting-started/first-run.md": {
+      "version": "1.0.0",
+      "sha256": "d8865c727a46bc09268e0c93022ab5c3e783c9e6cf489943610f33b3bfee1076",
+      "note": {
+        "ru": "Что делает холодный старт и как дойти до первого рабочего диалога.",
+        "en": "What the cold start does and how to reach the first working dialog."
+      }
+    },
+    "docs/en/getting-started/first-run.md": {
+      "version": "1.0.0",
+      "sha256": "16f7f3176c8b1019f8c2d1d5d2e2040ba31c83cba8b6c781783e72ab3fee0b29",
+      "note": {
+        "ru": "English translation of Что делает холодный старт и как дойти до первого рабочего диалога.",
+        "en": "English translation of What the cold start does and how to reach the first working dialog."
+      }
+    },
+    "docs/cn/getting-started/first-run.md": {
+      "version": "1.0.0",
+      "sha256": "da2073f5b931675844c53cb36e2184fe641d224fb269a6996bf5f5ed58944eb6",
+      "note": {
+        "ru": "Chinese translation of Что делает холодный старт и как дойти до первого рабочего диалога.",
+        "en": "Chinese translation of What the cold start does and how to reach the first working dialog."
+      }
+    },
+    "docs/ru/getting-started/index.md": {
+      "version": "1.0.0",
+      "sha256": "73c3b180ee7952791c3cf3dc933f25287373cae752e203cd19a8381f8f1e9187",
+      "note": {
+        "ru": "Раздел «Начало работы»: установка, первый запуск, первый сотрудник, провайдеры моделей.",
+        "en": "The getting-started section: installation, first run, first employee, model providers."
+      }
+    },
+    "docs/en/getting-started/index.md": {
+      "version": "1.0.0",
+      "sha256": "79c6ec884c790adc7c5729609490496289e7686c077015029388781bdd4ef55c",
+      "note": {
+        "ru": "English translation of Раздел «Начало работы»: установка, первый запуск, первый сотрудник, провайдеры моделей.",
+        "en": "English translation of The getting-started section: installation, first run, first employee, model providers."
+      }
+    },
+    "docs/cn/getting-started/index.md": {
+      "version": "1.0.0",
+      "sha256": "064c53a8233f20dcd51683315d55fdb139a5a51346c247bc995a9ead8acce964",
+      "note": {
+        "ru": "Chinese translation of Раздел «Начало работы»: установка, первый запуск, первый сотрудник, провайдеры моделей.",
+        "en": "Chinese translation of The getting-started section: installation, first run, first employee, model providers."
+      }
+    },
+    "docs/ru/getting-started/installation.md": {
+      "version": "1.0.0",
+      "sha256": "5aaa407fd2933083a123d15edf035e5d1b52feb9319ac6d16e94b10f6c494982",
+      "note": {
+        "ru": "Установка на macOS, Linux и Windows, группы зависимостей, editable-установка, проверка через doctor.",
+        "en": "Installation on macOS, Linux and Windows, dependency groups, editable install, doctor check."
+      }
+    },
+    "docs/en/getting-started/installation.md": {
+      "version": "1.0.0",
+      "sha256": "896a4c34a744f8ee079a2c56ec594a15186f775b11c3e4e963f192d7678eddf7",
+      "note": {
+        "ru": "English translation of Установка на macOS, Linux и Windows, группы зависимостей, editable-установка, проверка через doctor.",
+        "en": "English translation of Installation on macOS, Linux and Windows, dependency groups, editable install, doctor check."
+      }
+    },
+    "docs/cn/getting-started/installation.md": {
+      "version": "1.0.0",
+      "sha256": "e374970f41948341ba066fd6ffb41e9df311eff87521c89666dd5754af9ad2ca",
+      "note": {
+        "ru": "Chinese translation of Установка на macOS, Linux и Windows, группы зависимостей, editable-установка, проверка через doctor.",
+        "en": "Chinese translation of Installation on macOS, Linux and Windows, dependency groups, editable install, doctor check."
+      }
+    },
+    "docs/ru/getting-started/providers.md": {
+      "version": "1.0.0",
+      "sha256": "4ad1496dbfda18acec2ec99368f68b6bbcc0dd4deb004ffef6f65a5082ceb65f",
+      "note": {
+        "ru": "API-ключи, список моделей, доступных оркестраторам, модели изображений и веб-поиск.",
+        "en": "API keys, the orchestrator-ready model list, image models and web search."
+      }
+    },
+    "docs/en/getting-started/providers.md": {
+      "version": "1.0.0",
+      "sha256": "54d0374c0f9a34d0782c3a754c58fd9483df0cc2fa540884b47c676f522fc7d4",
+      "note": {
+        "ru": "English translation of API-ключи, список моделей, доступных оркестраторам, модели изображений и веб-поиск.",
+        "en": "English translation of API keys, the orchestrator-ready model list, image models and web search."
+      }
+    },
+    "docs/cn/getting-started/providers.md": {
+      "version": "1.0.0",
+      "sha256": "435bbd96a9122c0158c2d3f464a7047f4a4f40078a40ab27d80bb5c04e3576e0",
+      "note": {
+        "ru": "Chinese translation of API-ключи, список моделей, доступных оркестраторам, модели изображений и веб-поиск.",
+        "en": "Chinese translation of API keys, the orchestrator-ready model list, image models and web search."
+      }
+    },
+    "docs/ru/index.md": {
+      "version": "1.0.0",
+      "sha256": "cc30903f1746558cd0d77d22b088f8462c13c609f47f3b5a41c7593b1d4c9ec6",
+      "note": {
+        "ru": "Корень справочного бандла: карта разделов, таблица «с чего начать» и соглашения руководства.",
+        "en": "The reference bundle root: a map of the sections, a start-here table and the conventions of the guide."
+      }
+    },
+    "docs/en/index.md": {
+      "version": "1.0.0",
+      "sha256": "94e0f661a4816d41070761eafd5bf6c9a776f077f60c01f448236753de620b96",
+      "note": {
+        "ru": "English translation of Корень справочного бандла: карта разделов, таблица «с чего начать» и соглашения руководства.",
+        "en": "English translation of The reference bundle root: a map of the sections, a start-here table and the conventions of the guide."
+      }
+    },
+    "docs/cn/index.md": {
+      "version": "1.0.0",
+      "sha256": "3313519c269db3a52ffd3296e5bed1b5539b519d3786a858b8c5b8ddfb469de4",
+      "note": {
+        "ru": "Chinese translation of Корень справочного бандла: карта разделов, таблица «с чего начать» и соглашения руководства.",
+        "en": "Chinese translation of The reference bundle root: a map of the sections, a start-here table and the conventions of the guide."
+      }
+    },
+    "docs/ru/integrations/connectors.md": {
+      "version": "1.0.0",
+      "sha256": "f16b0376190d9d3240630c51c242a22d0dfebb8c88fb7c5e6b06c26aefe4bd14",
+      "note": {
+        "ru": "Модель коннектора, три вкладки страницы, память подключения и хранение секретов.",
+        "en": "The connector model, the three page tabs, connection memory and secret storage."
+      }
+    },
+    "docs/en/integrations/connectors.md": {
+      "version": "1.0.0",
+      "sha256": "ac9a491f28bcf5f627c8824b9d5ae9ae4e4dc6077fe09f4df70846a5de9764c3",
+      "note": {
+        "ru": "English translation of Модель коннектора, три вкладки страницы, память подключения и хранение секретов.",
+        "en": "English translation of The connector model, the three page tabs, connection memory and secret storage."
+      }
+    },
+    "docs/cn/integrations/connectors.md": {
+      "version": "1.0.0",
+      "sha256": "25f0e0883ed29b6146168f9fc74ad3810d47005ad3846053f2a4dbff5fe096b1",
+      "note": {
+        "ru": "Chinese translation of Модель коннектора, три вкладки страницы, память подключения и хранение секретов.",
+        "en": "Chinese translation of The connector model, the three page tabs, connection memory and secret storage."
+      }
+    },
+    "docs/ru/integrations/github.md": {
+      "version": "1.0.0",
+      "sha256": "a82903a19f0e293b0a909d18efc62d421a63233ca9c87165e4c52cbf7c9ba450",
+      "note": {
+        "ru": "Репозитории, файлы, коммиты, пакетная публикация и порядок правки файла.",
+        "en": "Repositories, files, commits, batch publishing and the file edit order."
+      }
+    },
+    "docs/en/integrations/github.md": {
+      "version": "1.0.0",
+      "sha256": "19a6cc4b8696b3d587f977980d567c83c0b07b010be7dce709585b7f0accb95d",
+      "note": {
+        "ru": "English translation of Репозитории, файлы, коммиты, пакетная публикация и порядок правки файла.",
+        "en": "English translation of Repositories, files, commits, batch publishing and the file edit order."
+      }
+    },
+    "docs/cn/integrations/github.md": {
+      "version": "1.0.0",
+      "sha256": "8573ee1a09486230861c0244190dcce77f041a758c9e35481337808595fbaa33",
+      "note": {
+        "ru": "Chinese translation of Репозитории, файлы, коммиты, пакетная публикация и порядок правки файла.",
+        "en": "Chinese translation of Repositories, files, commits, batch publishing and the file edit order."
+      }
+    },
+    "docs/ru/integrations/index.md": {
+      "version": "1.0.0",
+      "sha256": "d05652faeb63e972300acd4b4cf9187b697900d5fe57bd8e525bb4f715e24f36",
+      "note": {
+        "ru": "Раздел «Интеграции»: поддерживаемые сервисы и порядок включения.",
+        "en": "The integrations section: supported services and how to enable them."
+      }
+    },
+    "docs/en/integrations/index.md": {
+      "version": "1.0.0",
+      "sha256": "b7fba73c79164aad866675763355f0da7140e8d07a57a92ae4f596944304c8aa",
+      "note": {
+        "ru": "English translation of Раздел «Интеграции»: поддерживаемые сервисы и порядок включения.",
+        "en": "English translation of The integrations section: supported services and how to enable them."
+      }
+    },
+    "docs/cn/integrations/index.md": {
+      "version": "1.0.0",
+      "sha256": "55b8e605e28f91c002d2471a0b192e9b43f173919367223eb2f69845a745d261",
+      "note": {
+        "ru": "Chinese translation of Раздел «Интеграции»: поддерживаемые сервисы и порядок включения.",
+        "en": "Chinese translation of The integrations section: supported services and how to enable them."
+      }
+    },
+    "docs/ru/integrations/mcp.md": {
+      "version": "1.0.0",
+      "sha256": "8a690c6548d476a26220d109145cf5dc22f9e5fe621933127e31d5daa2d4edf9",
+      "note": {
+        "ru": "Транспорты stdio и HTTP, пресеты, инструменты и защита от недоверенных данных.",
+        "en": "The stdio and HTTP transports, presets, tools and untrusted-data handling."
+      }
+    },
+    "docs/en/integrations/mcp.md": {
+      "version": "1.0.0",
+      "sha256": "ba589e7552a4a9ebc7583942481823e8e65fda31d058391b0bf52fbd156df901",
+      "note": {
+        "ru": "English translation of Транспорты stdio и HTTP, пресеты, инструменты и защита от недоверенных данных.",
+        "en": "English translation of The stdio and HTTP transports, presets, tools and untrusted-data handling."
+      }
+    },
+    "docs/cn/integrations/mcp.md": {
+      "version": "1.0.0",
+      "sha256": "f102429dad10d3c9288410eadf73bd4fc510e3939f591be1a005b3308ccc89dd",
+      "note": {
+        "ru": "Chinese translation of Транспорты stdio и HTTP, пресеты, инструменты и защита от недоверенных данных.",
+        "en": "Chinese translation of The stdio and HTTP transports, presets, tools and untrusted-data handling."
+      }
+    },
+    "docs/ru/integrations/ssh.md": {
+      "version": "1.0.0",
+      "sha256": "2b17f8986e2031b5440013f6f533ffe6a6ffa8bcd86d58d89c4e12267769b3e8",
+      "note": {
+        "ru": "Команды и файлы на удалённом сервере с ограничениями по объёму.",
+        "en": "Remote commands and files with their size limits."
+      }
+    },
+    "docs/en/integrations/ssh.md": {
+      "version": "1.0.0",
+      "sha256": "64bf6fe658590189907bf548f577ab1b88dc8e6971135a9c28d14f7353ad86ad",
+      "note": {
+        "ru": "English translation of Команды и файлы на удалённом сервере с ограничениями по объёму.",
+        "en": "English translation of Remote commands and files with their size limits."
+      }
+    },
+    "docs/cn/integrations/ssh.md": {
+      "version": "1.0.0",
+      "sha256": "d40f8ff1ea0e8f3a7fe35f829c1fb499eed5abd2e640a8326d36d5fe9aba48a5",
+      "note": {
+        "ru": "Chinese translation of Команды и файлы на удалённом сервере с ограничениями по объёму.",
+        "en": "Chinese translation of Remote commands and files with their size limits."
+      }
+    },
+    "docs/ru/knowledge/documents.md": {
+      "version": "1.0.0",
+      "sha256": "d26e9151c782848c595782d9da721674a22b6cd1c841401e89fe82eff51395ff",
+      "note": {
+        "ru": "Извлечение текста и изображений из PDF и офисных форматов, режимы OCR.",
+        "en": "Extracting text and images from PDF and office formats, including OCR modes."
+      }
+    },
+    "docs/en/knowledge/documents.md": {
+      "version": "1.0.0",
+      "sha256": "410e2e6862c17fecb10de431b9681c6dc380a2cfdf1c4bef1c9e6f1d6ce16b6b",
+      "note": {
+        "ru": "English translation of Извлечение текста и изображений из PDF и офисных форматов, режимы OCR.",
+        "en": "English translation of Extracting text and images from PDF and office formats, including OCR modes."
+      }
+    },
+    "docs/cn/knowledge/documents.md": {
+      "version": "1.0.0",
+      "sha256": "828502a6eb107470465e1356f8c3b79969089d9eb7279daa3e66bc6afab46b75",
+      "note": {
+        "ru": "Chinese translation of Извлечение текста и изображений из PDF и офисных форматов, режимы OCR.",
+        "en": "Chinese translation of Extracting text and images from PDF and office formats, including OCR modes."
+      }
+    },
+    "docs/ru/knowledge/index.md": {
+      "version": "1.0.0",
+      "sha256": "ea8c4d7bee225eda0b7237956a2937d3f9a1739546ce86b16136fcc156e867dd",
+      "note": {
+        "ru": "Раздел «Знания»: что выбрать для документов, поиска и повторяемых методик.",
+        "en": "The knowledge section: what to pick for documents, search and repeatable procedures."
+      }
+    },
+    "docs/en/knowledge/index.md": {
+      "version": "1.0.0",
+      "sha256": "b750c64e058abd16b018c29a860f6a3e0c9a8c57b3e9bdeddee1734833a0ced2",
+      "note": {
+        "ru": "English translation of Раздел «Знания»: что выбрать для документов, поиска и повторяемых методик.",
+        "en": "English translation of The knowledge section: what to pick for documents, search and repeatable procedures."
+      }
+    },
+    "docs/cn/knowledge/index.md": {
+      "version": "1.0.0",
+      "sha256": "0607809bfd72a0f845141a7c098d91ca49456f03b41869080b13d23a878bb881",
+      "note": {
+        "ru": "Chinese translation of Раздел «Знания»: что выбрать для документов, поиска и повторяемых методик.",
+        "en": "Chinese translation of The knowledge section: what to pick for documents, search and repeatable procedures."
+      }
+    },
+    "docs/ru/knowledge/rag.md": {
+      "version": "1.0.0",
+      "sha256": "39e23cdeb3098e07f683ffdf53c283ab1b845db33039a79f23cd0c22b7b37d3e",
+      "note": {
+        "ru": "Раскладка базы, чанкинг, три режима поиска, инструменты и ограничения.",
+        "en": "Base layout, chunking, the three search modes, tools and limits."
+      }
+    },
+    "docs/en/knowledge/rag.md": {
+      "version": "1.0.0",
+      "sha256": "90e2e2bfb1a983ae41f623892121b92cab20d8121a30e1a7fa0796d9f1cf4c3b",
+      "note": {
+        "ru": "English translation of Раскладка базы, чанкинг, три режима поиска, инструменты и ограничения.",
+        "en": "English translation of Base layout, chunking, the three search modes, tools and limits."
+      }
+    },
+    "docs/cn/knowledge/rag.md": {
+      "version": "1.0.0",
+      "sha256": "4dc4ef94eaee9ab419b3e3251492bce3540ea4548d606da3c0c84ac067236dc8",
+      "note": {
+        "ru": "Chinese translation of Раскладка базы, чанкинг, три режима поиска, инструменты и ограничения.",
+        "en": "Chinese translation of Base layout, chunking, the three search modes, tools and limits."
+      }
+    },
+    "docs/ru/knowledge/skills.md": {
+      "version": "1.0.0",
+      "sha256": "a5ddbd7c13399f8c8547b685e1b6a9f4921f7bcd7f100fdb36bc9e5582557ee7",
+      "note": {
+        "ru": "Что такое навык, отличие от помощника, раскладка на диске и способы установки.",
+        "en": "What a skill is, how it differs from an assistant, its layout and install methods."
+      }
+    },
+    "docs/en/knowledge/skills.md": {
+      "version": "1.0.0",
+      "sha256": "e25f66ebcc9e8ff9d1fe0f71583699fe113afb0f0c37667481b04e97815c2c74",
+      "note": {
+        "ru": "English translation of Что такое навык, отличие от помощника, раскладка на диске и способы установки.",
+        "en": "English translation of What a skill is, how it differs from an assistant, its layout and install methods."
+      }
+    },
+    "docs/cn/knowledge/skills.md": {
+      "version": "1.0.0",
+      "sha256": "fca872d0ba6dcd28a5633afea44aec46ba37ff67e3026f245738c8f345c9f125",
+      "note": {
+        "ru": "Chinese translation of Что такое навык, отличие от помощника, раскладка на диске и способы установки.",
+        "en": "Chinese translation of What a skill is, how it differs from an assistant, its layout and install methods."
+      }
+    },
+    "docs/ru/operations/backup-restore.md": {
+      "version": "1.0.0",
+      "sha256": "c2d31725d8c389b13311d538a167387b0ff2ed023653bca5b7172cc014c53252",
+      "note": {
+        "ru": "Что сохранять, снимки баз, восстановление и миграции.",
+        "en": "What to save, database snapshots, restore and migrations."
+      }
+    },
+    "docs/en/operations/backup-restore.md": {
+      "version": "1.0.0",
+      "sha256": "fd9f25f57869d1772494c6ee418ed5585a50cb4cf02fcd5d625602eae9fb1540",
+      "note": {
+        "ru": "English translation of Что сохранять, снимки баз, восстановление и миграции.",
+        "en": "English translation of What to save, database snapshots, restore and migrations."
+      }
+    },
+    "docs/cn/operations/backup-restore.md": {
+      "version": "1.0.0",
+      "sha256": "32a86b6f5c51bce8fa115b58eb9ca6c728a7c08c396b0936d89fe098f0b1cfd2",
+      "note": {
+        "ru": "Chinese translation of Что сохранять, снимки баз, восстановление и миграции.",
+        "en": "Chinese translation of What to save, database snapshots, restore and migrations."
+      }
+    },
+    "docs/ru/operations/configuration.md": {
+      "version": "1.0.0",
+      "sha256": "6e10367b1882ed1e076b0ac5da0ad28419db72af348ab11f279ab361e25c8704",
+      "note": {
+        "ru": "Все переменные окружения и ключи настроек с приоритетами.",
+        "en": "Every environment variable and settings key, with their precedence."
+      }
+    },
+    "docs/en/operations/configuration.md": {
+      "version": "1.0.0",
+      "sha256": "165b980642376f8c4cfebbbbb08db1faa02eeeb0da6d06ab182b13539cb86d4c",
+      "note": {
+        "ru": "English translation of Все переменные окружения и ключи настроек с приоритетами.",
+        "en": "English translation of Every environment variable and settings key, with their precedence."
+      }
+    },
+    "docs/cn/operations/configuration.md": {
+      "version": "1.0.0",
+      "sha256": "bb32e58c7042aeaca8cc60577e76b36bd8e09fb43c0410d3c2c7b3156d46d088",
+      "note": {
+        "ru": "Chinese translation of Все переменные окружения и ключи настроек с приоритетами.",
+        "en": "Chinese translation of Every environment variable and settings key, with their precedence."
+      }
+    },
+    "docs/ru/operations/data-layout.md": {
+      "version": "1.0.0",
+      "sha256": "066e46477ce97840e7347529ade6ecb233fbff89173dc7d47e5e496750d1e4a7",
+      "note": {
+        "ru": "DATA_DIR, две базы, структура каталогов и порядок переноса установки.",
+        "en": "DATA_DIR, the two databases, the directory tree and how to move an installation."
+      }
+    },
+    "docs/en/operations/data-layout.md": {
+      "version": "1.0.0",
+      "sha256": "e8b99abbe901e2c7fb6c893d28a597fba0fcff6f63c339fc550acf9ad20ee06e",
+      "note": {
+        "ru": "English translation of DATA_DIR, две базы, структура каталогов и порядок переноса установки.",
+        "en": "English translation of DATA_DIR, the two databases, the directory tree and how to move an installation."
+      }
+    },
+    "docs/cn/operations/data-layout.md": {
+      "version": "1.0.0",
+      "sha256": "a0a8f3b9310a537788cede15dcfc1daa1563fe849cc14d7abc27ce088a87832c",
+      "note": {
+        "ru": "Chinese translation of DATA_DIR, две базы, структура каталогов и порядок переноса установки.",
+        "en": "Chinese translation of DATA_DIR, the two databases, the directory tree and how to move an installation."
+      }
+    },
+    "docs/ru/operations/index.md": {
+      "version": "1.0.0",
+      "sha256": "573e4396ea07479a6052498aca06557039385ed494b3fd44ec0d637db9949be2",
+      "note": {
+        "ru": "Раздел «Эксплуатация» и чек-лист боевой установки.",
+        "en": "The operations section and the production checklist."
+      }
+    },
+    "docs/en/operations/index.md": {
+      "version": "1.0.0",
+      "sha256": "186edc0e16a39485f94dae3c51c91ff47dc6c3e6d62d7349de600752fc0b5f9b",
+      "note": {
+        "ru": "English translation of Раздел «Эксплуатация» и чек-лист боевой установки.",
+        "en": "English translation of The operations section and the production checklist."
+      }
+    },
+    "docs/cn/operations/index.md": {
+      "version": "1.0.0",
+      "sha256": "ab3e108a3884ae1ec8bf1fcc165267d77e43ef87fa0f793deabcb61bccac1fdb",
+      "note": {
+        "ru": "Chinese translation of Раздел «Эксплуатация» и чек-лист боевой установки.",
+        "en": "Chinese translation of The operations section and the production checklist."
+      }
+    },
+    "docs/ru/operations/sandbox.md": {
+      "version": "1.0.0",
+      "sha256": "7075fa3d85a0ff172cfe72046d69524320b70bf14fa92cdd0ae26944bab26458",
+      "note": {
+        "ru": "Профили изоляции, матрица настроек, поток подтверждения и журнал прогонов.",
+        "en": "Isolation profiles, the settings matrix, the approval flow and the sandbox run journal."
+      }
+    },
+    "docs/en/operations/sandbox.md": {
+      "version": "1.0.0",
+      "sha256": "c2dc56a6f5b7556db60816a9e0afd5db0c3ae7980f4818f27ea3c6e34149023c",
+      "note": {
+        "ru": "English translation of Профили изоляции, матрица настроек, поток подтверждения и журнал прогонов.",
+        "en": "English translation of Isolation profiles, the settings matrix, the approval flow and the sandbox run journal."
+      }
+    },
+    "docs/cn/operations/sandbox.md": {
+      "version": "1.0.0",
+      "sha256": "a75e14f45f4e965ba5eda91dc166cbddf6c025cb80ff05e0cd0820eda11db523",
+      "note": {
+        "ru": "Chinese translation of Профили изоляции, матрица настроек, поток подтверждения и журнал прогонов.",
+        "en": "Chinese translation of Isolation profiles, the settings matrix, the approval flow and the sandbox run journal."
+      }
+    },
+    "docs/ru/operations/security.md": {
+      "version": "1.0.0",
+      "sha256": "245a2be9c2213d979fb2a44e511a6b3752d13162c508d6348a89c63abeb2eef9",
+      "note": {
+        "ru": "Модель угроз: что защищено, что нет, опасные умолчания и рекомендации.",
+        "en": "The threat model: what is protected, what is not, unsafe defaults and recommendations."
+      }
+    },
+    "docs/en/operations/security.md": {
+      "version": "1.0.0",
+      "sha256": "364d141fce5441010267d41e6666809fd24308f7b15ed23ebeb0ca3900809725",
+      "note": {
+        "ru": "English translation of Модель угроз: что защищено, что нет, опасные умолчания и рекомендации.",
+        "en": "English translation of The threat model: what is protected, what is not, unsafe defaults and recommendations."
+      }
+    },
+    "docs/cn/operations/security.md": {
+      "version": "1.0.0",
+      "sha256": "10fd5942ae6325350912a0657622d74745d440cd2c83a451d1e7916ba4e602d0",
+      "note": {
+        "ru": "Chinese translation of Модель угроз: что защищено, что нет, опасные умолчания и рекомендации.",
+        "en": "Chinese translation of The threat model: what is protected, what is not, unsafe defaults and recommendations."
+      }
+    },
+    "docs/ru/operations/troubleshooting.md": {
+      "version": "1.0.0",
+      "sha256": "dcca12f431682cab22ebc23e0251cab6c3e79870a85f75105fad1d799bacaf81",
+      "note": {
+        "ru": "Диагностика по симптому, причине и действию, включая места журналов.",
+        "en": "Diagnosis by symptom, cause and action, including where the logs live."
+      }
+    },
+    "docs/en/operations/troubleshooting.md": {
+      "version": "1.0.0",
+      "sha256": "a2253a43b365b28550950eaec04273ce6b20aef0d8b2e02d3ffd3062855bd353",
+      "note": {
+        "ru": "English translation of Диагностика по симптому, причине и действию, включая места журналов.",
+        "en": "English translation of Diagnosis by symptom, cause and action, including where the logs live."
+      }
+    },
+    "docs/cn/operations/troubleshooting.md": {
+      "version": "1.0.0",
+      "sha256": "7343202b1b71a1f87589c5bc6ba0f102391a679d0259fb8270a6504ea595e3af",
+      "note": {
+        "ru": "Chinese translation of Диагностика по симптому, причине и действию, включая места журналов.",
+        "en": "Chinese translation of Diagnosis by symptom, cause and action, including where the logs live."
+      }
+    },
+    "docs/ru/operations/updates.md": {
+      "version": "1.0.0",
+      "sha256": "1065ce621b7835c4a28169e07ae5e2cba55ff4672a9bc5fe99af89cf56b4624c",
+      "note": {
+        "ru": "Канал, манифест, подпись Ed25519, холодный старт и откат.",
+        "en": "The channel, manifest, Ed25519 signature, cold start and rollback."
+      }
+    },
+    "docs/en/operations/updates.md": {
+      "version": "1.0.0",
+      "sha256": "2ae17b8f385a50a5cfa5771a454d7aebd04dd824a6fd123b655176e7008ceb21",
+      "note": {
+        "ru": "English translation of Канал, манифест, подпись Ed25519, холодный старт и откат.",
+        "en": "English translation of The channel, manifest, Ed25519 signature, cold start and rollback."
+      }
+    },
+    "docs/cn/operations/updates.md": {
+      "version": "1.0.0",
+      "sha256": "9af5a9744c6197fd2ea53f59ba3277a026c7306f57bcc53915d5137ac808340c",
+      "note": {
+        "ru": "Chinese translation of Канал, манифест, подпись Ed25519, холодный старт и откат.",
+        "en": "Chinese translation of The channel, manifest, Ed25519 signature, cold start and rollback."
+      }
+    },
+    "docs/ru/platform/assistants.md": {
+      "version": "1.0.0",
+      "sha256": "225a609f7728242868f4a9cf00d4bfb883c71522336ea84eacb575edf66e035f",
+      "note": {
+        "ru": "Поля помощника, файлы контекста, Assistant Creator и раскладка на диске.",
+        "en": "Assistant fields, context files, the Assistant Creator and the on-disk layout."
+      }
+    },
+    "docs/en/platform/assistants.md": {
+      "version": "1.0.0",
+      "sha256": "ee9ee5cebf1952aa019e21485dbebb94db717c1b3c92b2d010758d414e3d2446",
+      "note": {
+        "ru": "English translation of Поля помощника, файлы контекста, Assistant Creator и раскладка на диске.",
+        "en": "English translation of Assistant fields, context files, the Assistant Creator and the on-disk layout."
+      }
+    },
+    "docs/cn/platform/assistants.md": {
+      "version": "1.0.0",
+      "sha256": "46d137f4277791d88db22348707090da9d3f71e42946abbf565e69752dd76329",
+      "note": {
+        "ru": "Chinese translation of Поля помощника, файлы контекста, Assistant Creator и раскладка на диске.",
+        "en": "Chinese translation of Assistant fields, context files, the Assistant Creator and the on-disk layout."
+      }
+    },
+    "docs/ru/platform/chat.md": {
+      "version": "1.0.0",
+      "sha256": "322e728da3b6c7443951ebb137801b6b5dc30e0aecb09a6fbbe24decb6549831",
+      "note": {
+        "ru": "Работа с помощником: отправка, вложения, контроль контекста и строка токенов.",
+        "en": "Working with an assistant: sending, attachments, context control and the token line."
+      }
+    },
+    "docs/en/platform/chat.md": {
+      "version": "1.0.0",
+      "sha256": "37b496a210ed9d49d53a6d195dc98e19d04d6b91e5d698099223b5ca80e7aaea",
+      "note": {
+        "ru": "English translation of Работа с помощником: отправка, вложения, контроль контекста и строка токенов.",
+        "en": "English translation of Working with an assistant: sending, attachments, context control and the token line."
+      }
+    },
+    "docs/cn/platform/chat.md": {
+      "version": "1.0.0",
+      "sha256": "45ed228fe6fef242934e3e03ef7dcceacf51a9e17a526d14ae6c6365b615be11",
+      "note": {
+        "ru": "Chinese translation of Работа с помощником: отправка, вложения, контроль контекста и строка токенов.",
+        "en": "Chinese translation of Working with an assistant: sending, attachments, context control and the token line."
+      }
+    },
+    "docs/ru/platform/history.md": {
+      "version": "1.0.0",
+      "sha256": "22d1fcd5a73ecb7d8853eb7744c5168a6631e96c5f2d6dafced598e4cd6d5b62",
+      "note": {
+        "ru": "Единый список диалогов: фильтры, поиск по содержимому, удаление.",
+        "en": "The unified dialog list: filters, content search and deletion."
+      }
+    },
+    "docs/en/platform/history.md": {
+      "version": "1.0.0",
+      "sha256": "42d251db83fad0b3894957cd9f436594887f48e4a22d4345b3de987864914a29",
+      "note": {
+        "ru": "English translation of Единый список диалогов: фильтры, поиск по содержимому, удаление.",
+        "en": "English translation of The unified dialog list: filters, content search and deletion."
+      }
+    },
+    "docs/cn/platform/history.md": {
+      "version": "1.0.0",
+      "sha256": "92e137c02806478b75bde2c06ed474cb2aa87acd12326a3d20c14ebd0ece0967",
+      "note": {
+        "ru": "Chinese translation of Единый список диалогов: фильтры, поиск по содержимому, удаление.",
+        "en": "Chinese translation of The unified dialog list: filters, content search and deletion."
+      }
+    },
+    "docs/ru/platform/index.md": {
+      "version": "1.0.0",
+      "sha256": "784360062d13b9c8b72da802e07554a447f99ed46d593b9a5acd95c29511253b",
+      "note": {
+        "ru": "Раздел «Платформа»: различие помощника и сотрудника, карта пользовательских подсистем.",
+        "en": "The platform section: assistant versus orchestrator and a map of the user-facing subsystems."
+      }
+    },
+    "docs/en/platform/index.md": {
+      "version": "1.0.0",
+      "sha256": "52a2440b819924611c3879f3d3f658b6607bf3fd8cc986e6d64c8785e8d8fac8",
+      "note": {
+        "ru": "English translation of Раздел «Платформа»: различие помощника и сотрудника, карта пользовательских подсистем.",
+        "en": "English translation of The platform section: assistant versus orchestrator and a map of the user-facing subsystems."
+      }
+    },
+    "docs/cn/platform/index.md": {
+      "version": "1.0.0",
+      "sha256": "aad433f26da9395e12d8861c9b77a460148200baf75478064fe7a34066a08b49",
+      "note": {
+        "ru": "Chinese translation of Раздел «Платформа»: различие помощника и сотрудника, карта пользовательских подсистем.",
+        "en": "Chinese translation of The platform section: assistant versus orchestrator and a map of the user-facing subsystems."
+      }
+    },
+    "docs/ru/platform/interface.md": {
+      "version": "1.0.0",
+      "sha256": "640bc8b075a61b126ce61815dc1f861acf4ebac5fdb305533479beccccb63412",
+      "note": {
+        "ru": "Структура сайдбара, правила сворачивания, языки, темы и таблица идентификаторов страниц.",
+        "en": "Sidebar structure, collapse rules, languages, themes and the page identifier table."
+      }
+    },
+    "docs/en/platform/interface.md": {
+      "version": "1.0.0",
+      "sha256": "523c187d03b9b4d201517cdc2534c1b7ede2ed074afba4a4ea6476091be78777",
+      "note": {
+        "ru": "English translation of Структура сайдбара, правила сворачивания, языки, темы и таблица идентификаторов страниц.",
+        "en": "English translation of Sidebar structure, collapse rules, languages, themes and the page identifier table."
+      }
+    },
+    "docs/cn/platform/interface.md": {
+      "version": "1.0.0",
+      "sha256": "0bc7a1b59689ecf8e55b730a1fb385ca9442b4d96cc3638c82219adb8cb74e55",
+      "note": {
+        "ru": "Chinese translation of Структура сайдбара, правила сворачивания, языки, темы и таблица идентификаторов страниц.",
+        "en": "Chinese translation of Sidebar structure, collapse rules, languages, themes and the page identifier table."
+      }
+    },
+    "docs/ru/platform/marketplace.md": {
+      "version": "1.0.0",
+      "sha256": "8cbb923001e668f75480866ab8b8d9552c2c7636dae887aa2f808b1b8a00018d",
+      "note": {
+        "ru": "Каталог сущностей: четыре типа, установка с откатом, подпись и разрешение конфликтов.",
+        "en": "The entity catalog: four types, rollback-safe install, signatures and conflict resolution."
+      }
+    },
+    "docs/en/platform/marketplace.md": {
+      "version": "1.0.0",
+      "sha256": "3c2c6ef3da968b5cdf5f1d3bb8ebbe367e33b1a322dd15e4cf16ff2ad38f12d5",
+      "note": {
+        "ru": "English translation of Каталог сущностей: четыре типа, установка с откатом, подпись и разрешение конфликтов.",
+        "en": "English translation of The entity catalog: four types, rollback-safe install, signatures and conflict resolution."
+      }
+    },
+    "docs/cn/platform/marketplace.md": {
+      "version": "1.0.0",
+      "sha256": "4b0ac3aff3f3958f70fe531b59114f6d37031c9d5fb0c4ca2d563968025751b5",
+      "note": {
+        "ru": "Chinese translation of Каталог сущностей: четыре типа, установка с откатом, подпись и разрешение конфликтов.",
+        "en": "Chinese translation of The entity catalog: four types, rollback-safe install, signatures and conflict resolution."
+      }
+    },
+    "docs/ru/platform/orchestrators.md": {
+      "version": "1.0.0",
+      "sha256": "cb19a9d786e10a64b3ee3b86b1e138b184d56119b19ccba5b3802897183bf646",
+      "note": {
+        "ru": "Состав сотрудника, вкладки настроек, лимиты, панель чата и рабочая папка.",
+        "en": "What an orchestrator consists of, its settings tabs, limits, chat panel and workspace."
+      }
+    },
+    "docs/en/platform/orchestrators.md": {
+      "version": "1.0.0",
+      "sha256": "514a419d7000a9269591e39fa78a266d17b73ce7d73dc1b120d90d6271b40bce",
+      "note": {
+        "ru": "English translation of Состав сотрудника, вкладки настроек, лимиты, панель чата и рабочая папка.",
+        "en": "English translation of What an orchestrator consists of, its settings tabs, limits, chat panel and workspace."
+      }
+    },
+    "docs/cn/platform/orchestrators.md": {
+      "version": "1.0.0",
+      "sha256": "07cff3bd21ce32450aaef581e90dddd50ea6d8732e2ca9f78b77da7302f5fa49",
+      "note": {
+        "ru": "Chinese translation of Состав сотрудника, вкладки настроек, лимиты, панель чата и рабочая папка.",
+        "en": "Chinese translation of What an orchestrator consists of, its settings tabs, limits, chat panel and workspace."
+      }
+    },
+    "docs/ru/platform/schedules.md": {
+      "version": "1.0.0",
+      "sha256": "eb171c861da1d30d3d9e6ff12ab2a5dd46d136b853d1409c8e36af24485326d5",
+      "note": {
+        "ru": "Модель правила, сетка от якоря, маски исключений, атомарный захват и история прогонов.",
+        "en": "The rule model, anchor-based grid, exclusion masks, atomic claim and run history."
+      }
+    },
+    "docs/en/platform/schedules.md": {
+      "version": "1.0.0",
+      "sha256": "2ec2e9e51bcafc37827463715a7b36af5942df576f6018747a3f65d46e40c56b",
+      "note": {
+        "ru": "English translation of Модель правила, сетка от якоря, маски исключений, атомарный захват и история прогонов.",
+        "en": "English translation of The rule model, anchor-based grid, exclusion masks, atomic claim and run history."
+      }
+    },
+    "docs/cn/platform/schedules.md": {
+      "version": "1.0.0",
+      "sha256": "61e49e59ef25310ddbdda48c213980c13139034f597cce8c9714828c8d6bb07f",
+      "note": {
+        "ru": "Chinese translation of Модель правила, сетка от якоря, маски исключений, атомарный захват и история прогонов.",
+        "en": "Chinese translation of The rule model, anchor-based grid, exclusion masks, atomic claim and run history."
+      }
+    },
+    "docs/ru/platform/statistics.md": {
+      "version": "1.0.0",
+      "sha256": "43dce9b3a02c80390e07b0485b904d2acfa789efb1ea7d6549076f989b0b2964",
+      "note": {
+        "ru": "Расход токенов по периодам, провайдерам и моделям и границы подсчёта.",
+        "en": "Token usage by period, provider and model, plus the limits of what is counted."
+      }
+    },
+    "docs/en/platform/statistics.md": {
+      "version": "1.0.0",
+      "sha256": "6f94baea4726bc6669dcffbbef80b4695a88f66d153c082774122f7376947433",
+      "note": {
+        "ru": "English translation of Расход токенов по периодам, провайдерам и моделям и границы подсчёта.",
+        "en": "English translation of Token usage by period, provider and model, plus the limits of what is counted."
+      }
+    },
+    "docs/cn/platform/statistics.md": {
+      "version": "1.0.0",
+      "sha256": "c5b662f9aab37c121500ec155f9484f7916c45bba865d3dc4544dd56144138fe",
+      "note": {
+        "ru": "Chinese translation of Расход токенов по периодам, провайдерам и моделям и границы подсчёта.",
+        "en": "Chinese translation of Token usage by period, provider and model, plus the limits of what is counted."
+      }
+    },
+    "README.en.md": {
+      "version": "1.0.1",
+      "sha256": "5ff8f3f9b5007844fc6b317260a4fc35d5258745872948ab2f2daf99234003a9",
+      "note": {
+        "ru": "Английская версия витрины: та же структура разделов, что и README.md, переключатель языка под заголовком.",
+        "en": "English landing page: the same section structure as README.md, a language switcher under the title."
+      }
+    },
+    "README.zh.md": {
+      "version": "1.0.1",
+      "sha256": "619ed61cbb7884e219d7254ab25a0378a350dbfa5dec3bd996ee843d41f444a9",
+      "note": {
+        "ru": "Китайская версия витрины: та же структура разделов, что и README.md, переключатель языка под заголовком.",
+        "en": "Chinese landing page: the same section structure as README.md, a language switcher under the title."
+      }
+    },
+    "docs/index.md": {
+      "version": "1.1.0",
+      "sha256": "a5c374deffe8892fbc915dca1bd6a35ee26b33369e91b10e81eddef498a8d379",
+      "note": {
+        "ru": "Выбор языка документации: таблица трёх деревьев, схема раскладки и карта разделов.",
+        "en": "Documentation language chooser: the three trees, the layout diagram and the section map."
+      }
+    },
+    "docs/ru/licensing.md": {
+      "version": "1.0.0",
+      "sha256": "59eea009c4cd003058fa923820e376f4ffc57678fc93f244a6dbc9a0eb94e449",
+      "note": {
+        "ru": "Лицензия PolyForm Noncommercial 1.0.0: что разрешено бесплатно, когда нужен отдельный договор, и история смены лицензии с MIT.",
+        "en": "The PolyForm Noncommercial 1.0.0 terms: free uses, when a separate agreement is needed, and the licensing history."
+      }
+    },
+    "docs/en/licensing.md": {
+      "version": "1.0.0",
+      "sha256": "1f16e275c78015327923c6180849f9988c1344058c8c9ef61fcdd99c6b9e3c7f",
+      "note": {
+        "ru": "Английская версия: Лицензия PolyForm Noncommercial 1.0.0: что разрешено бесплатно, когда нужен отдельный договор, и история смены лицензии с MIT.",
+        "en": "English translation of the licensing page: The PolyForm Noncommercial 1.0.0 terms: free uses, when a separate agreement is needed, and the licensing history."
+      }
+    },
+    "docs/cn/licensing.md": {
+      "version": "1.0.0",
+      "sha256": "5bbd2236afc752d9215ed286f902df10007c76aa86f3c5db7fba7dcb22b5dd9c",
+      "note": {
+        "ru": "Китайская версия: Лицензия PolyForm Noncommercial 1.0.0: что разрешено бесплатно, когда нужен отдельный договор, и история смены лицензии с MIT.",
+        "en": "Chinese translation of the licensing page: The PolyForm Noncommercial 1.0.0 terms: free uses, when a separate agreement is needed, and the licensing history."
       }
     }
   }
