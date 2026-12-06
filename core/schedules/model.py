@@ -322,8 +322,11 @@ class Schedule:
             return default if raw is None else str(raw)
 
         def number(key: str, default: int = 0) -> int:
+            raw = data.get(key)
+            if raw is None:
+                return default
             try:
-                return int(data.get(key))
+                return int(raw)
             except (TypeError, ValueError):
                 return default
 

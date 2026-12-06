@@ -781,7 +781,6 @@ def read_thread_file(tid: str, file_name: str,
 _HIDDEN_PREFIXES = (
     '{"tool_result"', "AUTO_CONTINUE:",
     "CURRENT TASK STATE", "## CURRENT THREAD ARTIFACTS DIR",
-    "## CURRENT USER REQUEST",
 )
 
 MAX_SEARCH_THREADS = 200     # cap on dialogs scanned per search call

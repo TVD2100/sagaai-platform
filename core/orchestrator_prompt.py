@@ -561,8 +561,8 @@ def _extend_prompt_with_instructions_impl(prompt: str, orchestrator_slug: str = 
         # leave its instruction in the prompt.
         enabled_services = enabled_connector_services(orchestrator_slug)
         local = [i for i in list_orch_instructions(orchestrator_slug)
-                 if isinstance(i, dict) and i.get("id")
-                 and is_instruction_available(i.get("id"), enabled_services)]
+                 if isinstance(i, dict) and str(i.get("id") or "")
+                 and is_instruction_available(str(i.get("id")), enabled_services)]
         glob = [i for i in list_global_instructions(orchestrator_slug)
                 if isinstance(i, dict) and i.get("id")]
         if not local and not glob:

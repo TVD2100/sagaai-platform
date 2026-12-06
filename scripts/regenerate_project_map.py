@@ -973,7 +973,7 @@ roles.update({
     "tests/test_schedules_page.py": "UI tests for the schedule page: the list and its statuses, the create and edit flow, the delete confirmation, the run history and the preview of the next points, with the store and the engine replaced by recording doubles",
     "tests/scenarios/test_schedules_scenario.py": "Scenario tests for scheduled runs (given->when->then): a saved rule fires once and its dialog appears in History, a restart does not repeat a point, downtime is recorded as a miss instead of a burst, a blocked weekday is skipped in the preview, and three failures hold the rule",
     "core/version.py": "Single source of truth for the SagaAI platform version (semver __version__ plus a documented release history); 2.23.0 records the subagent control tools, 2.30.0 records the ## Current date prompt block and the current_datetime tool (why the block is last, why it carries no time of day, the per-employee switch), 2.31.0 records the agent dialog (ask_parent parking, answer_child resuming the same run, the five frozen dialog limits, expiry and cleanup, the restart path), 2.34.0 records scheduled runs (rules, the scheduler loop, the headless run as an ordinary dialog, blocked days, the quiet window and the error hold)",
-    "README.md": "User-facing documentation: installation, usage, dependencies; the Employees section covers delegation, the agent dialog, background subagents, document reading and the bundled Universal-Agent, and the 'Run on a schedule' section explains how a rule is created, what the blocked days and the quiet window mean, where the produced dialogs appear and what happens after repeated failures",
+    "README.md": "Short user-facing landing page (about 180 lines): what the platform is, a capability table, the one quick-start path, an audience table, the three transports with their ports, a security summary, a map of the docs/ sections, the developer quick start and the licensing history; the details live under docs/",
     "AGENT.md": "Key project information for agents (requirements, conventions, constraints); FR6 documents the ## Current date prompt block, FR18 multi-agent orchestration and the agent dialog, FR19 the two-store memory model, FR20 the entity marketplace, FR21 scheduled runs (rule fields, the one-point-one-run claim, blocked days as an exclusion mask, the quiet window, the miss on downtime, the error hold, the scheduler loop and why a run is an ordinary dialog); managed doc, replaces SPEC.md",
 })
 roles.update({
@@ -1168,6 +1168,75 @@ roles.update({
     "dev_agent/system_prompt.md": "DevAgent system prompt (assistant tool names, skills vs assistants section, skills-invocation tools; v3.37 linters of the project run right after a code edit and before any test run, so a lint fix never invalidates a green pass; v3.35 fenced-JSON as the only call format and a memory block with no live state; v3.28 working-memory section - two stores, the path taken from the platform block, memory: addressing, the second root and the no-project case; v3.26 subagent stop and transcript rules; v3.25 inherited protection mode; v3.23 self-sufficiency rule for comments/docs/tests; v3.21 Stage 0 recent-folders menu; v3.20 AGENT.md docs-first; v3.18 generated-PROJECT_MAP rule)",
     "tests/test_bearer_reasoning_effort.py": "Unit tests of the reasoning_effort field on the bearer path: the selector of Cloud.ru and GigaChat AI Studio, the per-model option lists and an explicit empty list that inherits nothing, the default level and the explicit empty default, the per-request value winning over the saved provider setting, the levels a gateway rejects being dropped, the field in the direct request and in the tool loop, and the UI selector drawn only for a model that accepts it",
     "tests/scenarios/test_reasoning_effort_scenario.py": "Scenario tests (given->when->then) of the reasoning depth a chat request carries: a chosen level reaches the body on the bearer path, a model without the control sends no field, an empty choice sends nothing and a level the gateway rejects is dropped instead of failing the call",
+})
+
+_DOCS_PAGES = {
+    "index.md": "Root of the reference bundle (Open Knowledge Format): the section map, a start-here table and the conventions of the guide",
+    "getting-started/index.md": "Section index of the getting-started guide: installation, first run, first employee and model providers",
+    "getting-started/installation.md": "How-to: installation on macOS, Linux and Windows, the optional dependency groups, the editable install and the doctor check",
+    "getting-started/first-run.md": "Tutorial: what the cold start does and the shortest path to a working first dialog",
+    "getting-started/first-employee.md": "Tutorial: creating an orchestrator, choosing a model and running the first task",
+    "getting-started/providers.md": "How-to: API keys, the orchestrator-ready model list, image models and page fetching",
+    "platform/index.md": "Section index of the user-facing subsystems: assistant versus orchestrator and the page map",
+    "platform/interface.md": "Reference: sidebar blocks, the collapse rules, languages, themes and the page identifier table",
+    "platform/chat.md": "How-to: working with an assistant - sending, attachments, context control and the token line",
+    "platform/assistants.md": "Reference: assistant fields, context files, the Assistant Creator and the on-disk layout",
+    "platform/orchestrators.md": "Reference: what an orchestrator consists of, its settings tabs, limits, chat panel and workspace",
+    "platform/history.md": "Reference: the unified dialog list with filters, content search and deletion",
+    "platform/schedules.md": "Reference: the schedule rule model, the anchor-based grid, exclusion masks, atomic claim and run history",
+    "platform/statistics.md": "Reference: token usage by period, provider and model, plus the limits of what is counted",
+    "platform/marketplace.md": "Reference: the entity catalog - four install types, rollback-safe install, signatures and conflict resolution",
+    "agents/index.md": "Section index of the agent layer: DevAgent, delegation, memory and the task journal",
+    "agents/dev-agent.md": "Explanation: what DevAgent is for, its approval modes, guardrails and how it differs from a regular employee",
+    "agents/dev-agent-workflow.md": "Explanation: the stages of the agent workflow and the verification tiers that define a finished task",
+    "agents/dev-agent-tools.md": "Reference: the agent tools grouped by area with their arguments",
+    "agents/delegation.md": "Reference: subagents - permissions, tools, limits, background runs, parent questions and verification",
+    "agents/memory.md": "Explanation: the three independent memory stores, their lifetime, scope and access method",
+    "agents/task-journal.md": "Reference: the task journal structure, the maintenance rules and what the archive keeps",
+    "knowledge/index.md": "Section index of the knowledge layer: what to pick for documents, search and repeatable procedures",
+    "knowledge/rag.md": "Reference: knowledge base layout, chunking, the three search modes, the tools and the limits",
+    "knowledge/skills.md": "Reference: what a skill is, how it differs from an assistant, its on-disk layout and install methods",
+    "knowledge/documents.md": "Reference: extracting text and images from PDF and office formats, including the OCR modes",
+    "integrations/index.md": "Section index of the integrations: supported services and how to enable them",
+    "integrations/connectors.md": "Reference: the connector model, the three page tabs, connection memory and secret storage",
+    "integrations/mcp.md": "Reference: the stdio and HTTP transports, presets, tools and untrusted-data handling",
+    "integrations/ssh.md": "Reference: remote commands and files over SSH/SFTP with their size limits",
+    "integrations/github.md": "Reference: repositories, files, commits, batch publishing and the correct file edit order",
+    "api/index.md": "Section index of the API and console: three transports over one core",
+    "api/http-api.md": "Reference: the 17 HTTP routes, request and response schemas and the behavioural facts of the contract",
+    "api/authentication.md": "Reference: bearer tokens - format, hash-only storage, scopes and the verification order",
+    "api/errors.md": "Reference: the error envelope, machine codes, HTTP statuses and the retry policy",
+    "api/cli.md": "Reference: console commands, flags, exit codes and the JSON output shape",
+    "operations/index.md": "Section index of the operations guide plus the production checklist",
+    "operations/configuration.md": "Reference: every environment variable and settings key with its precedence",
+    "operations/data-layout.md": "Reference: DATA_DIR, the two databases, the directory tree and how to move an installation",
+    "operations/backup-restore.md": "How-to: what to save, database snapshots, restore and schema migrations",
+    "operations/updates.md": "Reference: the update channel, manifest, Ed25519 signature, cold-start apply and rollback",
+    "operations/security.md": "Explanation: the threat model - what is protected, what is not, the unsafe defaults and the recommendations",
+    "operations/sandbox.md": "Reference: isolation profiles, the settings matrix, the approval flow and the sandbox run journal",
+    "operations/troubleshooting.md": "How-to: diagnosis by symptom, cause and action, including where the logs live",
+    "development/index.md": "Section index for platform developers: the three rules and a developer quick start",
+    "development/architecture.md": "Explanation: the layers, the transport-neutral core and the key architectural decisions",
+    "development/code-layout.md": "Reference: what each package is for and where new code belongs",
+    "development/testing.md": "How-to: test tiers, isolation, authoring rules and the pre-commit check",
+    "development/ci.md": "Reference: the quality gates in ci_check.py, the budgets and what to do on failure",
+    "development/release.md": "How-to: file and platform versions, hash refresh and signature recreation",
+    "development/readme-guidelines.md": "Explanation: the documentation conventions - page types, the OKF format and the content rules",
+    "licensing.md": "Explanation: the PolyForm Noncommercial terms - free uses, when a separate agreement is needed, and the licensing history",
+}
+
+# The bundle is maintained in Russian; the English and Chinese trees mirror it page for page.
+_DOCS_LOCALES = (
+    ("ru", ""),
+    ("en", "English translation. "),
+    ("cn", "Chinese translation. "),
+)
+for _locale, _prefix in _DOCS_LOCALES:
+    for _page, _desc in _DOCS_PAGES.items():
+        roles["docs/%s/%s" % (_locale, _page)] = _prefix + _desc
+roles.update({
+    "README.en.md": "English README: the same landing page as README.md, one row per section, with a language switcher under the title",
+    "README.zh.md": "Chinese README: the same landing page as README.md, one row per section, with a language switcher under the title",
 })
 
 

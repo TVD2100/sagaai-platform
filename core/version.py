@@ -1,7 +1,7 @@
 # core/version.py - single source of truth for the SagaAI platform version.
 #
-# The platform is published as a pre-release: behaviour, UI and data
-# formats may change between minor releases without backward compatibility.
+# The platform is published as a stable release: behaviour, UI and data
+# formats are fixed, and minor releases keep backward compatibility.
 # The version follows SemVer.
 #
 # 2.0.0 changes the distribution terms: since this release the platform is
@@ -823,8 +823,8 @@
 # unproven claim: the injected working block names such steps and the archive
 # reports them instead of carrying the claim into history as checked.
 
-# 3.0.0 opened the 3.x line, which stays a pre-release: behaviour, UI and
-# data formats may change between its minor releases. The 2.x releases from
+# 3.0.0 opened the 3.x line, which stayed a pre-release until 3.7.0: between
+# its minor releases behaviour, UI and data formats could change. The 2.x releases from
 # 2.35.0 to 2.48.0 shipped the release pipeline and the agent runtime as one
 # system - typed API contracts with golden tests, a single CI entry point,
 # scheduled runs, the code-execution sandbox with its access switch,
@@ -1077,7 +1077,13 @@
 # whose folder already exists adopts that folder instead of creating a suffixed
 # copy next to it.
 #
-__version__ = "3.6.1"
+# 3.7.0 leaves the prerelease status: behaviour, UI and data formats are fixed
+# within the 3.x line, and minor releases keep backward compatibility. The
+# release ships three-language documentation - the README reduced to a landing
+# page, the details moved to docs/ru, docs/en and docs/cn in the Open Knowledge
+# Format, and the licensing history on a page of its own.
+#
+__version__ = "3.7.0"
 
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0

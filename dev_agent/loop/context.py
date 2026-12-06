@@ -78,10 +78,8 @@ def _maybe_task_state_context() -> Optional[str]:
 
 _SNAPSHOT_TS = "task_state"
 _SNAPSHOT_TC = "thread_context"
-_SNAPSHOT_UT = "user_task"
 _SNAPSHOT_TS_HEAD = "CURRENT TASK STATE"
 _SNAPSHOT_TC_HEAD = "## CURRENT THREAD ARTIFACTS DIR"
-_SNAPSHOT_UT_HEAD = "## CURRENT USER REQUEST"
 _SNAPSHOT_SUPERSEDE_NOTE = (
     "\n\nNote: if several snapshots of this kind appear, the "
     "LAST one is current."
@@ -98,15 +96,13 @@ def _snapshot_kind_of(msg: Dict[str, Any]) -> Optional[str]:
     if not isinstance(msg, dict) or msg.get("role") != "system":
         return None
     kind = msg.get("_snapshot_kind")
-    if kind in (_SNAPSHOT_TS, _SNAPSHOT_TC, _SNAPSHOT_UT):
+    if kind in (_SNAPSHOT_TS, _SNAPSHOT_TC):
         return kind
     content = str(msg.get("content") or "")
     if content.startswith(_SNAPSHOT_TS_HEAD):
         return _SNAPSHOT_TS
     if content.startswith(_SNAPSHOT_TC_HEAD):
         return _SNAPSHOT_TC
-    if content.startswith(_SNAPSHOT_UT_HEAD):
-        return _SNAPSHOT_UT
     return None
 
 
@@ -173,60 +169,6 @@ def refresh_context_snapshots(state: "AgentLoopState") -> int:
         _append_context_snapshot(state, kind, text)
         appended += 1
     return appended
-
-
-def _first_user_message(history: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-    """Return the FIRST real user turn of the thread, or None.
-
-    Tool-result envelopes ride in as ``user`` messages, so the original
-    request is the first user message that is not one of them.
-    """
-    for msg in history or []:
-        if not isinstance(msg, dict) or msg.get("role") != "user":
-            continue
-        if str(msg.get("content") or "").startswith(_TOOL_RESULT_PREFIX):
-            continue
-        return msg
-    return None
-
-
-def _ensure_user_task_visibility(state: "AgentLoopState",
-                                 effective_history: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Keep the original request visible after the front trim drops it.
-
-    The request that started the task is the one fact no other storage
-    carries: the journal may be absent (a one-step task keeps none) and the
-    summary block is not pinned. Once the front trim pushes it out of the
-    sent window, one marked copy is appended to the tail - append-only, the
-    same way the task-state snapshot survives. While the original is still
-    inside the window this adds nothing, so a short dialog pays no cost and
-    the cached prefix does not move. The copy is NOT stored in the history
-    chain: it is rebuilt per step, so the chain never accumulates one copy
-    per step of a long task.
-    """
-    original = _first_user_message(state.history)
-    if original is None or original in effective_history:
-        return effective_history
-    text = str(original.get("content") or "").strip()
-    if not text:
-        return effective_history
-    content = _snapshot_content(f"{_SNAPSHOT_UT_HEAD}\n\n{text}")
-    for msg in effective_history:
-        if isinstance(msg, dict) and str(msg.get("content") or "") == content:
-            return effective_history
-    entry: Dict[str, Any] = {
-        "role": "system",
-        "content": content,
-        "hidden": True,
-        "ts": "",
-        "_snapshot_kind": _SNAPSHOT_UT,
-        "_index": state.next_index,
-        "_category": "system_notice",
-        "_summary": "context snapshot: user_task",
-    }
-    state.next_index += 1
-    effective_history.append(entry)
-    return effective_history
 
 
 def _ensure_snapshot_visibility(state: "AgentLoopState",

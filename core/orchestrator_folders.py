@@ -185,7 +185,8 @@ def load_orchestrator_bundle(slug: str) -> Optional[Dict[str, Any]]:
                  "prompt_file", "tools", "max_steps", "auto_apply",
                  "is_builtin", "sort_order", "config", "exported_at"}
         bundle["config"] = {k: v for k, v in settings.items() if k not in _meta}
-    if not isinstance(bundle.get("prompt_text"), str) or not bundle.get("prompt_text").strip():
+    bundled_prompt = bundle.get("prompt_text")
+    if not isinstance(bundled_prompt, str) or not bundled_prompt.strip():
         prompt = load_orchestrator_prompt_file(slug)
         if prompt.strip():
             bundle["prompt_text"] = prompt

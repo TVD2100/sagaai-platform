@@ -43,7 +43,7 @@ def page_welcome():
             🤖 {t('page_welcome_intro', lang=lang)}
         </p>
         <p style="font-size:0.82rem;margin:0;color:#7a7a7a;">
-            v{PLATFORM_VERSION} (pre-release)
+            v{PLATFORM_VERSION}
         </p>
     </div>
     """,

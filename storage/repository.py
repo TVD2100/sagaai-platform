@@ -4,6 +4,7 @@ All public functions accept/return plain dicts or primitives (no ORM objects lea
 """
 import json
 from datetime import datetime
+from typing import Optional
 
 from storage.db import get_session
 from storage.models import (
@@ -400,8 +401,8 @@ def repo_delete_all_orchestrator_instructions(slug: str) -> bool:
 
 def repo_create_thread(thread_id: str, assistant_id: str, assistant_name: str,
                        thread_type: str = "chat",
-                       transcript_path: str = None,
-                       kind: str = None) -> bool:
+                       transcript_path: Optional[str] = None,
+                       kind: Optional[str] = None) -> bool:
     """Insert a new Thread row. Returns True on success.
 
     ``transcript_path`` points the row at the thread's append-only transcript

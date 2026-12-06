@@ -369,16 +369,17 @@ class McpHttpClient:
         headers = getattr(response, "headers", None)
         raw = response.read()
         content_type = ""
-        try:
-            content_type = str(headers.get("Content-Type") or "")
-        except (AttributeError, TypeError):
-            content_type = ""
-        try:
-            session_value = headers.get("Mcp-Session-Id")
-            if session_value:
-                self.session_id = str(session_value).strip()[:200]
-        except (AttributeError, TypeError):
-            pass
+        if headers is not None:
+            try:
+                content_type = str(headers.get("Content-Type") or "")
+            except (AttributeError, TypeError):
+                content_type = ""
+            try:
+                session_value = headers.get("Mcp-Session-Id")
+                if session_value:
+                    self.session_id = str(session_value).strip()[:200]
+            except (AttributeError, TypeError):
+                pass
         if len(raw) > _RESPONSE_SIZE_LIMIT:
             raise McpProtocolError(
                 "MCP server sent an oversized response "

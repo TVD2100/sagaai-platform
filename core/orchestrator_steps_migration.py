@@ -36,7 +36,7 @@ def migrate_max_steps(config: Dict[str, Any], existing: Dict[str, Any]) -> bool:
     if config.get(MAX_STEPS_MIGRATED_KEY):
         return False
     try:
-        stored = int(existing.get("max_steps"))
+        stored = int(existing.get("max_steps") or 0)
     except (TypeError, ValueError):
         return False
     if stored not in RETIRED_MAX_STEPS:

@@ -93,7 +93,9 @@ def _messages_brief(outcome: Any) -> List[Dict[str, Any]]:
     for message in list(getattr(outcome, "messages", None) or [])[-6:]:
         to_dict = getattr(message, "to_dict", None)
         if callable(to_dict):
-            items.append(to_dict())
+            row = to_dict()
+            if isinstance(row, dict):
+                items.append(row)
     return items
 
 

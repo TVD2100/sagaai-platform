@@ -32,6 +32,9 @@ MIT_SPDX = "# SPDX-License-Identifier: MIT"
 NEW_SPDX = "# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0"
 COPYRIGHT = "# SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V."
 REQUIRED_NOTICE = "Required Notice: Copyright (c) 2026 Deinekin T.V."
+# The licensing terms and the MIT era are documented in the reference bundle,
+# not in the README landing page.
+LICENSING_PAGE = "docs/ru/licensing.md"
 
 
 def _manifest() -> dict:
@@ -144,21 +147,21 @@ def test_version_and_manifest_announce_the_change():
     assert note["ru"].strip() and note["en"].strip()
     # The license change announced with 2.0.0 stays documented: the release
     # note is release-specific, so the announcement lives in the licensing
-    # history of README.md (and AGENT.md).
-    readme = _read("README.md")
-    hist = readme[readme.find("История лицензирования"):]
-    assert "PolyForm" in hist and "MIT" in hist
+    # page of the reference bundle (and AGENT.md).
+    history = _read(LICENSING_PAGE)
+    assert "PolyForm" in history and "MIT" in history
     # README status block must not lag behind the release.
+    readme = _read("README.md")
     assert f"v{manifest['app_version']}" in readme
 
 
 def test_licensing_history_stays_documented():
     """given the migration, when docs are read, then the MIT era is recorded."""
-    readme = _read("README.md")
-    idx = readme.find("История лицензирования")
-    assert idx != -1, "licensing history block missing in README.md"
-    history = readme[idx:]
+    history = _read(LICENSING_PAGE)
     assert "MIT" in history
     assert "2.0.0" in history and "PolyForm Noncommercial 1.0.0" in history
+    # The README is a landing page: it names the license but does not carry
+    # the history, which lives on the licensing page of the bundle.
+    assert "История лицензирования" not in _read("README.md")
 # SPDX-FileCopyrightText: 2026 SagaAI Platform, Deinekin T.V.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0

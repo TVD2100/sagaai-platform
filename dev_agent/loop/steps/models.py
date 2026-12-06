@@ -27,7 +27,6 @@ from core.i18n import t
 from dev_agent.loop.context import (
     _classify_message,
     _ensure_snapshot_visibility,
-    _ensure_user_task_visibility,
     _index_message,
     build_economy_context,
     refresh_context_snapshots,
@@ -124,10 +123,7 @@ def _outgoing_history(state: AgentLoopState, assistant: Dict[str, Any]) -> List[
     else:
         effective_history = list(state.history)
     effective_history = _ensure_snapshot_visibility(state, effective_history)
-    # The request that started the task outranks later turns: once the front
-    # trim pushes it out, one marked copy rides at the tail so the model
-    # never works on a task whose wording it can no longer see.
-    return _ensure_user_task_visibility(state, effective_history)
+    return effective_history
 
 
 def call_model(state: AgentLoopState, runtime: LoopRuntime, assistant: Dict[str, Any]) -> AgentLoopState:

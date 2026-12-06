@@ -1,5 +1,5 @@
 {
-  "max_errors": 409,
+  "max_errors": 395,
   "expected_tool": "1.1.414",
   "packages": [
     "core",

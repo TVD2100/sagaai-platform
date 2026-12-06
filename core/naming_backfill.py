@@ -19,7 +19,7 @@ first, so it keeps winning in every language (see core.naming).
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, Tuple
+from typing import Any, Dict, Iterable, Optional, Tuple
 
 #: Names the bundled entities carried before translations existed, by slug.
 #:
@@ -38,7 +38,7 @@ SHIPPED_NAMES: Dict[str, Tuple[str, ...]] = {
 _SLOT_FIELDS = ("name_en", "name_ru", "name_zh")
 
 
-def shipped_names_for(slug: str, preset: Dict[str, Any] = None) -> Tuple[str, ...]:
+def shipped_names_for(slug: str, preset: Optional[Dict[str, Any]] = None) -> Tuple[str, ...]:
     """Return every string that counts as a platform-provided name.
 
     The historical table is the authority; the preset's own translations are

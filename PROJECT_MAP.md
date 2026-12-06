@@ -2,17 +2,19 @@
 
 Автоматически поддерживается DevAgent. Структура - детерминированная, описания назначения файлов - генерируются моделью. Файл генерируемый: не правьте его вручную - для обновления выполните регенерацию (генератор проекта или write_project_map с полным словарём описаний).
 
-- Обновлено: `2026-12-05T14:54:19+00:00`
-- Файлов: **939**
+- Обновлено: `2026-12-06T10:53:01+00:00`
+- Файлов: **1098**
 - Состав: только файлы, публикуемые на GitHub (units + selectable из file_versions.json)
-- Python-символов: **12348**
-- Отпечаток содержимого: `sha256:3e418a7dab899ad2c98fe783dca175f98df0c5c0e87e7308c5fa00ca2f28ecfd` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
-- Языки: Config: 2, JSON: 39, Markdown: 44, PEM certificate: 1, Python: 853, TOML: 2, Text: 2
+- Python-символов: **12343**
+- Отпечаток содержимого: `sha256:9074bde50b39137220f86cc791b4c9209a60165292970306e54182388fe3b810` - если он не совпадает с `build_project_map()['fingerprint']`, карта устарела: пересоберите её.
+- Языки: Config: 2, JSON: 39, Markdown: 203, PEM certificate: 1, Python: 853, TOML: 2, Text: 2
 
 ## Файлы и назначение
 
 | Файл | Язык | Назначение | Зависит от |
 | --- | --- | --- | --- |
+| `README.en.md` | Markdown | English README: the same landing page as README.md, one row per section, with a language switcher under the title | - |
+| `README.zh.md` | Markdown | Chinese README: the same landing page as README.md, one row per section, with a language switcher under the title | - |
 | `SECURITY.md` | Markdown | _(описание не задано)_ | - |
 | `__init__.py` | Python | Package marker | - |
 | `alembic.ini` | Config | Alembic configuration; script location points at migrations/ | - |
@@ -796,6 +798,163 @@
 | `server/routes/health.py` | Python | Liveness and readiness endpoints, unauthenticated so a supervisor can probe the process | - |
 | `server/routes/runs.py` | Python | Run endpoints: long polling with wait and waited_ms, live=false as a fact rather than an error, and cancellation answered with 202 | - |
 | `server/routes/threads.py` | Python | Thread endpoints: messages with absolute indices, a foreign thread answered as 404, paging through the same gateway call the UI uses | - |
+| `docs/index.md` | Markdown | _(описание не задано)_ | - |
+| `docs/cn/index.md` | Markdown | Chinese translation. Root of the reference bundle (Open Knowledge Format): the section map, a start-here table and the conventions of the guide | - |
+| `docs/cn/licensing.md` | Markdown | Chinese translation. Explanation: the PolyForm Noncommercial terms - free uses, when a separate agreement is needed, and the licensing history | - |
+| `docs/cn/development/architecture.md` | Markdown | Chinese translation. Explanation: the layers, the transport-neutral core and the key architectural decisions | - |
+| `docs/cn/development/ci.md` | Markdown | Chinese translation. Reference: the quality gates in ci_check.py, the budgets and what to do on failure | - |
+| `docs/cn/development/code-layout.md` | Markdown | Chinese translation. Reference: what each package is for and where new code belongs | - |
+| `docs/cn/development/index.md` | Markdown | Chinese translation. Section index for platform developers: the three rules and a developer quick start | - |
+| `docs/cn/development/readme-guidelines.md` | Markdown | Chinese translation. Explanation: the documentation conventions - page types, the OKF format and the content rules | - |
+| `docs/cn/development/release.md` | Markdown | Chinese translation. How-to: file and platform versions, hash refresh and signature recreation | - |
+| `docs/cn/development/testing.md` | Markdown | Chinese translation. How-to: test tiers, isolation, authoring rules and the pre-commit check | - |
+| `docs/cn/platform/assistants.md` | Markdown | Chinese translation. Reference: assistant fields, context files, the Assistant Creator and the on-disk layout | - |
+| `docs/cn/platform/chat.md` | Markdown | Chinese translation. How-to: working with an assistant - sending, attachments, context control and the token line | - |
+| `docs/cn/platform/history.md` | Markdown | Chinese translation. Reference: the unified dialog list with filters, content search and deletion | - |
+| `docs/cn/platform/index.md` | Markdown | Chinese translation. Section index of the user-facing subsystems: assistant versus orchestrator and the page map | - |
+| `docs/cn/platform/interface.md` | Markdown | Chinese translation. Reference: sidebar blocks, the collapse rules, languages, themes and the page identifier table | - |
+| `docs/cn/platform/marketplace.md` | Markdown | Chinese translation. Reference: the entity catalog - four install types, rollback-safe install, signatures and conflict resolution | - |
+| `docs/cn/platform/orchestrators.md` | Markdown | Chinese translation. Reference: what an orchestrator consists of, its settings tabs, limits, chat panel and workspace | - |
+| `docs/cn/platform/schedules.md` | Markdown | Chinese translation. Reference: the schedule rule model, the anchor-based grid, exclusion masks, atomic claim and run history | - |
+| `docs/cn/platform/statistics.md` | Markdown | Chinese translation. Reference: token usage by period, provider and model, plus the limits of what is counted | - |
+| `docs/cn/agents/delegation.md` | Markdown | Chinese translation. Reference: subagents - permissions, tools, limits, background runs, parent questions and verification | - |
+| `docs/cn/agents/dev-agent-tools.md` | Markdown | Chinese translation. Reference: the agent tools grouped by area with their arguments | - |
+| `docs/cn/agents/dev-agent-workflow.md` | Markdown | Chinese translation. Explanation: the stages of the agent workflow and the verification tiers that define a finished task | - |
+| `docs/cn/agents/dev-agent.md` | Markdown | Chinese translation. Explanation: what DevAgent is for, its approval modes, guardrails and how it differs from a regular employee | - |
+| `docs/cn/agents/index.md` | Markdown | Chinese translation. Section index of the agent layer: DevAgent, delegation, memory and the task journal | - |
+| `docs/cn/agents/memory.md` | Markdown | Chinese translation. Explanation: the three independent memory stores, their lifetime, scope and access method | - |
+| `docs/cn/agents/task-journal.md` | Markdown | Chinese translation. Reference: the task journal structure, the maintenance rules and what the archive keeps | - |
+| `docs/cn/operations/backup-restore.md` | Markdown | Chinese translation. How-to: what to save, database snapshots, restore and schema migrations | - |
+| `docs/cn/operations/configuration.md` | Markdown | Chinese translation. Reference: every environment variable and settings key with its precedence | - |
+| `docs/cn/operations/data-layout.md` | Markdown | Chinese translation. Reference: DATA_DIR, the two databases, the directory tree and how to move an installation | - |
+| `docs/cn/operations/index.md` | Markdown | Chinese translation. Section index of the operations guide plus the production checklist | - |
+| `docs/cn/operations/sandbox.md` | Markdown | Chinese translation. Reference: isolation profiles, the settings matrix, the approval flow and the sandbox run journal | - |
+| `docs/cn/operations/security.md` | Markdown | Chinese translation. Explanation: the threat model - what is protected, what is not, the unsafe defaults and the recommendations | - |
+| `docs/cn/operations/troubleshooting.md` | Markdown | Chinese translation. How-to: diagnosis by symptom, cause and action, including where the logs live | - |
+| `docs/cn/operations/updates.md` | Markdown | Chinese translation. Reference: the update channel, manifest, Ed25519 signature, cold-start apply and rollback | - |
+| `docs/cn/integrations/connectors.md` | Markdown | Chinese translation. Reference: the connector model, the three page tabs, connection memory and secret storage | - |
+| `docs/cn/integrations/github.md` | Markdown | Chinese translation. Reference: repositories, files, commits, batch publishing and the correct file edit order | - |
+| `docs/cn/integrations/index.md` | Markdown | Chinese translation. Section index of the integrations: supported services and how to enable them | - |
+| `docs/cn/integrations/mcp.md` | Markdown | Chinese translation. Reference: the stdio and HTTP transports, presets, tools and untrusted-data handling | - |
+| `docs/cn/integrations/ssh.md` | Markdown | Chinese translation. Reference: remote commands and files over SSH/SFTP with their size limits | - |
+| `docs/cn/getting-started/first-employee.md` | Markdown | Chinese translation. Tutorial: creating an orchestrator, choosing a model and running the first task | - |
+| `docs/cn/getting-started/first-run.md` | Markdown | Chinese translation. Tutorial: what the cold start does and the shortest path to a working first dialog | - |
+| `docs/cn/getting-started/index.md` | Markdown | Chinese translation. Section index of the getting-started guide: installation, first run, first employee and model providers | - |
+| `docs/cn/getting-started/installation.md` | Markdown | Chinese translation. How-to: installation on macOS, Linux and Windows, the optional dependency groups, the editable install and the doctor check | - |
+| `docs/cn/getting-started/providers.md` | Markdown | Chinese translation. How-to: API keys, the orchestrator-ready model list, image models and page fetching | - |
+| `docs/cn/knowledge/documents.md` | Markdown | Chinese translation. Reference: extracting text and images from PDF and office formats, including the OCR modes | - |
+| `docs/cn/knowledge/index.md` | Markdown | Chinese translation. Section index of the knowledge layer: what to pick for documents, search and repeatable procedures | - |
+| `docs/cn/knowledge/rag.md` | Markdown | Chinese translation. Reference: knowledge base layout, chunking, the three search modes, the tools and the limits | - |
+| `docs/cn/knowledge/skills.md` | Markdown | Chinese translation. Reference: what a skill is, how it differs from an assistant, its on-disk layout and install methods | - |
+| `docs/cn/api/authentication.md` | Markdown | Chinese translation. Reference: bearer tokens - format, hash-only storage, scopes and the verification order | - |
+| `docs/cn/api/cli.md` | Markdown | Chinese translation. Reference: console commands, flags, exit codes and the JSON output shape | - |
+| `docs/cn/api/errors.md` | Markdown | Chinese translation. Reference: the error envelope, machine codes, HTTP statuses and the retry policy | - |
+| `docs/cn/api/http-api.md` | Markdown | Chinese translation. Reference: the 17 HTTP routes, request and response schemas and the behavioural facts of the contract | - |
+| `docs/cn/api/index.md` | Markdown | Chinese translation. Section index of the API and console: three transports over one core | - |
+| `docs/ru/index.md` | Markdown | Root of the reference bundle (Open Knowledge Format): the section map, a start-here table and the conventions of the guide | - |
+| `docs/ru/licensing.md` | Markdown | Explanation: the PolyForm Noncommercial terms - free uses, when a separate agreement is needed, and the licensing history | - |
+| `docs/ru/development/architecture.md` | Markdown | Explanation: the layers, the transport-neutral core and the key architectural decisions | - |
+| `docs/ru/development/ci.md` | Markdown | Reference: the quality gates in ci_check.py, the budgets and what to do on failure | - |
+| `docs/ru/development/code-layout.md` | Markdown | Reference: what each package is for and where new code belongs | - |
+| `docs/ru/development/index.md` | Markdown | Section index for platform developers: the three rules and a developer quick start | - |
+| `docs/ru/development/readme-guidelines.md` | Markdown | Explanation: the documentation conventions - page types, the OKF format and the content rules | - |
+| `docs/ru/development/release.md` | Markdown | How-to: file and platform versions, hash refresh and signature recreation | - |
+| `docs/ru/development/testing.md` | Markdown | How-to: test tiers, isolation, authoring rules and the pre-commit check | - |
+| `docs/ru/platform/assistants.md` | Markdown | Reference: assistant fields, context files, the Assistant Creator and the on-disk layout | - |
+| `docs/ru/platform/chat.md` | Markdown | How-to: working with an assistant - sending, attachments, context control and the token line | - |
+| `docs/ru/platform/history.md` | Markdown | Reference: the unified dialog list with filters, content search and deletion | - |
+| `docs/ru/platform/index.md` | Markdown | Section index of the user-facing subsystems: assistant versus orchestrator and the page map | - |
+| `docs/ru/platform/interface.md` | Markdown | Reference: sidebar blocks, the collapse rules, languages, themes and the page identifier table | - |
+| `docs/ru/platform/marketplace.md` | Markdown | Reference: the entity catalog - four install types, rollback-safe install, signatures and conflict resolution | - |
+| `docs/ru/platform/orchestrators.md` | Markdown | Reference: what an orchestrator consists of, its settings tabs, limits, chat panel and workspace | - |
+| `docs/ru/platform/schedules.md` | Markdown | Reference: the schedule rule model, the anchor-based grid, exclusion masks, atomic claim and run history | - |
+| `docs/ru/platform/statistics.md` | Markdown | Reference: token usage by period, provider and model, plus the limits of what is counted | - |
+| `docs/ru/agents/delegation.md` | Markdown | Reference: subagents - permissions, tools, limits, background runs, parent questions and verification | - |
+| `docs/ru/agents/dev-agent-tools.md` | Markdown | Reference: the agent tools grouped by area with their arguments | - |
+| `docs/ru/agents/dev-agent-workflow.md` | Markdown | Explanation: the stages of the agent workflow and the verification tiers that define a finished task | - |
+| `docs/ru/agents/dev-agent.md` | Markdown | Explanation: what DevAgent is for, its approval modes, guardrails and how it differs from a regular employee | - |
+| `docs/ru/agents/index.md` | Markdown | Section index of the agent layer: DevAgent, delegation, memory and the task journal | - |
+| `docs/ru/agents/memory.md` | Markdown | Explanation: the three independent memory stores, their lifetime, scope and access method | - |
+| `docs/ru/agents/task-journal.md` | Markdown | Reference: the task journal structure, the maintenance rules and what the archive keeps | - |
+| `docs/ru/operations/backup-restore.md` | Markdown | How-to: what to save, database snapshots, restore and schema migrations | - |
+| `docs/ru/operations/configuration.md` | Markdown | Reference: every environment variable and settings key with its precedence | - |
+| `docs/ru/operations/data-layout.md` | Markdown | Reference: DATA_DIR, the two databases, the directory tree and how to move an installation | - |
+| `docs/ru/operations/index.md` | Markdown | Section index of the operations guide plus the production checklist | - |
+| `docs/ru/operations/sandbox.md` | Markdown | Reference: isolation profiles, the settings matrix, the approval flow and the sandbox run journal | - |
+| `docs/ru/operations/security.md` | Markdown | Explanation: the threat model - what is protected, what is not, the unsafe defaults and the recommendations | - |
+| `docs/ru/operations/troubleshooting.md` | Markdown | How-to: diagnosis by symptom, cause and action, including where the logs live | - |
+| `docs/ru/operations/updates.md` | Markdown | Reference: the update channel, manifest, Ed25519 signature, cold-start apply and rollback | - |
+| `docs/ru/integrations/connectors.md` | Markdown | Reference: the connector model, the three page tabs, connection memory and secret storage | - |
+| `docs/ru/integrations/github.md` | Markdown | Reference: repositories, files, commits, batch publishing and the correct file edit order | - |
+| `docs/ru/integrations/index.md` | Markdown | Section index of the integrations: supported services and how to enable them | - |
+| `docs/ru/integrations/mcp.md` | Markdown | Reference: the stdio and HTTP transports, presets, tools and untrusted-data handling | - |
+| `docs/ru/integrations/ssh.md` | Markdown | Reference: remote commands and files over SSH/SFTP with their size limits | - |
+| `docs/ru/getting-started/first-employee.md` | Markdown | Tutorial: creating an orchestrator, choosing a model and running the first task | - |
+| `docs/ru/getting-started/first-run.md` | Markdown | Tutorial: what the cold start does and the shortest path to a working first dialog | - |
+| `docs/ru/getting-started/index.md` | Markdown | Section index of the getting-started guide: installation, first run, first employee and model providers | - |
+| `docs/ru/getting-started/installation.md` | Markdown | How-to: installation on macOS, Linux and Windows, the optional dependency groups, the editable install and the doctor check | - |
+| `docs/ru/getting-started/providers.md` | Markdown | How-to: API keys, the orchestrator-ready model list, image models and page fetching | - |
+| `docs/ru/knowledge/documents.md` | Markdown | Reference: extracting text and images from PDF and office formats, including the OCR modes | - |
+| `docs/ru/knowledge/index.md` | Markdown | Section index of the knowledge layer: what to pick for documents, search and repeatable procedures | - |
+| `docs/ru/knowledge/rag.md` | Markdown | Reference: knowledge base layout, chunking, the three search modes, the tools and the limits | - |
+| `docs/ru/knowledge/skills.md` | Markdown | Reference: what a skill is, how it differs from an assistant, its on-disk layout and install methods | - |
+| `docs/ru/api/authentication.md` | Markdown | Reference: bearer tokens - format, hash-only storage, scopes and the verification order | - |
+| `docs/ru/api/cli.md` | Markdown | Reference: console commands, flags, exit codes and the JSON output shape | - |
+| `docs/ru/api/errors.md` | Markdown | Reference: the error envelope, machine codes, HTTP statuses and the retry policy | - |
+| `docs/ru/api/http-api.md` | Markdown | Reference: the 17 HTTP routes, request and response schemas and the behavioural facts of the contract | - |
+| `docs/ru/api/index.md` | Markdown | Section index of the API and console: three transports over one core | - |
+| `docs/en/index.md` | Markdown | English translation. Root of the reference bundle (Open Knowledge Format): the section map, a start-here table and the conventions of the guide | - |
+| `docs/en/licensing.md` | Markdown | English translation. Explanation: the PolyForm Noncommercial terms - free uses, when a separate agreement is needed, and the licensing history | - |
+| `docs/en/development/architecture.md` | Markdown | English translation. Explanation: the layers, the transport-neutral core and the key architectural decisions | - |
+| `docs/en/development/ci.md` | Markdown | English translation. Reference: the quality gates in ci_check.py, the budgets and what to do on failure | - |
+| `docs/en/development/code-layout.md` | Markdown | English translation. Reference: what each package is for and where new code belongs | - |
+| `docs/en/development/index.md` | Markdown | English translation. Section index for platform developers: the three rules and a developer quick start | - |
+| `docs/en/development/readme-guidelines.md` | Markdown | English translation. Explanation: the documentation conventions - page types, the OKF format and the content rules | - |
+| `docs/en/development/release.md` | Markdown | English translation. How-to: file and platform versions, hash refresh and signature recreation | - |
+| `docs/en/development/testing.md` | Markdown | English translation. How-to: test tiers, isolation, authoring rules and the pre-commit check | - |
+| `docs/en/platform/assistants.md` | Markdown | English translation. Reference: assistant fields, context files, the Assistant Creator and the on-disk layout | - |
+| `docs/en/platform/chat.md` | Markdown | English translation. How-to: working with an assistant - sending, attachments, context control and the token line | - |
+| `docs/en/platform/history.md` | Markdown | English translation. Reference: the unified dialog list with filters, content search and deletion | - |
+| `docs/en/platform/index.md` | Markdown | English translation. Section index of the user-facing subsystems: assistant versus orchestrator and the page map | - |
+| `docs/en/platform/interface.md` | Markdown | English translation. Reference: sidebar blocks, the collapse rules, languages, themes and the page identifier table | - |
+| `docs/en/platform/marketplace.md` | Markdown | English translation. Reference: the entity catalog - four install types, rollback-safe install, signatures and conflict resolution | - |
+| `docs/en/platform/orchestrators.md` | Markdown | English translation. Reference: what an orchestrator consists of, its settings tabs, limits, chat panel and workspace | - |
+| `docs/en/platform/schedules.md` | Markdown | English translation. Reference: the schedule rule model, the anchor-based grid, exclusion masks, atomic claim and run history | - |
+| `docs/en/platform/statistics.md` | Markdown | English translation. Reference: token usage by period, provider and model, plus the limits of what is counted | - |
+| `docs/en/agents/delegation.md` | Markdown | English translation. Reference: subagents - permissions, tools, limits, background runs, parent questions and verification | - |
+| `docs/en/agents/dev-agent-tools.md` | Markdown | English translation. Reference: the agent tools grouped by area with their arguments | - |
+| `docs/en/agents/dev-agent-workflow.md` | Markdown | English translation. Explanation: the stages of the agent workflow and the verification tiers that define a finished task | - |
+| `docs/en/agents/dev-agent.md` | Markdown | English translation. Explanation: what DevAgent is for, its approval modes, guardrails and how it differs from a regular employee | - |
+| `docs/en/agents/index.md` | Markdown | English translation. Section index of the agent layer: DevAgent, delegation, memory and the task journal | - |
+| `docs/en/agents/memory.md` | Markdown | English translation. Explanation: the three independent memory stores, their lifetime, scope and access method | - |
+| `docs/en/agents/task-journal.md` | Markdown | English translation. Reference: the task journal structure, the maintenance rules and what the archive keeps | - |
+| `docs/en/operations/backup-restore.md` | Markdown | English translation. How-to: what to save, database snapshots, restore and schema migrations | - |
+| `docs/en/operations/configuration.md` | Markdown | English translation. Reference: every environment variable and settings key with its precedence | - |
+| `docs/en/operations/data-layout.md` | Markdown | English translation. Reference: DATA_DIR, the two databases, the directory tree and how to move an installation | - |
+| `docs/en/operations/index.md` | Markdown | English translation. Section index of the operations guide plus the production checklist | - |
+| `docs/en/operations/sandbox.md` | Markdown | English translation. Reference: isolation profiles, the settings matrix, the approval flow and the sandbox run journal | - |
+| `docs/en/operations/security.md` | Markdown | English translation. Explanation: the threat model - what is protected, what is not, the unsafe defaults and the recommendations | - |
+| `docs/en/operations/troubleshooting.md` | Markdown | English translation. How-to: diagnosis by symptom, cause and action, including where the logs live | - |
+| `docs/en/operations/updates.md` | Markdown | English translation. Reference: the update channel, manifest, Ed25519 signature, cold-start apply and rollback | - |
+| `docs/en/integrations/connectors.md` | Markdown | English translation. Reference: the connector model, the three page tabs, connection memory and secret storage | - |
+| `docs/en/integrations/github.md` | Markdown | English translation. Reference: repositories, files, commits, batch publishing and the correct file edit order | - |
+| `docs/en/integrations/index.md` | Markdown | English translation. Section index of the integrations: supported services and how to enable them | - |
+| `docs/en/integrations/mcp.md` | Markdown | English translation. Reference: the stdio and HTTP transports, presets, tools and untrusted-data handling | - |
+| `docs/en/integrations/ssh.md` | Markdown | English translation. Reference: remote commands and files over SSH/SFTP with their size limits | - |
+| `docs/en/getting-started/first-employee.md` | Markdown | English translation. Tutorial: creating an orchestrator, choosing a model and running the first task | - |
+| `docs/en/getting-started/first-run.md` | Markdown | English translation. Tutorial: what the cold start does and the shortest path to a working first dialog | - |
+| `docs/en/getting-started/index.md` | Markdown | English translation. Section index of the getting-started guide: installation, first run, first employee and model providers | - |
+| `docs/en/getting-started/installation.md` | Markdown | English translation. How-to: installation on macOS, Linux and Windows, the optional dependency groups, the editable install and the doctor check | - |
+| `docs/en/getting-started/providers.md` | Markdown | English translation. How-to: API keys, the orchestrator-ready model list, image models and page fetching | - |
+| `docs/en/knowledge/documents.md` | Markdown | English translation. Reference: extracting text and images from PDF and office formats, including the OCR modes | - |
+| `docs/en/knowledge/index.md` | Markdown | English translation. Section index of the knowledge layer: what to pick for documents, search and repeatable procedures | - |
+| `docs/en/knowledge/rag.md` | Markdown | English translation. Reference: knowledge base layout, chunking, the three search modes, the tools and the limits | - |
+| `docs/en/knowledge/skills.md` | Markdown | English translation. Reference: what a skill is, how it differs from an assistant, its on-disk layout and install methods | - |
+| `docs/en/api/authentication.md` | Markdown | English translation. Reference: bearer tokens - format, hash-only storage, scopes and the verification order | - |
+| `docs/en/api/cli.md` | Markdown | English translation. Reference: console commands, flags, exit codes and the JSON output shape | - |
+| `docs/en/api/errors.md` | Markdown | English translation. Reference: the error envelope, machine codes, HTTP statuses and the retry policy | - |
+| `docs/en/api/http-api.md` | Markdown | English translation. Reference: the 17 HTTP routes, request and response schemas and the behavioural facts of the contract | - |
+| `docs/en/api/index.md` | Markdown | English translation. Section index of the API and console: three transports over one core | - |
 | `storage/__init__.py` | Python | Package marker | - |
 | `storage/db.py` | Python | SQLAlchemy engines and pragmas; schema evolution delegated to storage/migrations.py | storage |
 | `storage/migration_support.py` | Python | Helpers shared by the migration chain (batch-safe table rebuild, revision stamps) | - |
@@ -2337,42 +2496,42 @@
 - `McpHttpClient._build_headers` (func, строка 335)
 - `McpHttpClient._capture_session` (func, строка 352)
 - `McpHttpClient._read_response` (func, строка 366)
-- `McpHttpClient._send_request` (func, строка 391)
-- `McpHttpClient._request` (func, строка 445)
-- `McpHttpClient._notify` (func, строка 450)
-- `McpHttpClient._initialize` (func, строка 457)
-- `McpHttpClient.start` (func, строка 494)
-- `McpHttpClient._ensure_started` (func, строка 510)
-- `McpHttpClient.list_tools` (func, строка 519)
-- `McpHttpClient.call_tool` (func, строка 541)
-- `McpHttpClient.close` (func, строка 592)
-- `McpClient` (class, строка 598)
-- `McpClient.__init__` (func, строка 621)
-- `McpClient._resolve_executable` (func, строка 646)
-- `McpClient._server_env` (func, строка 662)
-- `McpClient.start` (func, строка 679)
-- `McpClient._register_self` (func, строка 720)
-- `McpClient._unregister_self` (func, строка 729)
-- `McpClient._start_stdout_drain` (func, строка 735)
-- `McpClient._drain_stdout` (func, строка 746)
-- `McpClient._drain_stderr` (func, строка 766)
-- `McpClient._initialize` (func, строка 792)
-- `McpClient._new_id` (func, строка 829)
-- `McpClient._send` (func, строка 835)
-- `McpClient._notify` (func, строка 848)
-- `McpClient._request` (func, строка 852)
-- `McpClient._read_response_line` (func, строка 896)
-- `McpClient._ensure_alive` (func, строка 904)
-- `McpClient.list_tools` (func, строка 913)
-- `McpClient.call_tool` (func, строка 941)
-- `McpClient._ensure_started` (func, строка 996)
-- `McpClient._terminate` (func, строка 1005)
-- `McpClient.close` (func, строка 1022)
-- `_format_error` (func, строка 1043)
-- `get_client` (func, строка 1061)
-- `get_http_client` (func, строка 1089)
-- `_drop_http_client` (func, строка 1114)
-- `drop_client` (func, строка 1123)
+- `McpHttpClient._send_request` (func, строка 392)
+- `McpHttpClient._request` (func, строка 446)
+- `McpHttpClient._notify` (func, строка 451)
+- `McpHttpClient._initialize` (func, строка 458)
+- `McpHttpClient.start` (func, строка 495)
+- `McpHttpClient._ensure_started` (func, строка 511)
+- `McpHttpClient.list_tools` (func, строка 520)
+- `McpHttpClient.call_tool` (func, строка 542)
+- `McpHttpClient.close` (func, строка 593)
+- `McpClient` (class, строка 599)
+- `McpClient.__init__` (func, строка 622)
+- `McpClient._resolve_executable` (func, строка 647)
+- `McpClient._server_env` (func, строка 663)
+- `McpClient.start` (func, строка 680)
+- `McpClient._register_self` (func, строка 721)
+- `McpClient._unregister_self` (func, строка 730)
+- `McpClient._start_stdout_drain` (func, строка 736)
+- `McpClient._drain_stdout` (func, строка 747)
+- `McpClient._drain_stderr` (func, строка 767)
+- `McpClient._initialize` (func, строка 793)
+- `McpClient._new_id` (func, строка 830)
+- `McpClient._send` (func, строка 836)
+- `McpClient._notify` (func, строка 849)
+- `McpClient._request` (func, строка 853)
+- `McpClient._read_response_line` (func, строка 897)
+- `McpClient._ensure_alive` (func, строка 905)
+- `McpClient.list_tools` (func, строка 914)
+- `McpClient.call_tool` (func, строка 942)
+- `McpClient._ensure_started` (func, строка 997)
+- `McpClient._terminate` (func, строка 1006)
+- `McpClient.close` (func, строка 1023)
+- `_format_error` (func, строка 1044)
+- `get_client` (func, строка 1062)
+- `get_http_client` (func, строка 1090)
+- `_drop_http_client` (func, строка 1115)
+- `drop_client` (func, строка 1124)
 
 ### `core/mcp_tools.py`
 - `McpToolError` (class, строка 92)
@@ -2423,15 +2582,15 @@
 - `_is_template` (func, строка 227)
 - `_read_lines` (func, строка 232)
 - `read_level` (func, строка 242)
-- `_find_table_insert` (func, строка 288)
-- `_find_title_insert` (func, строка 297)
-- `_cell` (func, строка 308)
-- `render_row` (func, строка 323)
-- `append_entry` (func, строка 351)
-- `search_level` (func, строка 417)
-- `rotate_level` (func, строка 468)
-- `level_status` (func, строка 507)
-- `render_block` (func, строка 525)
+- `_find_table_insert` (func, строка 289)
+- `_find_title_insert` (func, строка 298)
+- `_cell` (func, строка 309)
+- `render_row` (func, строка 324)
+- `append_entry` (func, строка 352)
+- `search_level` (func, строка 418)
+- `rotate_level` (func, строка 469)
+- `level_status` (func, строка 508)
+- `render_block` (func, строка 526)
 
 ### `core/multimodal.py`
 - `MultimodalError` (class, строка 44)
@@ -2532,36 +2691,36 @@
 - `list_orchestrator_folder_slugs` (func, строка 106)
 - `save_orchestrator_bundle` (func, строка 119)
 - `load_orchestrator_bundle` (func, строка 146)
-- `load_orchestrator_prompt_file` (func, строка 195)
-- `list_orchestrator_functions` (func, строка 202)
-- `get_orchestrator_function` (func, строка 230)
-- `save_orchestrator_function` (func, строка 253)
-- `delete_orchestrator_function` (func, строка 275)
-- `load_orchestrator_function_module` (func, строка 289)
-- `load_all_orchestrator_functions` (func, строка 317)
-- `_instructions_dir` (func, строка 329)
-- `_safe_filename` (func, строка 333)
-- `_md_path` (func, строка 339)
-- `_legacy_instructions_json_path` (func, строка 343)
-- `_migrate_instructions_json_to_md` (func, строка 347)
-- `_write_instruction_md` (func, строка 379)
-- `_read_instructions_from_folder` (func, строка 400)
-- `sync_orchestrator_instructions` (func, строка 429)
-- `list_orchestrator_instructions` (func, строка 449)
-- `get_orchestrator_instruction` (func, строка 462)
-- `save_orchestrator_instruction` (func, строка 475)
-- `delete_orchestrator_instruction` (func, строка 516)
-- `parse_memory_dir_marker` (func, строка 551)
-- `_inside` (func, строка 577)
-- `_join_relative` (func, строка 589)
-- `default_data_dir_name` (func, строка 595)
-- `agents_data_root` (func, строка 606)
-- `central_data_dir` (func, строка 611)
-- `_count_files` (func, строка 617)
-- `_resolve_data_value` (func, строка 636)
-- `resolve_data_dir` (func, строка 683)
-- `export_orchestrator_folder` (func, строка 838)
-- `import_orchestrator_folder` (func, строка 861)
+- `load_orchestrator_prompt_file` (func, строка 196)
+- `list_orchestrator_functions` (func, строка 203)
+- `get_orchestrator_function` (func, строка 231)
+- `save_orchestrator_function` (func, строка 254)
+- `delete_orchestrator_function` (func, строка 276)
+- `load_orchestrator_function_module` (func, строка 290)
+- `load_all_orchestrator_functions` (func, строка 318)
+- `_instructions_dir` (func, строка 330)
+- `_safe_filename` (func, строка 334)
+- `_md_path` (func, строка 340)
+- `_legacy_instructions_json_path` (func, строка 344)
+- `_migrate_instructions_json_to_md` (func, строка 348)
+- `_write_instruction_md` (func, строка 380)
+- `_read_instructions_from_folder` (func, строка 401)
+- `sync_orchestrator_instructions` (func, строка 430)
+- `list_orchestrator_instructions` (func, строка 450)
+- `get_orchestrator_instruction` (func, строка 463)
+- `save_orchestrator_instruction` (func, строка 476)
+- `delete_orchestrator_instruction` (func, строка 517)
+- `parse_memory_dir_marker` (func, строка 552)
+- `_inside` (func, строка 578)
+- `_join_relative` (func, строка 590)
+- `default_data_dir_name` (func, строка 596)
+- `agents_data_root` (func, строка 607)
+- `central_data_dir` (func, строка 612)
+- `_count_files` (func, строка 618)
+- `_resolve_data_value` (func, строка 637)
+- `resolve_data_dir` (func, строка 684)
+- `export_orchestrator_folder` (func, строка 839)
+- `import_orchestrator_folder` (func, строка 862)
 
 ### `core/orchestrator_import_files.py`
 - `_import_instructions` (func, строка 17)
@@ -2971,36 +3130,36 @@
 - `migrate_retired_services` (func, строка 212)
 
 ### `core/services.py`
-- `_scan_dir` (func, строка 16)
-- `discover_services` (func, строка 33)
-- `get_services` (func, строка 49)
-- `_cached_services` (func, строка 55)
-- `is_hidden_service` (func, строка 59)
-- `visible_services` (func, строка 70)
-- `service_label` (func, строка 88)
-- `service_formatter` (func, строка 121)
-- `service_formatter._format` (func, строка 136)
-- `get_reasoning_effort_options` (func, строка 145)
-- `_model_entry` (func, строка 163)
-- `get_model_reasoning_effort_options` (func, строка 179)
-- `service_supports_reasoning_effort` (func, строка 204)
-- `default_reasoning_effort` (func, строка 209)
-- `get_embedding_models` (func, строка 258)
-- `get_rag_models` (func, строка 271)
-- `service_supports_embeddings` (func, строка 284)
-- `get_vision_models` (func, строка 296)
-- `get_image_models` (func, строка 309)
-- `svc_supports_fetch` (func, строка 322)
-- `get_fetch_models` (func, строка 332)
-- `_clean_ready_mapping` (func, строка 368)
-- `default_orchestrator_ready_models` (func, строка 390)
-- `get_orchestrator_ready_models` (func, строка 396)
-- `save_orchestrator_ready_models` (func, строка 414)
-- `reset_orchestrator_ready_models` (func, строка 425)
-- `ready_model_ids` (func, строка 438)
-- `has_ready_models_for` (func, строка 444)
-- `is_ready_model` (func, строка 456)
-- `orchestrator_model_ids` (func, строка 462)
+- `_scan_dir` (func, строка 17)
+- `discover_services` (func, строка 34)
+- `get_services` (func, строка 50)
+- `_cached_services` (func, строка 56)
+- `is_hidden_service` (func, строка 60)
+- `visible_services` (func, строка 71)
+- `service_label` (func, строка 89)
+- `service_formatter` (func, строка 122)
+- `service_formatter._format` (func, строка 137)
+- `get_reasoning_effort_options` (func, строка 146)
+- `_model_entry` (func, строка 164)
+- `get_model_reasoning_effort_options` (func, строка 180)
+- `service_supports_reasoning_effort` (func, строка 205)
+- `default_reasoning_effort` (func, строка 210)
+- `get_embedding_models` (func, строка 259)
+- `get_rag_models` (func, строка 272)
+- `service_supports_embeddings` (func, строка 285)
+- `get_vision_models` (func, строка 297)
+- `get_image_models` (func, строка 310)
+- `svc_supports_fetch` (func, строка 323)
+- `get_fetch_models` (func, строка 333)
+- `_clean_ready_mapping` (func, строка 369)
+- `default_orchestrator_ready_models` (func, строка 391)
+- `get_orchestrator_ready_models` (func, строка 397)
+- `save_orchestrator_ready_models` (func, строка 415)
+- `reset_orchestrator_ready_models` (func, строка 426)
+- `ready_model_ids` (func, строка 439)
+- `has_ready_models_for` (func, строка 445)
+- `is_ready_model` (func, строка 457)
+- `orchestrator_model_ids` (func, строка 463)
 
 ### `core/signing.py`
 - `SigningError` (class, строка 63)
@@ -3802,14 +3961,14 @@
 - `Schedule.from_row` (func, строка 316)
 - `Schedule.from_row.text` (func, строка 320)
 - `Schedule.from_row.number` (func, строка 324)
-- `Schedule.from_row.optional_number` (func, строка 330)
-- `Schedule.clone` (func, строка 399)
-- `parse_quiet_hours` (func, строка 407)
-- `_parse_hhmm` (func, строка 425)
-- `format_quiet_hours` (func, строка 441)
-- `new_schedule_id` (func, строка 450)
-- `now_epoch` (func, строка 456)
-- `merge_weekday_presets` (func, строка 461)
+- `Schedule.from_row.optional_number` (func, строка 333)
+- `Schedule.clone` (func, строка 402)
+- `parse_quiet_hours` (func, строка 410)
+- `_parse_hhmm` (func, строка 428)
+- `format_quiet_hours` (func, строка 444)
+- `new_schedule_id` (func, строка 453)
+- `now_epoch` (func, строка 459)
+- `merge_weekday_presets` (func, строка 464)
 
 ### `core/schedules/runner.py`
 - `build_task_text` (func, строка 55)
@@ -4826,21 +4985,18 @@
 - `test_fallback_preserves_content_with_fences_and_box_drawing` (func, строка 304)
 
 ### `tests/test_agent_loop_snapshot_chain.py`
-- `_state_with_history` (func, строка 42)
-- `_patch_contexts` (func, строка 51)
-- `_step_wire` (func, строка 57)
-- `test_refresh_appends_once_and_keeps_prefix_stable` (func, строка 63)
-- `test_visibility_reappends_snapshot_after_window_slide` (func, строка 85)
-- `test_db_roundtrip_snapshot_recognised_by_prefix` (func, строка 108)
-- `test_snapshot_content_carries_supersede_note` (func, строка 127)
-- `test_user_task_copy_appears_only_after_the_original_is_trimmed` (func, строка 136)
-- `test_user_task_pin_skips_tool_result_turns` (func, строка 173)
-- `test_no_user_turn_means_no_pin` (func, строка 186)
-- `test_classify_marks_tool_call_turns` (func, строка 195)
-- `test_classify_marks_context_summary_turns` (func, строка 212)
-- `test_classify_tool_call_outranks_progress_prose` (func, строка 229)
-- `test_classify_plain_prose_is_not_a_tool_call` (func, строка 237)
-- `test_tool_names_in_reads_truncated_unclosed_block` (func, строка 243)
+- `_state_with_history` (func, строка 39)
+- `_patch_contexts` (func, строка 48)
+- `_step_wire` (func, строка 54)
+- `test_refresh_appends_once_and_keeps_prefix_stable` (func, строка 60)
+- `test_visibility_reappends_snapshot_after_window_slide` (func, строка 82)
+- `test_db_roundtrip_snapshot_recognised_by_prefix` (func, строка 105)
+- `test_snapshot_content_carries_supersede_note` (func, строка 124)
+- `test_classify_marks_tool_call_turns` (func, строка 133)
+- `test_classify_marks_context_summary_turns` (func, строка 150)
+- `test_classify_tool_call_outranks_progress_prose` (func, строка 167)
+- `test_classify_plain_prose_is_not_a_tool_call` (func, строка 175)
+- `test_tool_names_in_reads_truncated_unclosed_block` (func, строка 181)
 
 ### `tests/test_agent_loop_snapshot_persistence.py`
 - `isolated_data` (func, строка 28)
@@ -12840,14 +12996,14 @@
 - `test_scenario_error_state_unrepairable_truncation_stops_loop` (func, строка 103)
 
 ### `tests/scenarios/test_license_consistency_scenario.py`
-- `_manifest` (func, строка 37)
-- `_published_paths` (func, строка 42)
-- `_read` (func, строка 53)
-- `test_license_file_is_canonical_polyform` (func, строка 58)
-- `test_no_published_file_keeps_the_mit_spdx_identifier` (func, строка 86)
-- `test_user_facing_surfaces_agree_with_the_license` (func, строка 112)
-- `test_version_and_manifest_announce_the_change` (func, строка 131)
-- `test_licensing_history_stays_documented` (func, строка 155)
+- `_manifest` (func, строка 40)
+- `_published_paths` (func, строка 45)
+- `_read` (func, строка 56)
+- `test_license_file_is_canonical_polyform` (func, строка 61)
+- `test_no_published_file_keeps_the_mit_spdx_identifier` (func, строка 89)
+- `test_user_facing_surfaces_agree_with_the_license` (func, строка 115)
+- `test_version_and_manifest_announce_the_change` (func, строка 134)
+- `test_licensing_history_stays_documented` (func, строка 158)
 
 ### `tests/scenarios/test_loop_stuck_protection_scenarios.py`
 - `_make_skill` (func, строка 24)
@@ -13637,9 +13793,9 @@
 - `register` (func, строка 48)
 - `_request` (func, строка 66)
 - `_messages_brief` (func, строка 90)
-- `_exit_code` (func, строка 100)
-- `execute` (func, строка 115)
-- `_render_text` (func, строка 205)
+- `_exit_code` (func, строка 102)
+- `execute` (func, строка 117)
+- `_render_text` (func, строка 207)
 
 ### `sagaai/commands/serve.py`
 - `register` (func, строка 39)
@@ -13892,52 +14048,52 @@
 - `OrchestratorInstruction.to_full_dict` (func, строка 315)
 
 ### `storage/repository.py`
-- `repo_load_assistants` (func, строка 22)
-- `repo_get_assistant` (func, строка 28)
-- `repo_get_assistant_by_slug` (func, строка 35)
-- `repo_get_assistant_with_text` (func, строка 44)
-- `repo_create_assistant` (func, строка 55)
-- `repo_update_assistant` (func, строка 89)
-- `repo_update_assistant_names` (func, строка 133)
-- `repo_set_assistant_slug` (func, строка 160)
-- `repo_delete_assistant` (func, строка 175)
-- `repo_load_assistant_prompt_text` (func, строка 188)
-- `repo_save_assistant_prompt_text` (func, строка 195)
-- `repo_list_instructions` (func, строка 212)
-- `repo_get_instruction` (func, строка 218)
-- `repo_get_instruction_with_text` (func, строка 225)
-- `repo_create_instruction` (func, строка 236)
-- `repo_update_instruction` (func, строка 253)
-- `repo_delete_instruction` (func, строка 271)
-- `repo_get_instruction_prompt_text` (func, строка 284)
-- `repo_save_instruction_prompt_text` (func, строка 291)
-- `repo_list_orchestrator_instructions` (func, строка 308)
-- `repo_get_orchestrator_instruction` (func, строка 319)
-- `repo_save_orchestrator_instruction` (func, строка 333)
-- `repo_delete_orchestrator_instruction` (func, строка 366)
-- `repo_delete_all_orchestrator_instructions` (func, строка 386)
-- `repo_create_thread` (func, строка 401)
-- `repo_load_thread_meta` (func, строка 438)
-- `repo_save_thread_meta` (func, строка 445)
-- `repo_load_thread_messages` (func, строка 479)
-- `repo_save_thread_messages` (func, строка 491)
-- `repo_append_message` (func, строка 512)
-- `repo_list_all_threads` (func, строка 535)
-- `repo_list_threads_by_type` (func, строка 542)
-- `repo_list_chat_threads` (func, строка 554)
-- `repo_delete_thread` (func, строка 563)
-- `repo_delete_all_threads` (func, строка 576)
-- `repo_load_config` (func, строка 590)
-- `repo_save_config` (func, строка 603)
-- `repo_list_orchestrators` (func, строка 619)
-- `repo_get_orchestrator_by_slug` (func, строка 629)
-- `repo_get_orchestrator_by_id` (func, строка 636)
-- `repo_get_orchestrator_with_text` (func, строка 643)
-- `repo_create_orchestrator` (func, строка 659)
-- `repo_update_orchestrator` (func, строка 696)
-- `repo_delete_orchestrator` (func, строка 741)
-- `repo_create_skill` (func, строка 766)
-- `repo_update_skill` (func, строка 781)
+- `repo_load_assistants` (func, строка 23)
+- `repo_get_assistant` (func, строка 29)
+- `repo_get_assistant_by_slug` (func, строка 36)
+- `repo_get_assistant_with_text` (func, строка 45)
+- `repo_create_assistant` (func, строка 56)
+- `repo_update_assistant` (func, строка 90)
+- `repo_update_assistant_names` (func, строка 134)
+- `repo_set_assistant_slug` (func, строка 161)
+- `repo_delete_assistant` (func, строка 176)
+- `repo_load_assistant_prompt_text` (func, строка 189)
+- `repo_save_assistant_prompt_text` (func, строка 196)
+- `repo_list_instructions` (func, строка 213)
+- `repo_get_instruction` (func, строка 219)
+- `repo_get_instruction_with_text` (func, строка 226)
+- `repo_create_instruction` (func, строка 237)
+- `repo_update_instruction` (func, строка 254)
+- `repo_delete_instruction` (func, строка 272)
+- `repo_get_instruction_prompt_text` (func, строка 285)
+- `repo_save_instruction_prompt_text` (func, строка 292)
+- `repo_list_orchestrator_instructions` (func, строка 309)
+- `repo_get_orchestrator_instruction` (func, строка 320)
+- `repo_save_orchestrator_instruction` (func, строка 334)
+- `repo_delete_orchestrator_instruction` (func, строка 367)
+- `repo_delete_all_orchestrator_instructions` (func, строка 387)
+- `repo_create_thread` (func, строка 402)
+- `repo_load_thread_meta` (func, строка 439)
+- `repo_save_thread_meta` (func, строка 446)
+- `repo_load_thread_messages` (func, строка 480)
+- `repo_save_thread_messages` (func, строка 492)
+- `repo_append_message` (func, строка 513)
+- `repo_list_all_threads` (func, строка 536)
+- `repo_list_threads_by_type` (func, строка 543)
+- `repo_list_chat_threads` (func, строка 555)
+- `repo_delete_thread` (func, строка 564)
+- `repo_delete_all_threads` (func, строка 577)
+- `repo_load_config` (func, строка 591)
+- `repo_save_config` (func, строка 604)
+- `repo_list_orchestrators` (func, строка 620)
+- `repo_get_orchestrator_by_slug` (func, строка 630)
+- `repo_get_orchestrator_by_id` (func, строка 637)
+- `repo_get_orchestrator_with_text` (func, строка 644)
+- `repo_create_orchestrator` (func, строка 660)
+- `repo_update_orchestrator` (func, строка 697)
+- `repo_delete_orchestrator` (func, строка 742)
+- `repo_create_skill` (func, строка 767)
+- `repo_update_skill` (func, строка 782)
 
 ### `storage/repository_devagent.py`
 - `repo_devagent_create_thread` (func, строка 22)
@@ -14742,30 +14898,28 @@
 ### `dev_agent/loop/context.py`
 - `_facade_attr` (func, строка 38)
 - `_maybe_task_state_context` (func, строка 60)
-- `_snapshot_kind_of` (func, строка 91)
-- `_last_snapshot` (func, строка 113)
-- `_snapshot_content` (func, строка 121)
-- `_append_context_snapshot` (func, строка 126)
-- `refresh_context_snapshots` (func, строка 145)
-- `_first_user_message` (func, строка 178)
-- `_ensure_user_task_visibility` (func, строка 193)
-- `_ensure_snapshot_visibility` (func, строка 232)
-- `_maybe_thread_context` (func, строка 257)
-- `_fenced_tool_blocks` (func, строка 314)
-- `_tool_names_in` (func, строка 336)
-- `_auto_continue_prefix` (func, строка 346)
-- `_make_short_summary` (func, строка 352)
-- `_classify_message` (func, строка 392)
-- `_index_message` (func, строка 426)
-- `_get_economy_tail_messages` (func, строка 433)
-- `_economy_meta_key` (func, строка 448)
-- `_make_meta_msg` (func, строка 459)
-- `_estimate_messages_tokens` (func, строка 483)
-- `_enforce_history_token_budget` (func, строка 510)
-- `build_economy_context` (func, строка 614)
-- `carry_over_economy_cache` (func, строка 701)
-- `economy_cache_to_dict` (func, строка 718)
-- `apply_economy_cache` (func, строка 735)
+- `_snapshot_kind_of` (func, строка 89)
+- `_last_snapshot` (func, строка 109)
+- `_snapshot_content` (func, строка 117)
+- `_append_context_snapshot` (func, строка 122)
+- `refresh_context_snapshots` (func, строка 141)
+- `_ensure_snapshot_visibility` (func, строка 174)
+- `_maybe_thread_context` (func, строка 199)
+- `_fenced_tool_blocks` (func, строка 256)
+- `_tool_names_in` (func, строка 278)
+- `_auto_continue_prefix` (func, строка 288)
+- `_make_short_summary` (func, строка 294)
+- `_classify_message` (func, строка 334)
+- `_index_message` (func, строка 368)
+- `_get_economy_tail_messages` (func, строка 375)
+- `_economy_meta_key` (func, строка 390)
+- `_make_meta_msg` (func, строка 401)
+- `_estimate_messages_tokens` (func, строка 425)
+- `_enforce_history_token_budget` (func, строка 452)
+- `build_economy_context` (func, строка 556)
+- `carry_over_economy_cache` (func, строка 643)
+- `economy_cache_to_dict` (func, строка 660)
+- `apply_economy_cache` (func, строка 677)
 
 ### `dev_agent/loop/delegation.py`
 - `_agent_brief_from_args` (func, строка 49)
@@ -14906,20 +15060,20 @@
 - `execute_step` (func, строка 567)
 
 ### `dev_agent/loop/steps/models.py`
-- `_session_id` (func, строка 44)
-- `_persist_user_message` (func, строка 56)
-- `_deliver_notices` (func, строка 74)
-- `_classify_call_error` (func, строка 96)
-- `_outgoing_history` (func, строка 113)
-- `call_model` (func, строка 133)
-- `call_model._on_tokens` (func, строка 168)
-- `call_model._on_sanitized` (func, строка 177)
-- `call_model._on_retry` (func, строка 180)
-- `call_model._on_incomplete` (func, строка 192)
-- `_recover_truncated_answer` (func, строка 269)
-- `_retry_empty_answer` (func, строка 316)
-- `_append_assistant_message` (func, строка 368)
-- `dump_tool_result` (func, строка 380)
+- `_session_id` (func, строка 43)
+- `_persist_user_message` (func, строка 55)
+- `_deliver_notices` (func, строка 73)
+- `_classify_call_error` (func, строка 95)
+- `_outgoing_history` (func, строка 112)
+- `call_model` (func, строка 129)
+- `call_model._on_tokens` (func, строка 164)
+- `call_model._on_sanitized` (func, строка 173)
+- `call_model._on_retry` (func, строка 176)
+- `call_model._on_incomplete` (func, строка 188)
+- `_recover_truncated_answer` (func, строка 265)
+- `_retry_empty_answer` (func, строка 312)
+- `_append_assistant_message` (func, строка 364)
+- `dump_tool_result` (func, строка 376)
 
 ### `dev_agent/loop/steps/parsing.py`
 - `_prose_residual` (func, строка 88)

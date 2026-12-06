@@ -9,6 +9,7 @@ layout. Discovered services are merged (defaults win on name conflicts).
 import json
 import os
 from functools import lru_cache
+from typing import Optional
 
 from core.paths import SERVICES_DIR
 
@@ -206,7 +207,7 @@ def service_supports_reasoning_effort(svc: dict) -> bool:
     return bool(get_reasoning_effort_options(svc))
 
 
-def default_reasoning_effort(svc: dict, strong: bool = False, model: str = None) -> str:
+def default_reasoning_effort(svc: dict, strong: bool = False, model: Optional[str] = None) -> str:
     """Return the default reasoning effort for a service (and model).
 
     *strong* (orchestrator's main model): ``max`` when the service supports

@@ -268,8 +268,9 @@ def read_level(folder: Path, level: Dict[str, Any], limit: Optional[int] = None)
             "concrete file with read_file"
         )
     ceiling = MAX_READ_LINES if kind == KIND_ALWAYS else MAX_ON_DEMAND_LINES
-    budget = level.get("read_lines") if kind == KIND_ALWAYS else ceiling
-    budget = _as_int(limit if limit is not None else budget, budget, 1, ceiling)
+    declared = level.get("read_lines") if kind == KIND_ALWAYS else ceiling
+    fallback = _as_int(declared, ceiling, 1, ceiling)
+    budget = _as_int(limit if limit is not None else fallback, fallback, 1, ceiling)
     path = resolve_level_path(folder, level)
     lines = _read_lines(path)
     return {
